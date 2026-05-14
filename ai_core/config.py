@@ -27,10 +27,13 @@ class AISettings:
     # Database (needed for vector search + ingestion)
     DATABASE_URL: str = os.getenv("DATABASE_URL", "")
 
-    # Groq LLM
-    GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
-    GROQ_BASE_URL: str = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
-    GROQ_MODEL: str = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+    # OpenRouter LLM (Generation)
+    OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "")
+    OPENROUTER_BASE_URL: str = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
+    LLM_MODEL: str = os.getenv("LLM_MODEL", "deepseek/deepseek-chat")
+
+    # OpenRouter LLM (OCR / Vision — used for PDF ingestion only)
+    OCR_MODEL: str = os.getenv("OCR_MODEL", "anthropic/claude-sonnet-4")
 
     # Upstash Redis Cache
     UPSTASH_REDIS_REST_URL: str = os.getenv("UPSTASH_REDIS_REST_URL") or os.getenv("UPSTASH_REDIS_URL") or ""

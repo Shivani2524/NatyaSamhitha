@@ -1,0 +1,44 @@
+"use client";
+
+import { Bookmark } from "lucide-react";
+import { useAppStore, SavedItem } from "@/lib/store";
+import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
+
+interface BookmarkButtonProps {
+  item: Omit<SavedItem, "timestamp">;
+  className?: string;
+}
+
+export function BookmarkButton({ item, className }: BookmarkButtonProps) {
+  const { savedItems, toggleSavedItem } = useAppStore();
+  const isSaved = savedItems.some((i) => i.id === item.id);
+
+  const handleToggle = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    toggleSavedItem({
+      ...item,
+      timestamp: Date.now(),
+    });
+  };
+
+  return (
+    <motion.button
+      whileHover={{ scale: 1.1 }}
+      whileTap={{ scale: 0.9 }}
+      onClick={handleToggle}
+      className={cn(
+        "p-1.5 rounded-full transition-all duration-200",
+        isSaved 
+          ? "text-[#F5C878] bg-[#F5C878]/10 shadow-[0_0_10px_rgba(245,200,120,0.2)]" 
+          : "text-white/30 hover:text-[#F5C878] hover:bg-white/5",
+        className
+      )}
+      title={isSaved ? "Remove from saved" : "Save this section"}
+    >
+      <Bookmark 
+        className={cn("w-3.5 h-3.5 transition-all duration-300", isSaved && "fill-current")} 
+      />
+    </motion.button>
+  );
+}

@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;700&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -51,12 +52,12 @@
 
 /* ─── Sacred Design Tokens ─── */
 :root {
-  /* Core maroon-gold palette */
-  --maroon-black:   #330814;
-  --maroon-deep:    #4A0F1E;
-  --maroon-rich:    #6B152B;
-  --burgundy:       #8A1B36;
-  --wine:           #A82242;
+  /* Core maroon-gold palette (Updated to Deep Dark Crimson Maroon) */
+  --maroon-black:   #3B0505;
+  --maroon-deep:    #6B0F0F;
+  --maroon-rich:    #8B1A1A;
+  --burgundy:       #8B1A1A;
+  --wine:           #6B0F0F;
 
   /* Rich Accents */
   --peacock-blue:   #095C73;
@@ -75,8 +76,8 @@
 
   /* Glass effects */
   --glass-gold:     rgba(200, 146, 42, 0.08);
-  --glass-maroon:   rgba(51, 8, 20, 0.85);
-  --glass-maroon-65: rgba(74, 15, 30, 0.65);
+  --glass-maroon:   rgba(123, 18, 48, 0.85);
+  --glass-maroon-65: rgba(123, 18, 48, 0.65);
   --glass-peacock:  rgba(9, 92, 115, 0.15);
 
   /* Glow effects */
@@ -95,28 +96,28 @@
   --shadow-deep:    rgba(0, 0, 0, 0.5);
 
   /* Text */
-  --text-primary:   #FBF3E4; /* Changed from dark to cream for bright text */
-  --text-cream:     #FBF3E4;
+  --text-primary:   #FFFFFF;
+  --text-cream:     #FFFFFF;
   --text-muted-gold: #C8922A;
 
   /* shadcn/ui tokens */
-  --background: #330814;
+  --background: #3B0505;
   --foreground: #FBF3E4;
-  --card: #4A0F1E;
+  --card: #6B0F0F;
   --card-foreground: #FBF3E4;
-  --popover: #4A0F1E;
+  --popover: #6B0F0F;
   --popover-foreground: #FBF3E4;
   --primary: #C8922A;
-  --primary-foreground: #FBF3E4;
-  --secondary: #2B040B;
+  --primary-foreground: #3B0505;
+  --secondary: #1A0505;
   --secondary-foreground: #FBF3E4;
-  --muted: #2B040B;
+  --muted: #1A0505;
   --muted-foreground: #C8922A;
-  --accent: #2B040B;
+  --accent: #1A0505;
   --accent-foreground: #FBF3E4;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #400A13;
-  --input: #400A13;
+  --border: #4B0A0A;
+  --input: #4B0A0A;
   --ring: #C8922A;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -124,14 +125,20 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.75rem;
-  --sidebar: #330814;
-  --sidebar-foreground: #FBF3E4;
-  --sidebar-primary: #C8922A;
-  --sidebar-primary-foreground: #FBF3E4;
-  --sidebar-accent: #4A0F1E;
-  --sidebar-accent-foreground: #FBF3E4;
-  --sidebar-border: #6B152B;
-  --sidebar-ring: #C8922A;
+  --sidebar: #4A0505;
+  --sidebar-foreground: #D4B896;
+  --sidebar-primary: #C9A84C;
+  --sidebar-primary-foreground: #1A0202;
+  --sidebar-accent: #5A0606;
+  --sidebar-accent-foreground: #F0DFC0;
+  --sidebar-border: transparent;
+  --sidebar-ring: #C9A84C;
+  --text-cream: #F0DFC0;
+  --gold-royal: #C9A84C;
+  --gold-bright: #C9A84C;
+  --divider-color: #6B1A1A;
+  --link-color: #D4956A;
+  --highlight-bg: #4A0505;
 }
 
 @layer base {
@@ -139,8 +146,9 @@
     @apply border-border outline-ring/50;
   }
   body {
-    background: var(--maroon-black);
-    color: var(--text-cream);
+    background: radial-gradient(ellipse at 60% 40%, #7A1010 0%, #560C0C 35%, #4A0505 100%);
+    background-attachment: fixed;
+    color: #F0DFC0;
     font-family: var(--font-body), serif;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
@@ -159,13 +167,13 @@
 
 /* ─── Glass effects (low-end optimized) ─── */
 .glass-maroon {
-  background: var(--glass-maroon);
-  backdrop-filter: blur(8px) saturate(1.2);
-  -webkit-backdrop-filter: blur(8px) saturate(1.2);
+  background: #4A0505;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .glass-card {
-  background: rgba(26, 5, 8, 0.6);
+  background: #4A0505;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   border: 1px solid rgba(200, 146, 42, 0.15);
@@ -207,6 +215,24 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* ─── Custom scrollbar ─── */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1A0505;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C9A84C;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #F4C146;
+}
+
 /* ─── Hide scrollbar ─── */
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
@@ -224,12 +250,7 @@ html {
 
 /* ─── Manuscript / Parchment card ─── */
 .manuscript-page {
-  background: linear-gradient(
-    135deg,
-    var(--maroon-rich) 0%,
-    var(--burgundy) 50%,
-    var(--wine) 100%
-  );
+  background: #4A0505;
   color: var(--text-cream);
 }
 
@@ -257,30 +278,26 @@ html {
   padding-left: 1.25rem;
   margin-bottom: 0.4rem;
   line-height: 1.7;
-  color: var(--text-cream);
+  color: #FFFFFF;
   opacity: 1; /* Brightened text */
 }
 .ai-response li::before {
   content: "✦";
   position: absolute;
   left: 0;
-  top: 0;
+  top: 0.55rem;
   color: var(--gold-royal);
   font-size: 0.65rem;
 }
 .ai-response em.sanskrit-term {
   font-style: italic;
-  color: var(--gold-bright);
-  text-decoration: underline;
-  text-decoration-color: rgba(200, 146, 42, 0.3);
-  text-underline-offset: 2px;
 }
 .ai-response .sloka-block {
   display: block;
   padding: 0.75rem 1rem;
   margin: 0.75rem 0;
   border-left: 3px solid var(--gold-royal);
-  background: var(--glass-gold);
+  background: #4A0505;
   border-radius: 0 0.5rem 0.5rem 0;
   font-family: var(--font-sanskrit), serif;
   font-size: 1.05rem;
@@ -301,13 +318,12 @@ html {
 .ai-response p {
   line-height: 1.75;
   color: var(--text-cream);
-  opacity: 1; /* Brightened text */
   margin-bottom: 0.5rem;
 }
 .ai-response .related-topics {
   margin-top: 1.5rem;
   padding-top: 1.25rem;
-  border-top: 1px solid rgba(200, 146, 42, 0.2);
+  border-top: 1px solid var(--divider-color);
 }
 .ai-response .related-questions {
   display: flex;
@@ -483,4 +499,40 @@ html {
 }
 .gold-sweep:hover {
   background-position: 100% 0%;
+}
+
+/* ─── Anti-Plagiarism Protection ─── */
+
+/* Disable text selection on sacred content */
+.sacred-content {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Print protection — hide results and show warning */
+@media print {
+  .sacred-content,
+  .ai-response,
+  .manuscript-page {
+    display: none !important;
+  }
+
+  body::after {
+    content: "🛑 Printing of sacred Natya Shastra content is not permitted. Please refer to the platform for access.";
+    display: block;
+    padding: 4rem 2rem;
+    font-size: 1.25rem;
+    text-align: center;
+    color: #8B1A1A;
+    font-family: serif;
+  }
+}
+
+/* Disable image dragging globally */
+img {
+  -webkit-user-drag: none;
+  user-drag: none;
 }

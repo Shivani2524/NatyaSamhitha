@@ -20,6 +20,12 @@ python-dotenv>=1.0.0
 # Caching
 upstash-redis>=1.2.0
 
+# Rate Limiting
+slowapi>=0.1.9
+
+# Structured Logging
+structlog>=25.0.0
+
 # AI Core (installed from the sibling module)
 # When running together, ai_core must be importable from the project root.
 # The ai_core module and its dependencies (see ai_core/requirements.txt) must also be installed.

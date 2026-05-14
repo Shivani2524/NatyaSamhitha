@@ -10,6 +10,25 @@ This repository is split into three main modules:
 2. **`backend/`**: A lightweight FastAPI server that handles API routes, Supabase/pgvector database connections, and serves as a gateway to the `ai_core`.
 3. **`frontend/`**: A responsive Next.js application that provides the user interface for asking questions and displaying the generated explanations and retrieved shlokas.
 
+## Tech Stack
+
+| Category | Technology |
+|---|---|
+| **Language** | Python (backend), TypeScript (frontend) |
+| **Framework** | FastAPI + Uvicorn (backend), Next.js 16 (frontend) |
+| **Database** | Supabase PostgreSQL + pgvector |
+| **LLM Integration** | Groq API (Llama 3.3 70B) via OpenAI SDK |
+| **PDF Processing** | PyPDF2 |
+| **Embeddings** | Sentence Transformers — BAAI/bge-base-en-v1.5 (local) |
+| **Reranking** | CrossEncoder — BAAI/bge-reranker-base |
+| **Chunking** | Regex-based shloka-level splitter (custom) |
+| **Caching** | Upstash Redis |
+| **UI Components** | shadcn/ui, Framer Motion, Lucide Icons, Tailwind CSS v4 |
+| **State Management** | Zustand |
+| **Infrastructure** | Local development |
+| **Package Manager** | pip (backend), npm (frontend) |
+| **Testing** | Pytest (backend), Vitest (frontend) |
+
 ## Getting Started (Local Development)
 
 ### 1. Database & AI Backend Setup

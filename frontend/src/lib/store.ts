@@ -9,6 +9,15 @@ export interface Session {
   messages: ChatMessage[];
 }
 
+export interface SavedItem {
+  id: string; // unique identifier
+  sessionId: string;
+  topic: string;
+  blockType: string;
+  content: string;
+  timestamp: number;
+}
+
 interface AppState {
   // Recent searches
   recentSearches: RecentSearch[];
@@ -37,6 +46,11 @@ interface AppState {
   soundEnabled: boolean;
   toggleSound: () => void;
 
+  // Script mode (Devanagari = pure Sanskrit, IAST = romanized)
+  scriptMode: "devanagari" | "iast";
+  toggleScriptMode: () => void;
+  setScriptMode: (mode: "devanagari" | "iast") => void;
+
   // Sessions (for sidebar history)
   activeSessionId: string | null;
   setActiveSessionId: (id: string | null) => void;
@@ -46,6 +60,11 @@ interface AppState {
   removeSession: (id: string) => void;
   addMessageToSession: (sessionId: string, message: ChatMessage) => void;
   updateMessageInSession: (sessionId: string, messageId: string, updates: Partial<ChatMessage>) => void;
+
+  // Saved Items
+  savedItems: SavedItem[];
+  toggleSavedItem: (item: SavedItem) => void;
+  removeSavedItem: (id: string) => void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -93,6 +112,14 @@ export const useAppStore = create<AppState>()(
       // Sound
       soundEnabled: true,
       toggleSound: () => set((state) => ({ soundEnabled: !state.soundEnabled })),
+
+      // Script mode
+      scriptMode: "devanagari" as const,
+      toggleScriptMode: () =>
+        set((state) => ({
+          scriptMode: state.scriptMode === "devanagari" ? "iast" : "devanagari",
+        })),
+      setScriptMode: (mode: "devanagari" | "iast") => set({ scriptMode: mode }),
 
       // Sessions
       activeSessionId: null,
@@ -150,13 +177,30 @@ export const useAppStore = create<AppState>()(
             },
           };
         }),
+
+      // Saved Items
+      savedItems: [],
+      toggleSavedItem: (item) =>
+        set((state) => {
+          const exists = state.savedItems.some((i) => i.id === item.id);
+          if (exists) {
+            return { savedItems: state.savedItems.filter((i) => i.id !== item.id) };
+          }
+          return { savedItems: [item, ...state.savedItems] };
+        }),
+      removeSavedItem: (id) =>
+        set((state) => ({
+          savedItems: state.savedItems.filter((i) => i.id !== id),
+        })),
     }),
     {
       name: "natya-samhitha-store",
       partialize: (state) => ({
         recentSearches: state.recentSearches,
         soundEnabled: state.soundEnabled,
+        scriptMode: state.scriptMode,
         sessions: state.sessions,
+        savedItems: state.savedItems,
       }),
     }
   )

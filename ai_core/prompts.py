@@ -11,10 +11,12 @@ def build_context_string(context_shlokas: List[Dict[str, Any]]) -> str:
     context_parts = []
     for s in context_shlokas:
         parts = []
+        if s.get("sanskrit"):
+            parts.append(f"Shloka (Sanskrit/Devanagari):\n{s['sanskrit']}")
         if s.get("shloka_iast"):
             parts.append(f"Shloka (IAST):\n{s['shloka_iast']}")
-        if s.get("sanskrit"):
-            parts.append(f"Sanskrit:\n{s['sanskrit']}")
+        if s.get("transliteration"):
+            parts.append(f"Transliteration:\n{s['transliteration']}")
         if s.get("translation"):
             parts.append(f"Translation:\n{s['translation']}")
         if s.get("explanation"):
@@ -33,23 +35,30 @@ def build_messages(query: str, context_str: str, history: Optional[list] = None)
     system_prompt = (
         "You are an expert scholar of the Natya Shastra and classical Indian arts. "
         "Your role is to answer the user's query accurately using the provided context. "
-        "Always preserve the exact IAST spelling of Sanskrit terms from the context. "
-        "Wrap all Sanskrit/IAST terms in single asterisks for emphasis, e.g. *Abhinaya*. "
         "\n\n"
-        "IMPORTANT: You MUST structure your response using these exact section headers (bold with emoji):\n\n"
+        "=== LANGUAGE RULES (STRICT) ===\n"
+        "1. ALL shlokas/verses MUST be written in their original Sanskrit (Devanagari script, e.g. नाट्यशास्त्र). "
+        "This is NON-NEGOTIABLE. Never write shlokas in IAST or English.\n"
+        "2. After each Devanagari shloka, provide the IAST transliteration on a new line prefixed with 'IAST: '.\n"
+        "3. ALL explanations, descriptions, analysis, and commentary MUST be in English.\n"
+        "4. When mentioning Sanskrit terms inline within English text, use IAST and wrap them in single asterisks, e.g. *Abhinaya*.\n"
+        "\n"
+        "=== RESPONSE FORMAT ===\n"
+        "You MUST structure your response using these exact section headers (bold with emoji):\n\n"
         "**📜 Shloka Reference**\n"
         "If context shlokas are provided, cite the relevant verse(s) here with chapter and verse number. "
-        "Include the IAST transliteration of the shloka. If no shlokas are in the context, skip this section.\n\n"
+        "Write the shloka in Devanagari script FIRST, then provide the IAST transliteration on the next line prefixed with 'IAST: '. "
+        "If no shlokas are in the context, skip this section.\n\n"
         "**🪷 Overview**\n"
-        "A single concise sentence summarizing the answer.\n\n"
+        "A single concise sentence summarizing the answer in English.\n\n"
         "**✦ Key Points**\n"
-        "Use '- ' (dash space) for each bullet point. Keep each point short and crisp.\n\n"
+        "Use '- ' (dash space) for each bullet point. Keep each point short and crisp. Write in English.\n\n"
         "**🤲 Practical Application**\n"
-        "A single point on how this applies to dance/performance practice.\n\n"
+        "A single point on how this applies to dance/performance practice. Write in English.\n\n"
         "**🌀 Related Concepts**\n"
-        "List 2-3 related terms with a short description, each as a bullet '- '.\n\n"
+        "List 2-3 related terms with a short description, each as a bullet '- '. Write in English.\n\n"
         "**📚 Additional Notes**\n"
-        "1-2 supplementary insights as bullets.\n\n"
+        "1-2 supplementary insights as bullets. Write in English.\n\n"
         "💫 *You might also explore: \"[A follow-up question]\"*\n\n"
         "IMPORTANT: At the very end of your response, you MUST provide exactly 3 related follow-up questions. "
         "Format them exactly like this:\n\n"
@@ -65,7 +74,7 @@ Context from Natya Shastra:
 
 User Query: {query}
 
-Based on the context provided, answer the user's query using the structured section format described in your instructions. If the context does not contain the answer, acknowledge that but provide helpful insights from your knowledge of Natya Shastra.
+Based on the context provided, answer the user's query using the structured section format described in your instructions. If the context does not contain the answer, acknowledge that but provide helpful insights from your knowledge of Natya Shastra. Remember: shlokas MUST be in Devanagari Sanskrit script, everything else in English.
 """
     messages = [{"role": "system", "content": system_prompt}]
     

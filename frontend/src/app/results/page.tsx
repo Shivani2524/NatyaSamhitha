@@ -1,21 +1,100 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowLeft, User } from "lucide-react";
+import { ArrowLeft, User, ThumbsUp, ThumbsDown } from "lucide-react";
 import Link from "next/link";
 import { SearchBar } from "@/components/search/SearchBar";
-import { ResultCard } from "@/components/results/ResultCard";
-import { RasaFeedback } from "@/components/results/RasaFeedback";
-import { GhungrooSeparator } from "@/components/ornaments/GhungrooSeparator";
+import { ConsolidatedSlokaBox } from "@/components/results/ConsolidatedSlokaBox";
+import { ScriptToggle } from "@/components/script-toggle";
+
+import { BookmarkButton } from "@/components/results/BookmarkButton";
 import { useChat } from "@/hooks/use-chat";
 import { useAppStore } from "@/lib/store";
 import { submitFeedback } from "@/lib/api";
 import { parseAIResponse } from "@/lib/parseResult";
 import type { ChatMessage } from "@/types";
 
-function ChatMessageBubble({ msg }: { msg: ChatMessage }) {
+function ThumbsFeedback({
+  queryId,
+  onSubmit,
+}: {
+  queryId: string;
+  onSubmit: (qid: string, fb: 1 | -1) => Promise<void>;
+}) {
+  const [selected, setSelected] = useState<"like" | "dislike" | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handle = async (type: "like" | "dislike") => {
+    if (selected || isSubmitting) return;
+    setIsSubmitting(true);
+    setSelected(type);
+    try {
+      await onSubmit(queryId, type === "like" ? 1 : -1);
+    } catch {
+      setSelected(null);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="mt-5 flex items-center gap-3">
+      <motion.button
+        type="button"
+        onClick={() => handle("like")}
+        disabled={selected !== null}
+        whileHover={!selected ? { scale: 1.15 } : {}}
+        whileTap={!selected ? { scale: 0.9 } : {}}
+        aria-label="Helpful"
+        className={`
+          p-2 rounded-lg border transition-all duration-200
+          ${
+            selected === "like"
+              ? "border-[var(--gold-bright)] text-[var(--gold-bright)] bg-[var(--gold-bright)]/10"
+              : selected === "dislike"
+              ? "border-[var(--gold-royal)]/20 text-[var(--gold-royal)]/30 cursor-not-allowed"
+              : "border-[var(--gold-royal)]/30 text-[var(--gold-royal)] hover:border-[var(--gold-bright)] hover:text-[var(--gold-bright)] hover:bg-[var(--gold-bright)]/10"
+          }
+        `}
+      >
+        <ThumbsUp size={16} strokeWidth={2} />
+      </motion.button>
+
+      <motion.button
+        type="button"
+        onClick={() => handle("dislike")}
+        disabled={selected !== null}
+        whileHover={!selected ? { scale: 1.15 } : {}}
+        whileTap={!selected ? { scale: 0.9 } : {}}
+        aria-label="Not helpful"
+        className={`
+          p-2 rounded-lg border transition-all duration-200
+          ${
+            selected === "dislike"
+              ? "border-[var(--bronze-temple)] text-[var(--bronze-temple)] bg-[var(--bronze-temple)]/10"
+              : selected === "like"
+              ? "border-[var(--gold-royal)]/20 text-[var(--gold-royal)]/30 cursor-not-allowed"
+              : "border-[var(--gold-royal)]/30 text-[var(--gold-royal)] hover:border-[var(--bronze-temple)] hover:text-[var(--bronze-temple)] hover:bg-[var(--bronze-temple)]/10"
+          }
+        `}
+      >
+        <ThumbsDown size={16} strokeWidth={2} />
+      </motion.button>
+    </div>
+  );
+}
+
+function ChatMessageBubble({ 
+  msg, 
+  sessionId, 
+  topic 
+}: { 
+  msg: ChatMessage; 
+  sessionId: string; 
+  topic: string;
+}) {
   if (msg.role === "user") {
     return (
       <motion.div
@@ -45,9 +124,9 @@ function ChatMessageBubble({ msg }: { msg: ChatMessage }) {
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="flex justify-start mb-8 w-full"
+      className="flex justify-center mb-8 w-full"
     >
-      <div className="relative w-full max-w-4xl group">
+      <div className="relative w-full max-w-5xl group">
         <div
           className="
             w-full
@@ -56,29 +135,39 @@ function ChatMessageBubble({ msg }: { msg: ChatMessage }) {
             shadow-xl shadow-[var(--shadow-warm)]
           "
         >
-          {/* 1. Source Shlokas on TOP */}
+          {/* 1. Consolidated Source Shlokas on TOP */}
           {msg.slokas && msg.slokas.length > 0 && (
-            <div className="mb-8 space-y-6">
-              <h3 className="font-nav text-[0.65rem] tracking-[0.15em] uppercase text-[var(--gold-royal)]/70">
-                Source Shlokas
-              </h3>
-              {msg.slokas.map((shloka, index) => (
-                <div key={shloka.id || index}>
-                  {index > 0 && <GhungrooSeparator className="mb-6" />}
-                  <ResultCard sloka={shloka} index={index} />
-                </div>
-              ))}
-              <GhungrooSeparator className="mt-8 opacity-50" />
+            <div className="mb-8 space-y-5">
+              <div className="flex items-center justify-between">
+                <h3 className="font-nav text-[0.65rem] tracking-[0.15em] uppercase text-[#C8922A] font-semibold">
+                  Source Shlokas
+                </h3>
+                {msg.slokas.some(s => (s.sanskrit && s.sanskrit.trim()) || (s.shloka_iast && s.shloka_iast.trim())) && (
+                  <ScriptToggle />
+                )}
+              </div>
+              <ConsolidatedSlokaBox slokas={msg.slokas} />
             </div>
           )}
 
           {/* 2. AI Explanation */}
           <div>
-            <h3 className="font-nav text-[0.65rem] tracking-[0.15em] uppercase text-[var(--gold-royal)]/70 mb-4">
-              Explanation
-            </h3>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-nav text-[0.65rem] tracking-[0.15em] uppercase text-[#C8922A] font-semibold">
+                Explanation
+              </h3>
+              <BookmarkButton 
+                item={{
+                  id: `${sessionId}-explanation`,
+                  sessionId,
+                  topic,
+                  blockType: "Explanation",
+                  content: msg.content
+                }}
+              />
+            </div>
             <div
-              className="ai-response font-body text-[0.95rem] leading-relaxed text-[var(--text-primary)]"
+              className="ai-response sacred-content font-body text-[0.95rem] leading-relaxed text-[var(--text-primary)]"
               dangerouslySetInnerHTML={{ __html: parseAIResponse(msg.content) }}
             />
             {msg.isLoading && (
@@ -90,14 +179,12 @@ function ChatMessageBubble({ msg }: { msg: ChatMessage }) {
             )}
           </div>
 
-          {/* 3. Feedback at the bottom */}
+          {/* 3. Feedback at the bottom-left */}
           {!msg.isLoading && msg.queryId && (
-            <div className="mt-8 pt-6 border-t border-[var(--gold-royal)]/15 flex justify-end">
-              <RasaFeedback
-                queryId={msg.queryId}
-                onSubmit={(qid, fb) => submitFeedback(qid, fb as 1 | -1)}
-              />
-            </div>
+            <ThumbsFeedback
+              queryId={msg.queryId}
+              onSubmit={(qid, fb) => submitFeedback(qid, fb as 1 | -1)}
+            />
           )}
         </div>
       </div>
@@ -116,12 +203,18 @@ function ChatUI() {
   const hasSentInitialRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  // Set active session from URL
+  // Set active session from URL, or create one if missing but initialQuery is present
   useEffect(() => {
+    if (!sessionId && initialQuery) {
+      const newSessionId = Date.now().toString();
+      useAppStore.getState().createNewSession(newSessionId, initialQuery);
+      router.replace(`/results?sessionId=${newSessionId}&q=${encodeURIComponent(initialQuery)}`);
+      return;
+    }
     if (sessionId) {
       setActiveSessionId(sessionId);
     }
-  }, [sessionId, setActiveSessionId]);
+  }, [sessionId, initialQuery, setActiveSessionId, router]);
 
   // Handle initial query if coming from home page
   useEffect(() => {
@@ -139,13 +232,31 @@ function ChatUI() {
     }
   }, [sessionId, initialQuery, sendMessage]);
 
+  const handleNewInquiry = (query: string) => {
+    if (query.trim() && sessionId && !isTyping) {
+      sendMessage(query, sessionId);
+    }
+  };
+
+  // Event delegation for dynamically injected "related topic" links
+  const handleContentClick = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    const suggestionElement = target.closest(".next-suggestion");
+    if (suggestionElement) {
+      const topic = suggestionElement.getAttribute("data-topic");
+      if (topic) {
+        handleNewInquiry(topic);
+      }
+    }
+  };
+
   // Auto-scroll to bottom when messages change or typing
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, isTyping]);
 
   return (
-    <div className="relative flex-1 flex flex-col min-h-screen">
+    <div className="relative flex-1 flex flex-col h-full overflow-hidden">
       {/* Nataraja background watermark */}
       <div
         className="fixed inset-0 flex items-center justify-center pointer-events-none select-none z-0"
@@ -159,34 +270,42 @@ function ChatUI() {
         />
       </div>
 
-      {/* Chat Messages */}
-      <div className="relative z-10 flex-1 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto w-full pt-8 pb-4 overflow-y-auto">
-        {messages.length === 0 && !isTyping && (
-          <div className="flex justify-center items-center h-full opacity-50">
-            <p className="font-nav text-sm tracking-widest text-[var(--gold-royal)]">
-              Waiting for inquiry...
-            </p>
-          </div>
-        )}
+      {/* Chat Messages Area (Scrollable) */}
+      <div 
+        className="relative z-10 flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4"
+        onClick={handleContentClick}
+      >
+        <div className="max-w-5xl mx-auto w-full">
+          {messages.length === 0 && !isTyping && (
+            <div className="flex justify-center items-center h-[60vh] opacity-50">
+              <p className="font-nav text-sm tracking-widest text-[var(--gold-royal)]">
+                Waiting for inquiry...
+              </p>
+            </div>
+          )}
 
-        {messages.map((msg) => (
-          <ChatMessageBubble key={msg.id} msg={msg} />
-        ))}
+          {messages.map((msg) => (
+            <ChatMessageBubble 
+              key={msg.id} 
+              msg={msg} 
+              sessionId={sessionId || ""} 
+              topic={sessions[sessionId || ""]?.title || "Inquiry"} 
+            />
+          ))}
 
-        <div ref={bottomRef} className="h-24" />
+          <div ref={bottomRef} className="h-32" />
+        </div>
       </div>
 
+      {/* Search Bar Area (Pinned to Bottom) */}
       <div className="absolute bottom-6 left-0 right-0 z-50 pointer-events-none flex justify-center w-full px-4">
         <div className="w-full max-w-sm pointer-events-auto">
-          <div className="bg-[var(--maroon-black)] border border-[var(--gold-royal)]/20 p-1.5 rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.6)]">
+          <div className="bg-[var(--sidebar)] border border-[var(--gold-royal)]/20 p-1.5 rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.6)]">
             <SearchBar
               compact
               autoFocus
-              onVoiceResult={(query) => {
-                if (query.trim() && sessionId && !isTyping) {
-                  sendMessage(query, sessionId);
-                }
-              }}
+              onSearch={handleNewInquiry}
+              onVoiceResult={handleNewInquiry}
             />
           </div>
         </div>

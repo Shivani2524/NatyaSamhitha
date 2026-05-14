@@ -1,24 +1,120 @@
+/**
+ * parseAIResponse — Converts the raw AI explanation text into clean,
+ * well-structured HTML for the results page.
+ *
+ * Handles: paragraphs, bold headers, bullet lists, Devanagari shloka blocks,
+ * italic terms, and the ---RELATED--- section.
+ */
 export function parseAIResponse(raw: string): string {
   if (!raw) return "";
 
-  // Split off the ---RELATED--- section if present
-  const relatedSplit = raw.split(/---RELATED---/i);
+  // 1. Strip structural emojis
+  let processed = raw.replace(
+    /[\u{1F300}-\u{1F9FF}]|[\u{2700}-\u{27BF}]|[\u{1F600}-\u{1F64F}]|[\u{1F680}-\u{1F6FF}]|[\u{2600}-\u{26FF}]|[\u{1F1E6}-\u{1F1FF}]|💫|🌠|✨|📜|🪷|✦|🤲|🌀|📚/gu,
+    ""
+  );
+
+  // 2. Split off the ---RELATED--- section
+  const relatedSplit = processed.split(/---RELATED---/i);
   let mainContent = relatedSplit[0].trim();
   const relatedContent = relatedSplit[1]?.trim() || "";
 
-  // Parse the main explanation content
-  let html = mainContent
-    .replace(/\*\*(📜|🪷|✦|🤲|🌀|📚)\s(.+?)\*\*/g, '<strong aria-label="$2">$1 $2</strong>')
-    .replace(/^- (.+)$/gm, '<li>$1</li>')
-    // Group adjacent <li> elements into a single <ul>
-    .replace(/(<li>[\s\S]+?<\/li>)(?=\s*(?!<li>))/g, '<ul>$1</ul>')
-    .replace(/\*([^*]+)\*/g, '<em class="sanskrit-term">$1</em>')
-    // "You might also explore" inline suggestions
-    .replace(/💫\s*\*You might also explore: "(.+?)"\*/g,
-      '<div class="next-suggestion" role="button" tabindex="0" data-topic="$1">💫 You might also explore: <em>"$1"</em></div>')
-    .replace(/([\u0900-\u097F][^\n]+)/g, '<div class="sloka-block" lang="sa">$1</div>');
+  // 3. Normalize line endings
+  mainContent = mainContent.replace(/\r\n/g, "\n");
 
-  // Parse the related topics into clickable question links
+  // 4. Process the main content block-by-block
+  //    Split on double-newline to get logical blocks (paragraphs, lists, headings)
+  const blocks = mainContent.split(/\n{2,}/);
+  let html = "";
+
+  for (const block of blocks) {
+    const trimmed = block.trim();
+    if (!trimmed) continue;
+
+    // Check if the entire block is a list (all lines start with - or *)
+    const lines = trimmed.split("\n").map((l) => l.trim());
+    const isAllList = lines.every((l) => /^[-*•]\s/.test(l));
+
+    if (isAllList) {
+      // Render as a bullet list
+      html += "<ul>";
+      for (const line of lines) {
+        const content = line.replace(/^[-*•]\s+/, "");
+        html += `<li>${inlineFormat(content)}</li>`;
+      }
+      html += "</ul>";
+      continue;
+    }
+
+    // Check if it starts with a bold heading line: **Heading**
+    const headingMatch = trimmed.match(/^\*\*\s*(.+?)\s*\*\*/);
+    if (headingMatch) {
+      const headingText = headingMatch[1];
+      html += `<strong aria-label="${headingText}">${headingText}</strong>`;
+
+      // Anything after the heading line is body text
+      const rest = trimmed.slice(headingMatch[0].length).trim();
+      if (rest) {
+        // The rest might be a list or paragraph
+        const restLines = rest.split("\n").map((l) => l.trim()).filter(Boolean);
+        const isRestList = restLines.every((l) => /^[-*•]\s/.test(l));
+
+        if (isRestList) {
+          html += "<ul>";
+          for (const line of restLines) {
+            const content = line.replace(/^[-*•]\s+/, "");
+            html += `<li>${inlineFormat(content)}</li>`;
+          }
+          html += "</ul>";
+        } else {
+          html += `<p>${inlineFormat(rest.replace(/\n/g, " "))}</p>`;
+        }
+      }
+      continue;
+    }
+
+    // Check for Devanagari shloka lines (contains Devanagari Unicode range)
+    if (/[\u0900-\u097F]/.test(trimmed)) {
+      html += `<div class="sloka-block" lang="sa">${trimmed}</div>`;
+      continue;
+    }
+
+    // Mixed block: may contain heading + list, or just a paragraph with embedded lists
+    // Handle lines that are a mix of text and bullet items
+    const mixedLines = trimmed.split("\n");
+    let currentParagraph = "";
+    let inList = false;
+
+    for (const line of mixedLines) {
+      const tLine = line.trim();
+      if (/^[-*•]\s/.test(tLine)) {
+        // Flush any pending paragraph text
+        if (currentParagraph) {
+          html += `<p>${inlineFormat(currentParagraph.trim())}</p>`;
+          currentParagraph = "";
+        }
+        if (!inList) {
+          html += "<ul>";
+          inList = true;
+        }
+        const content = tLine.replace(/^[-*•]\s+/, "");
+        html += `<li>${inlineFormat(content)}</li>`;
+      } else {
+        // Close any open list
+        if (inList) {
+          html += "</ul>";
+          inList = false;
+        }
+        currentParagraph += (currentParagraph ? " " : "") + tLine;
+      }
+    }
+    if (inList) html += "</ul>";
+    if (currentParagraph) {
+      html += `<p>${inlineFormat(currentParagraph.trim())}</p>`;
+    }
+  }
+
+  // 5. Parse the related topics into clickable question links
   if (relatedContent) {
     const questions = relatedContent
       .split("\n")
@@ -27,14 +123,33 @@ export function parseAIResponse(raw: string): string {
 
     if (questions.length > 0) {
       html += '<div class="related-topics">';
-      html += '<strong aria-label="Related Topics">💫 Related Topics</strong>';
+      html += '<strong aria-label="Related Topics">Related Topics</strong>';
       html += '<div class="related-questions">';
       questions.forEach((q) => {
-        html += `<div class="next-suggestion" role="button" tabindex="0" data-topic="${q.replace(/"/g, '&quot;')}">💫 ${q}</div>`;
+        html += `<div class="next-suggestion" role="button" tabindex="0" data-topic="${q.replace(/"/g, "&quot;")}">${q}</div>`;
       });
-      html += '</div></div>';
+      html += "</div></div>";
     }
   }
 
   return html;
+}
+
+/**
+ * Apply inline formatting: bold → <strong>, italic *term* → <em>,
+ * and "You might also explore" suggestions.
+ */
+function inlineFormat(text: string): string {
+  return (
+    text
+      // Bold: **text**
+      .replace(/\*\*\s*(.+?)\s*\*\*/g, "<strong>$1</strong>")
+      // Italic: *text* (single asterisks)
+      .replace(/\*([^*]+)\*/g, '<em class="sanskrit-term">$1</em>')
+      // "You might also explore" suggestions
+      .replace(
+        /\*+You might also explore: "(.+?)"\*+/gi,
+        '<div class="next-suggestion" role="button" tabindex="0" data-topic="$1">You might also explore: <em>"$1"</em></div>'
+      )
+  );
 }

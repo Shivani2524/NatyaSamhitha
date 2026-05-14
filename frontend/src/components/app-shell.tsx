@@ -19,14 +19,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           fixed top-4 left-4 z-30
           flex items-center justify-center
           w-10 h-10 rounded-xl
-          bg-white/80 backdrop-blur-sm
-          border border-amber-200/50
-          shadow-sm
-          text-stone-500 hover:text-stone-700
-          hover:bg-amber-50 hover:border-amber-300/60
+          bg-[var(--sidebar)]/80 backdrop-blur-md
+          border border-[var(--sidebar-border)]
+          shadow-md shadow-black/20
+          text-[var(--text-muted-gold)] hover:text-[var(--gold-royal)]
+          hover:bg-[var(--sidebar)] hover:border-[var(--gold-royal)]/40
           transition-all duration-200
           cursor-pointer
-          focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400
+          focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold-royal)]
         "
         aria-label="Open menu"
       >

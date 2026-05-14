@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Search, Mic, Loader2 } from "lucide-react";
+import { Search, Mic, Loader2, Send } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAppStore } from "@/lib/store";
 import { useSound } from "@/hooks/use-sound";
@@ -23,6 +23,7 @@ interface SearchBarProps {
   compact?: boolean;
   autoFocus?: boolean;
   onVoiceResult?: (transcript: string) => void;
+  onSearch?: (query: string) => void;
 }
 
 /**
@@ -39,6 +40,7 @@ export function SearchBar({
   compact = false,
   autoFocus = false,
   onVoiceResult,
+  onSearch,
 }: SearchBarProps) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -59,7 +61,7 @@ export function SearchBar({
     [compact]
   );
 
-  const { register, handleSubmit } = useForm<SearchForm>({
+  const { register, handleSubmit, setValue } = useForm<SearchForm>({
     resolver: zodResolver(searchSchema),
     defaultValues: { query: defaultValue },
   });
@@ -68,7 +70,12 @@ export function SearchBar({
 
   const onSubmit = (data: SearchForm) => {
     playChime();
-    router.push(`/results?q=${encodeURIComponent(data.query)}`);
+    if (onSearch) {
+      onSearch(data.query);
+      setValue("query", ""); // Clear for next inquiry
+    } else {
+      router.push(`/results?q=${encodeURIComponent(data.query)}`);
+    }
   };
 
   const handleVoiceResult = useCallback(
@@ -109,9 +116,9 @@ export function SearchBar({
           ${
             compact
               ? "px-3 py-2 glass-card"
-              : `px-4 py-2.5 bg-[var(--cream-warm)]
+              : `px-4 py-2.5 bg-[var(--maroon-light)]
                  spun-gold-border
-                 shadow-lg shadow-[var(--shadow-warm)]
+                 shadow-lg shadow-[var(--shadow-deep)]
                  focus-within:shadow-[0_0_0_4px_var(--glow-gold),0_0_32px_var(--glow-diya)]`
           }
         `}
@@ -186,7 +193,7 @@ export function SearchBar({
                 ? "bg-red-600 text-white shadow-lg shadow-red-500/30"
                 : compact
                   ? "text-[var(--gold-royal)]/60 hover:text-[var(--gold-bright)] hover:bg-[var(--glass-gold)]"
-                  : "bg-[var(--glass-gold)] text-[var(--bronze-temple)] hover:bg-[var(--gold-royal)]/20 hover:text-[var(--gold-royal)]"
+                  : "bg-[var(--gold-bright)] text-[var(--maroon-black)] hover:bg-[var(--gold-royal)] hover:shadow-lg hover:shadow-[var(--glow-gold)]"
             }
             ${isProcessing ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}
           `}
@@ -204,6 +211,25 @@ export function SearchBar({
               className={`relative z-10 ${compact ? "w-3.5 h-3.5" : "w-4.5 h-4.5"}`}
             />
           )}
+        </button>
+
+        <button
+          type="submit"
+          aria-label="Send query"
+          className={`
+            relative flex-shrink-0 flex items-center justify-center z-10
+            rounded-full transition-all duration-300
+            focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold-royal)]
+            hover:scale-105 active:scale-95
+            ${compact ? "w-8 h-8 ml-1" : "w-10 h-10 ml-2"}
+            ${
+              compact
+                ? "text-[var(--gold-royal)]/60 hover:text-[var(--gold-bright)] hover:bg-[var(--glass-gold)]"
+                : "bg-[var(--gold-bright)] text-[var(--maroon-black)] hover:bg-[var(--gold-royal)] hover:shadow-lg hover:shadow-[var(--glow-gold)]"
+            }
+          `}
+        >
+          <Send className={`${compact ? "w-3.5 h-3.5" : "w-4.5 h-4.5"}`} />
         </button>
       </div>
 

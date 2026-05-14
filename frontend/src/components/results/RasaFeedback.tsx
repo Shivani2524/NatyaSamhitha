@@ -31,56 +31,11 @@ export function RasaFeedback({ queryId, onSubmit }: RasaFeedbackProps) {
   };
 
   return (
-    <div className="pt-4 mt-4 border-t border-[var(--gold-royal)]/20">
-      {/* Label */}
-      <p className="text-left text-[0.65rem] font-nav tracking-[0.1em] text-[var(--gold-bright)]/60 mb-3 px-1">
-        Was this helpful?
-      </p>
+    <div className="flex items-center gap-3">
+
 
       {/* Buttons */}
       <div className="flex items-center justify-start gap-4">
-        {/* Like button */}
-        <motion.button
-          type="button"
-          onClick={() => handleSelect("like")}
-          disabled={selected !== null}
-          whileHover={!selected ? { scale: 1.05 } : {}}
-          whileTap={!selected ? { scale: 0.95 } : {}}
-          className={`
-            relative group flex items-center gap-2
-            transition-all duration-300 cursor-pointer
-            focus:outline-none rounded-lg p-1
-            ${
-              selected === "like"
-                ? "opacity-100"
-                : selected === "dislike"
-                  ? "opacity-20 grayscale cursor-not-allowed"
-                  : "opacity-60 hover:opacity-100"
-            }
-          `}
-          aria-label="Helpful"
-        >
-          <div
-            className={`
-              relative w-8 h-8 sm:w-10 sm:h-10 rounded-lg overflow-hidden
-              bg-[var(--cream-warm)]/5 backdrop-blur-sm
-              border border-[var(--gold-royal)]/10
-              ${selected === "like" ? "border-[var(--gold-bright)] bg-[var(--gold-bright)]/10 shadow-lg" : ""}
-            `}
-          >
-            <Image
-              src="/like-dancer.png"
-              alt="Helpful"
-              fill
-              className="object-contain p-0.5"
-              sizes="40px"
-            />
-          </div>
-          <span className="text-[0.6rem] font-nav tracking-wider font-medium text-[var(--text-cream)]/70 group-hover:text-[var(--gold-bright)]">
-            Yes
-          </span>
-        </motion.button>
-
         {/* Dislike button */}
         <motion.button
           type="button"
@@ -105,37 +60,62 @@ export function RasaFeedback({ queryId, onSubmit }: RasaFeedbackProps) {
           <div
             className={`
               relative w-8 h-8 sm:w-10 sm:h-10 rounded-lg overflow-hidden
-              bg-[var(--cream-warm)]/5 backdrop-blur-sm
+              bg-[#4A0505]
               border border-[var(--gold-royal)]/10
-              ${selected === "dislike" ? "border-[var(--bronze-temple)] bg-[var(--bronze-temple)]/10 shadow-lg" : ""}
+              ${selected === "dislike" ? "border-[var(--bronze-temple)] shadow-[0_0_12px_rgba(139,105,20,0.2)]" : ""}
             `}
           >
             <Image
-              src="/dislike-dancer.png"
+              src="/rasa-no-v2.png"
               alt="Not helpful"
               fill
-              className="object-contain p-0.5"
+              className="object-contain p-0.5 mix-blend-screen"
               sizes="40px"
             />
           </div>
-          <span className="text-[0.6rem] font-nav tracking-wider font-medium text-[var(--text-cream)]/70 group-hover:text-[var(--bronze-temple)]">
-            No
-          </span>
         </motion.button>
-      </div>
 
-      {/* Thank-you message after selection */}
-      <AnimatePresence>
-        {selected && (
-          <motion.p
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="text-left text-[0.6rem] font-body italic text-[var(--gold-bright)]/60 mt-3 px-1"
+        {/* Like button */}
+        <motion.button
+          type="button"
+          onClick={() => handleSelect("like")}
+          disabled={selected !== null}
+          whileHover={!selected ? { scale: 1.05 } : {}}
+          whileTap={!selected ? { scale: 0.95 } : {}}
+          className={`
+            relative group flex items-center gap-2
+            transition-all duration-300 cursor-pointer
+            focus:outline-none rounded-lg p-1
+            ${
+              selected === "like"
+                ? "opacity-100"
+                : selected === "dislike"
+                  ? "opacity-20 grayscale cursor-not-allowed"
+                  : "opacity-60 hover:opacity-100"
+            }
+          `}
+          aria-label="Helpful"
+        >
+          <div
+            className={`
+              relative w-8 h-8 sm:w-10 sm:h-10 rounded-lg overflow-hidden
+              bg-[#4A0505]
+              border border-[var(--gold-royal)]/10
+              ${selected === "like" ? "border-[var(--gold-bright)] shadow-[0_0_12px_rgba(201,168,76,0.2)]" : ""}
+            `}
           >
-            {selected === "like" ? "🙏 Thanks!" : "🙏 Noted."}
-          </motion.p>
-        )}
-      </AnimatePresence>
+            <Image
+              src="/rasa-yes-v2.png"
+              alt="Helpful"
+              fill
+              className="object-contain p-0.5 mix-blend-screen"
+              sizes="40px"
+            />
+          </div>
+
+        </motion.button>
+
+      </div>
     </div>
   );
 }

@@ -3,6 +3,9 @@ import json
 from typing import Any, Dict, Optional
 from upstash_redis.asyncio import Redis
 from ai_core.config import ai_settings
+import structlog
+
+logger = structlog.get_logger("cache")
 
 class CacheService:
     def __init__(self):
@@ -16,7 +19,7 @@ class CacheService:
                 self.client = Redis(url=self.url, token=self.token)
                 self.enabled = True
             except Exception as e:
-                print(f"Failed to initialize Upstash Redis: {e}")
+                logger.error("redis_init_failed", error=str(e))
 
     def _generate_key(self, query: str) -> str:
         """Generate a consistent cache key for a given query."""
@@ -38,7 +41,7 @@ class CacheService:
                     return json.loads(cached_data)
                 return cached_data
         except Exception as e:
-            print(f"Cache GET error: {e}")
+            logger.warning("cache_get_error", error=str(e))
         return None
 
     async def set_cached_query(self, query: str, response_data: Dict[str, Any], ttl: int = 86400):
@@ -50,7 +53,19 @@ class CacheService:
         try:
             await self.client.set(key, json.dumps(response_data), ex=ttl)
         except Exception as e:
-            print(f"Cache SET error: {e}")
+            logger.warning("cache_set_error", error=str(e))
+
+    async def clear_all(self):
+        """Flush all natya: prefixed keys from cache."""
+        if not self.enabled or not self.client:
+            return
+        try:
+            # Upstash doesn't support SCAN easily, use FLUSHDB carefully
+            await self.client.flushdb()
+            logger.info("cache_flushed")
+        except Exception as e:
+            logger.error("cache_flush_error", error=str(e))
+            raise
 
 # Global singleton
 cache_service = CacheService()

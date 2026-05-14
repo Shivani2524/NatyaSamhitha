@@ -76,18 +76,17 @@ export function SearchBar({
     >
       <div
         className={`
-          relative flex items-center rounded-2xl
-          bg-white/80 backdrop-blur-sm
-          border border-amber-200/60
-          shadow-sm
+          relative flex items-center rounded-[30px]
+          bg-[#4A0505]
+          border-[1.5px] border-[#8B3535]
           transition-all duration-300
-          focus-within:border-amber-400/80
-          focus-within:shadow-md focus-within:shadow-amber-100/50
+          focus-within:border-[#C9A84C]/60
+          focus-within:shadow-[0_0_15px_rgba(201,168,76,0.1)]
           ${compact ? "px-3 py-2" : "px-4 py-3"}
         `}
       >
         <Search
-          className={`text-amber-600/60 flex-shrink-0 ${
+          className={`text-[#8B3535]/60 flex-shrink-0 ${
             compact ? "w-4 h-4" : "w-5 h-5"
           }`}
           aria-hidden="true"
@@ -105,7 +104,7 @@ export function SearchBar({
           aria-label="Ask anything about Natya Shastra"
           className={`
             w-full bg-transparent outline-none
-            text-stone-800 placeholder:text-stone-400
+            text-[#F0DFC0] placeholder:text-[#9A7A5A]
             font-sans
             ${compact ? "ml-2 text-sm" : "ml-3 text-base"}
           `}
@@ -124,8 +123,8 @@ export function SearchBar({
             ${compact ? "w-8 h-8 ml-1" : "w-9 h-9 ml-2"}
             ${
               isRecording
-                ? "bg-red-500 text-white shadow-sm shadow-red-200"
-                : "bg-amber-500/10 text-amber-600 hover:bg-amber-500/20"
+                ? "bg-red-500 text-white shadow-sm shadow-red-900/20"
+                : "bg-[var(--gold-royal)]/10 text-[var(--gold-royal)] hover:bg-[var(--gold-royal)]/20"
             }
             ${isProcessing ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}
           `}
@@ -150,7 +149,7 @@ export function SearchBar({
       {(isRecording || isProcessing) && (
         <p
           className={`text-center mt-2 text-xs font-medium ${
-            isRecording ? "text-red-500" : "text-amber-600"
+            isRecording ? "text-red-400" : "text-[var(--gold-royal)]"
           }`}
         >
           {isRecording ? "Listening… tap mic to stop" : "Processing…"}

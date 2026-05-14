@@ -23,7 +23,7 @@ interface HeroSectionProps {
  */
 export function HeroSection({ children, chips }: HeroSectionProps) {
   return (
-    <section className="relative min-h-screen flex flex-col items-center justify-center px-4 py-16 sm:px-6 sm:py-24 overflow-hidden">
+    <section className="relative h-full w-full flex flex-col items-center justify-center px-4 py-8 sm:px-6 sm:py-12 overflow-hidden">
       {/* Layer 1: Grain texture */}
       <div className="grain-overlay absolute inset-0" />
 
@@ -43,8 +43,7 @@ export function HeroSection({ children, chips }: HeroSectionProps) {
         />
       </div>
 
-      {/* Layer 4: Sanskrit particles */}
-      <SanskritParticles />
+      {/* Layer 4: Sanskrit particles removed as per user request */}
 
       {/* Layer 5: Diya glow from below */}
       <div
@@ -57,51 +56,28 @@ export function HeroSection({ children, chips }: HeroSectionProps) {
       />
 
       {/* Content */}
-      <div className="relative z-10 flex flex-col items-center text-center max-w-xl sm:max-w-2xl md:max-w-4xl lg:max-w-5xl w-full">
-        {/* OM symbol */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1, ease: "easeOut" }}
-          className="mb-6"
-        >
-          <motion.span
-            className="font-sanskrit text-4xl sm:text-5xl md:text-6xl lg:text-7xl text-[var(--gold-bright)]"
-            animate={{ opacity: [0.6, 1, 0.6] }}
-            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-            style={{ textShadow: "0 0 30px var(--glow-gold)" }}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex flex-col items-center text-center max-w-xl sm:max-w-2xl md:max-w-4xl lg:max-w-5xl w-full px-4 sm:px-6">
+          <motion.h1
+            variants={heroTitle}
+            initial="hidden"
+            animate="visible"
+            className="tracking-[0.2em] mb-4"
+            style={{
+              fontFamily: "'Cinzel Decorative', cursive",
+              fontWeight: 400,
+              color: "#C9A84C",
+              fontSize: "clamp(2.5rem, 5vw, 4.5rem)"
+            }}
           >
-            ॐ
-          </motion.span>
-        </motion.div>
-
-        {/* Sanskrit title */}
-        <motion.h1
-          variants={heroTitle}
-          initial="hidden"
-          animate="visible"
-          className="font-sanskrit text-2xl sm:text-3xl md:text-4xl lg:text-5xl text-[var(--gold-bright)] mb-2 leading-tight"
-          style={{ textShadow: "0 0 40px rgba(244, 193, 70, 0.3)" }}
-        >
-          नाट्य संहिता
-        </motion.h1>
-
-        {/* English title */}
-        <motion.h2
-          variants={heroTitle}
-          initial="hidden"
-          animate="visible"
-          className="font-nav text-base sm:text-lg md:text-xl lg:text-2xl tracking-[0.2em] text-gradient-gold mb-4"
-        >
-          NATYA SAMHITHA
-        </motion.h2>
+            NATYA SAMHITHA
+          </motion.h1>
 
         {/* Tagline */}
         <motion.p
           variants={heroSubtitle}
           initial="hidden"
           animate="visible"
-          className="font-body text-xs sm:text-sm md:text-base text-[var(--text-cream)]/60 mb-8 sm:mb-10 italic"
+          className="font-body text-sm sm:text-base md:text-lg text-[var(--text-cream)]/60 mb-6 italic"
         >
           &ldquo;Explore the Wisdom of Natya Shastra Through AI&rdquo;
         </motion.p>
@@ -111,7 +87,7 @@ export function HeroSection({ children, chips }: HeroSectionProps) {
           variants={heroSearch}
           initial="hidden"
           animate="visible"
-          className="w-full mb-10"
+          className="w-full mb-6"
         >
           {children}
         </motion.div>
@@ -129,29 +105,6 @@ export function HeroSection({ children, chips }: HeroSectionProps) {
         )}
       </div>
 
-      {/* Scroll indicator */}
-      <motion.div
-        className="absolute bottom-8 left-1/2 -translate-x-1/2"
-        animate={{ y: [0, 8, 0], opacity: [0.3, 0.6, 0.3] }}
-        transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-      >
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M12 4L12 20M12 20L6 14M12 20L18 14"
-            stroke="var(--gold-royal)"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            opacity="0.4"
-          />
-        </svg>
-      </motion.div>
     </section>
   );
 }

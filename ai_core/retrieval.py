@@ -7,14 +7,18 @@ from typing import List, Dict, Any
 from ai_core.db import execute_query
 from sentence_transformers import CrossEncoder
 from ai_core.config import ai_settings
+import structlog
+
+logger = structlog.get_logger("retrieval")
 
 # Initialize the reranker (this might take a moment on first load)
 # Using singleton pattern implicitly by defining at module level
 try:
-    print(f"Loading reranker model: {ai_settings.RERANKER_MODEL_NAME}...")
+    logger.info("loading_reranker", model=ai_settings.RERANKER_MODEL_NAME)
     reranker_model = CrossEncoder(ai_settings.RERANKER_MODEL_NAME, max_length=512, device="cpu")
+    logger.info("reranker_loaded", model=ai_settings.RERANKER_MODEL_NAME)
 except Exception as e:
-    print(f"Failed to load reranker model: {e}")
+    logger.error("reranker_load_failed", error=str(e))
     reranker_model = None
 
 

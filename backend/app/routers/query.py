@@ -1,22 +1,31 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 from app.models.schemas import QueryRequest, QueryResponse
 from app.services.query_service import process_query, process_query_for_stream, stream_explanation
 from app.services.cache_service import cache_service
+from app.core.logging import get_logger
 import json
 import asyncio
 from ai_core.utils import format_shloka
 import uuid
 
 router = APIRouter()
+logger = get_logger("query")
+limiter = Limiter(key_func=get_remote_address)
 
 
 @router.post("", response_model=QueryResponse)
 @router.post("/", response_model=QueryResponse)
-async def submit_query(request: QueryRequest):
+@limiter.limit("20/minute")
+async def submit_query(request: Request, body: QueryRequest):
     """Execute the RAG pipeline and return structured results."""
-    cached = await cache_service.get_cached_query(request.query)
+    logger.info("query_received", query=body.query[:100], has_history=bool(body.history))
+
+    cached = await cache_service.get_cached_query(body.query)
     if cached:
+        logger.info("cache_hit", query=body.query[:50])
         return QueryResponse(
             query_id=str(uuid.uuid4()),
             shlokas=cached.get("shlokas", []),
@@ -24,13 +33,15 @@ async def submit_query(request: QueryRequest):
             image_refs=cached.get("image_refs", [])
         )
 
-    result = await process_query(request.query, history=request.history)
+    result = await process_query(body.query, history=body.history)
     
-    await cache_service.set_cached_query(request.query, {
+    await cache_service.set_cached_query(body.query, {
         "shlokas": result["shlokas"],
         "explanation": result["explanation"],
         "image_refs": result["image_refs"]
     })
+
+    logger.info("query_completed", query=body.query[:50], shloka_count=len(result["shlokas"]))
 
     return QueryResponse(
         query_id=result["query_id"],
@@ -41,12 +52,18 @@ async def submit_query(request: QueryRequest):
 
 
 @router.post("/stream")
-async def stream_query(request: QueryRequest):
+@limiter.limit("20/minute")
+async def stream_query(request: Request, body: QueryRequest):
     """
     Stream the RAG explanation as plain text chunks.
+    Rate limited to 20 requests per minute per IP.
     """
-    cached = await cache_service.get_cached_query(request.query)
+    logger.info("stream_query_received", query=body.query[:100])
+
+    cached = await cache_service.get_cached_query(body.query)
     if cached:
+        logger.info("stream_cache_hit", query=body.query[:50])
+
         async def generate_cached():
             yield "---SHLOKAS---\n"
             yield json.dumps(cached.get("shlokas", []))
@@ -65,7 +82,7 @@ async def stream_query(request: QueryRequest):
         )
 
     # Retrieve relevant shlokas for context
-    retrieved_shlokas = await process_query_for_stream(request.query)
+    retrieved_shlokas = await process_query_for_stream(body.query)
     formatted_shlokas = [format_shloka(s) for s in retrieved_shlokas]
 
     async def generate():
@@ -74,19 +91,20 @@ async def stream_query(request: QueryRequest):
         yield "\n---EXPLANATION---\n"
         
         full_explanation = ""
-        async for chunk in stream_explanation(request.query, retrieved_shlokas, history=request.history):
+        async for chunk in stream_explanation(body.query, retrieved_shlokas, history=body.history):
             full_explanation += chunk
             yield chunk
 
         # Save to cache after streaming finishes
         await cache_service.set_cached_query(
-            request.query, 
+            body.query, 
             {
                 "shlokas": formatted_shlokas, 
                 "explanation": full_explanation,
                 "image_refs": []
             }
         )
+        logger.info("stream_completed", query=body.query[:50], explanation_length=len(full_explanation))
 
     return StreamingResponse(
         generate(),

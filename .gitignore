@@ -32,3 +32,18 @@ frontend/.pnpm-debug.log*
 
 # Utility scripts (local-only)
 *.sh
+
+# Temporary and local development
+.tempmediaStorage/
+scratch/
+scratch_*.py
+check_devanagari.py
+count_pages.py
+flush_cache.py
+
+# Data PDFs (exclude large binaries)
+data/**/*.pdf
+data/*.pdf
+
+# Temporary documentation / Reports
+progress_report_*.md

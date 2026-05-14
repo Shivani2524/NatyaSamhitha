@@ -131,22 +131,20 @@ export const heroChips = {
 // ── Ink Reveal (blur → sharp, like ink settling on parchment) ──
 
 export const inkReveal = {
-  hidden: { opacity: 0, filter: "blur(4px)", y: 8 },
+  hidden: { opacity: 0, y: 8 },
   visible: {
     opacity: 1,
-    filter: "blur(0px)",
     y: 0,
     transition: { duration: 0.6, ease: EASE_SILK },
   },
 };
 
 export const cardRevealEnhanced = {
-  hidden: { opacity: 0, y: 20, scale: 0.97, filter: "blur(3px)" },
+  hidden: { opacity: 0, y: 20, scale: 0.97 },
   visible: {
     opacity: 1,
     y: 0,
     scale: 1,
-    filter: "blur(0px)",
     transition: { duration: 0.7, ease: EASE_SILK },
   },
 };

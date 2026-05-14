@@ -9,7 +9,6 @@ import {
 import { Providers } from "@/components/providers";
 import { OfflineIndicator } from "@/components/offline-indicator";
 import { Sidebar } from "@/components/layout/Sidebar";
-import { AIOrb } from "@/components/layout/AIOrb";
 import "./globals.css";
 
 const cormorantGaramond = Cormorant_Garamond({
@@ -47,7 +46,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Natya Samhitha — नाट्य संहिता | Explore the Wisdom of Natya Shastra",
+  title: "Natya Samhitha | Explore the Wisdom of Natya Shastra",
   description:
     "A premium AI-powered scholarly assistant for exploring the Natya Shastra — the ancient Sanskrit treatise on classical Indian performing arts by Bharata Muni. Search slokas, rasas, mudras, and abhinaya techniques.",
   keywords: [
@@ -97,11 +96,10 @@ export default function RootLayout({
           <OfflineIndicator />
           <Sidebar />
           <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
-            <main className="flex-1 flex flex-col relative overflow-y-auto">
+            <main className="flex-1 flex flex-col relative overflow-hidden">
               {children}
             </main>
           </div>
-          <AIOrb />
         </Providers>
       </body>
     </html>

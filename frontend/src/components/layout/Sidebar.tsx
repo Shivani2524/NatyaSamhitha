@@ -1,16 +1,24 @@
 "use client";
 
-import { useEffect } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Clock, History, Plus, X, Menu } from "lucide-react";
+import { Clock, History, Plus, X, Menu, Bookmark, Trash2, ChevronDown, ChevronUp } from "lucide-react";
 import { useAppStore } from "@/lib/store";
 
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { sessions, sidebarOpen, toggleSidebar, setSidebarOpen } = useAppStore();
+  const {
+    sessions,
+    sidebarOpen,
+    toggleSidebar,
+    setSidebarOpen,
+    savedItems,
+    removeSavedItem
+  } = useAppStore();
+  const [savedOpen, setSavedOpen] = useState(true);
 
   const handleSessionTap = (sessionId: string) => {
     router.push(`/results?sessionId=${sessionId}`);
@@ -24,20 +32,17 @@ export function Sidebar() {
 
   return (
     <>
-      {/* Persistent Toggle Button */}
-      <button
-        onClick={toggleSidebar}
-        className={`
-          fixed top-4 left-4 z-[70] p-3 rounded-xl
-          transition-all duration-300
-          ${sidebarOpen 
-            ? "bg-transparent text-[var(--gold-bright)] hover:bg-[var(--glass-gold)]" 
-            : "bg-[var(--maroon-black)]/80 backdrop-blur-md border border-[var(--gold-royal)]/30 text-[var(--gold-bright)] shadow-xl hover:bg-[var(--maroon-deep)]"}
-        `}
-        aria-label={sidebarOpen ? "Close Sidebar" : "Open Sidebar"}
-      >
-        <Menu className="w-5 h-5" />
-      </button>
+      {/* Toggle Button (Visible only when closed) */}
+      {!sidebarOpen && (
+        <button
+          onClick={toggleSidebar}
+          className="fixed top-6 left-6 z-[70] p-3 rounded-xl bg-[var(--maroon-black)]/80 backdrop-blur-md border border-[var(--gold-royal)]/30 text-[var(--gold-bright)] shadow-xl hover:bg-[var(--maroon-deep)] transition-all duration-300"
+          aria-label="Open Sidebar"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+      )}
+
 
       {/* Mobile Backdrop */}
       <AnimatePresence>
@@ -54,30 +59,34 @@ export function Sidebar() {
 
       <motion.aside
         initial={false}
-        animate={{ 
+        animate={{
           width: sidebarOpen ? 280 : 0,
           x: sidebarOpen ? 0 : -280,
         }}
         transition={{ type: "spring", damping: 25, stiffness: 200 }}
         className={`
           fixed md:relative h-screen z-[60] md:z-40 shrink-0
-          glass-maroon overflow-hidden border-r border-[var(--gold-royal)]/20
+          glass-maroon overflow-hidden
           shadow-2xl md:shadow-none
         `}
       >
         <div className="w-[280px] flex flex-col h-full">
           {/* Header Area */}
-          <div className="p-6 border-b border-[var(--gold-royal)]/10 flex items-center justify-between shrink-0">
+          <div className="p-6 border-b border-[var(--gold-royal)]/10 flex items-center gap-3 shrink-0">
+            <button
+              onClick={toggleSidebar}
+              className="p-1 rounded-lg text-[var(--gold-bright)] hover:bg-[var(--glass-gold)] transition-colors"
+              aria-label="Toggle Sidebar"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
             <Link
               href="/"
-              className="flex flex-col gap-1 group pl-12"
+              className="group"
               aria-label="Natya Samhitha Home"
               onClick={() => typeof window !== "undefined" && window.innerWidth < 768 && setSidebarOpen(false)}
             >
-              <span className="font-sanskrit text-2xl text-[var(--gold-bright)] group-hover:text-[var(--gold-pale)] transition-colors whitespace-nowrap">
-                नाट्य संहिता
-              </span>
-              <span className="font-nav text-[0.6rem] tracking-[0.2em] text-gradient-gold whitespace-nowrap uppercase">
+              <span className="font-nav text-[1rem] tracking-[0.1em] uppercase text-[var(--gold-bright)] font-bold">
                 Natya Samhitha
               </span>
             </Link>
@@ -85,7 +94,7 @@ export function Sidebar() {
 
           {/* Main Content Area */}
           <div className="flex-1 overflow-y-auto py-8 px-5 scrollbar-hide space-y-10">
-            
+
             {/* New Inquiry Button */}
             <div>
               <button
@@ -96,9 +105,9 @@ export function Sidebar() {
                 className="
                   flex items-center justify-center gap-3 w-full px-4 py-3.5 rounded-xl
                   font-nav text-[0.7rem] tracking-[0.2em] whitespace-nowrap uppercase font-bold
-                  gold-sweep text-[var(--maroon-black)]
+                  bg-[#C9A84C] text-[#1A0202]
                   hover:scale-[1.02] active:scale-95
-                  transition-all duration-300 shadow-lg shadow-[var(--shadow-warm)]
+                  transition-all duration-300 shadow-lg shadow-black/20
                 "
               >
                 <Plus className="w-4 h-4 shrink-0" />
@@ -106,10 +115,79 @@ export function Sidebar() {
               </button>
             </div>
 
+            {/* Saved Items Section */}
+            <div className="space-y-4">
+              <button
+                onClick={() => setSavedOpen(!savedOpen)}
+                className="w-full flex items-center justify-between px-2 text-[0.6rem] font-nav tracking-[0.25em] text-[#C8922A] font-semibold uppercase group"
+              >
+                <div className="flex items-center gap-2">
+                  <Bookmark className="w-3.5 h-3.5" />
+                  <span>Saved</span>
+                </div>
+                {savedOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+              </button>
+
+              <AnimatePresence>
+                {savedOpen && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    className="overflow-hidden space-y-2"
+                  >
+                    {savedItems.length === 0 ? (
+                      <div className="px-3 py-6 rounded-xl border border-white/5 bg-white/5 text-center">
+                        <Bookmark className="w-6 h-6 mx-auto mb-2 opacity-20 text-[#F5C878]" />
+                        <p className="text-[10px] font-body text-white/40">No saved responses yet</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1 scrollbar-hide">
+                        {savedItems.slice(0, 8).map((item) => (
+                          <div
+                            key={item.id}
+                            className="
+                              relative group flex flex-col gap-1 p-3 rounded-xl
+                              bg-white/[0.06] border border-[#FFDCA0]/20
+                              hover:bg-white/[0.1] transition-all duration-200 cursor-pointer
+                            "
+                            onClick={() => handleSessionTap(item.sessionId)}
+                          >
+                            <p className="text-xs font-body text-white/90 line-clamp-2 italic">
+                              {item.topic}
+                            </p>
+
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeSavedItem(item.id);
+                              }}
+                              className="
+                                absolute top-2 right-2 p-1 rounded-md bg-black/20 text-white/40 
+                                hover:text-red-400 hover:bg-black/40 opacity-0 group-hover:opacity-100
+                                transition-all duration-200
+                              "
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
+                        {savedItems.length > 8 && (
+                          <button className="w-full py-2 text-[10px] font-nav uppercase tracking-widest text-[#F5C878] hover:underline">
+                            View all
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
             {/* Recent Sessions */}
             {sortedSessions.length > 0 && (
               <div className="space-y-4">
-                <h2 className="px-2 text-[0.6rem] font-nav tracking-[0.25em] text-[var(--gold-bright)]/80 flex items-center gap-2 whitespace-nowrap uppercase">
+                <h2 className="px-2 text-[0.6rem] font-nav tracking-[0.25em] text-[#C8922A] font-semibold flex items-center gap-2 whitespace-nowrap uppercase">
                   <History className="w-3.5 h-3.5 shrink-0" />
                   Recent History
                 </h2>
@@ -121,8 +199,8 @@ export function Sidebar() {
                       className="
                         flex items-start gap-3 px-3 py-2.5 rounded-xl text-left
                         text-sm font-body w-full group
-                        text-[var(--text-cream)]/90 hover:text-[var(--gold-bright)]
-                        hover:bg-[var(--glass-gold)]/30
+                        text-[#FFFFFF] hover:text-[#C9A84C]
+                        hover:bg-white/5
                         transition-all duration-200
                       "
                     >
@@ -135,13 +213,13 @@ export function Sidebar() {
             )}
           </div>
 
-          {/* Footer Ornament */}
-          <div className="p-8 border-t border-[var(--gold-royal)]/10 text-center shrink-0">
-            <span className="font-sanskrit text-2xl text-[var(--gold-bright)]/10 block mb-1">
-              ॐ
-            </span>
-            <p className="font-nav text-[0.5rem] tracking-[0.3em] text-[var(--gold-royal)]/20 uppercase">
-              The Sacred Theatre
+          {/* Footer Area */}
+          <div
+            className="p-8 border-t border-[var(--gold-royal)]/10 text-center shrink-0"
+            style={{ backgroundColor: "#4A0505" }}
+          >
+            <p className="font-nav text-[0.7rem] tracking-[0.3em] text-[var(--gold-royal)]/40 uppercase">
+              Natya Samhitha
             </p>
           </div>
         </div>

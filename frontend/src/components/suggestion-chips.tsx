@@ -27,18 +27,18 @@ export function SuggestionChips({ onSuggestionTap }: SuggestionChipsProps) {
           onClick={() => onSuggestionTap(suggestion)}
           className="
             w-full flex items-center justify-between
-            px-5 py-3 rounded-xl
-            bg-white/60 backdrop-blur-sm
-            border border-amber-100/50
-            text-left text-sm text-stone-600 font-medium
+            px-[18px] py-[10px] rounded-[999px]
+            bg-[rgba(60,8,8,0.35)] backdrop-blur-[2px]
+            border border-[var(--gold-royal)]/20
+            text-left text-[13px] text-[#E8D5B0] font-medium
             transition-all duration-300
-            hover:bg-white/90 hover:border-amber-200 hover:shadow-sm hover:shadow-amber-100/50
+            hover:bg-[rgba(80,10,10,0.5)] hover:border-[var(--gold-royal)]/40 hover:shadow-lg hover:shadow-black/20
             hover:-translate-y-0.5
-            focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400
+            focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7A2A2A]
           "
         >
           <span>{suggestion}</span>
-          <MessageSquareQuote className="w-4 h-4 text-amber-500/50" />
+          <MessageSquareQuote className="w-4 h-4 text-[#C9A84C]/40" />
         </motion.button>
       ))}
     </div>

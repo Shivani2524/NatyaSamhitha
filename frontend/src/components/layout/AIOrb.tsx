@@ -9,8 +9,6 @@ import { motion } from "framer-motion";
  * It floats dynamically, with a flickering flame, aura rings, and floating particles.
  */
 export function AIOrb() {
-  const particles = ["ॐ", "न", "त", "य", "श"];
-
   return (
     <div
       className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40"
@@ -116,29 +114,7 @@ export function AIOrb() {
           </div>
         </motion.div>
 
-        {/* Orbiting Sanskrit particles */}
-        {particles.map((char, i) => {
-          const angle = (360 / particles.length) * i;
-          const duration = 12 + i * 2;
-          return (
-            <motion.span
-              key={i}
-              className="absolute font-sanskrit text-[12px] sm:text-[14px] text-[var(--gold-bright)] drop-shadow-[0_0_5px_var(--glow-gold)]"
-              style={{ opacity: 0.4 }}
-              animate={{ rotate: [angle, angle + 360] }}
-              transition={{ duration, repeat: Infinity, ease: "linear" }}
-            >
-              <span
-                style={{
-                  display: "inline-block",
-                  transform: `translateX(${35 + i * 2}px)`,
-                }}
-              >
-                {char}
-              </span>
-            </motion.span>
-          );
-        })}
+        {/* Orbiting Sanskrit particles removed as per user request */}
       </motion.div>
     </div>
   );

@@ -10,7 +10,7 @@ export function MandalaBackground() {
       className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden"
       aria-hidden="true"
     >
-      <div className="animate-mandala" style={{ opacity: 0.06 }}>
+      <div className="animate-mandala" style={{ opacity: 0.07 }}>
         <svg
           width="800"
           height="800"
