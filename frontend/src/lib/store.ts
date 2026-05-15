@@ -24,6 +24,7 @@ export interface UserSettings {
   defaultScript: "devanagari" | "iast";
   dailyShloka: boolean;
   inlineTranslation: "always" | "hover";
+  email?: string;
 }
 
 interface AppState {

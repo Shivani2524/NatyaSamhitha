@@ -55,9 +55,8 @@ export function SecuritySection() {
           onClick={() => {
             const state = useAppStore.getState();
             const sid = state.activeSessionId;
-            if (sid && state.sessions[sid]) {
-              const { exportChatAsPDF } = require("@/lib/export-pdf");
-              exportChatAsPDF(state.sessions[sid].messages, state.sessions[sid].title);
+            if (sid) {
+              window.dispatchEvent(new CustomEvent("open-export-modal", { detail: { sessionId: sid } }));
             }
           }}
           className="mt-2 flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-body border border-[var(--gold-royal)]/30 text-[var(--gold-bright)] hover:bg-[var(--gold-royal)]/10 transition-colors"

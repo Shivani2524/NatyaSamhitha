@@ -1,163 +1,177 @@
 "use client";
 
 import { jsPDF } from "jspdf";
+import html2canvas from "html2canvas";
 import type { ChatMessage } from "@/types";
 
 /**
- * Generates a secure, watermarked PDF from chat messages.
- *
- * Security measures:
- * - Visible diagonal "NATYA SAMHITHA" watermarks across every page
- * - User-specific identifier watermark (email/id) at varied positions
- * - Timestamp watermark to trace export origin
- * - Thin intersecting lines to defeat AI watermark-removal
+ * Escapes HTML characters to prevent injection issues in raw HTML strings.
  */
-export function exportChatAsPDF(
+function escapeHtml(unsafe: string) {
+  if (!unsafe) return "";
+  return unsafe
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+export interface ExportOptions {
+  includeDevanagari: boolean;
+  includeEnglish: boolean;
+  addSecurityWatermarks: boolean;
+  email: string;
+}
+
+/**
+ * Generates a highly secure, watermarked PDF using DOM-to-Canvas rendering.
+ * 
+ * Benefits:
+ * - Perfectly renders complex Devanagari conjuncts natively via the browser.
+ * - Outputs images inside the PDF, making native highlight/copy impossible.
+ * - Integrates complex CSS background patterns to disrupt OCR and AI extraction.
+ */
+export async function exportChatAsPDF(
   messages: ChatMessage[],
   sessionTitle: string,
-  userEmail?: string
+  options: ExportOptions
 ) {
-  const doc = new jsPDF({
-    orientation: "portrait",
-    unit: "mm",
-    format: "a4",
-  });
-
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 20;
-  const usableWidth = pageWidth - 2 * margin;
-  const lineHeight = 6;
-  let yPos = margin;
-
+  // 1. Create a hidden container for rendering
+  const container = document.createElement("div");
+  // A4 size is roughly 794px width at 96 DPI
+  container.style.width = "794px";
+  container.style.position = "absolute";
+  container.style.left = "-9999px";
+  container.style.top = "0";
+  container.style.backgroundColor = "#fffDF7"; // var(--background) equivalent
+  container.style.color = "#4a3c31";
+  container.style.fontFamily = "system-ui, -apple-system, sans-serif";
+  container.style.padding = "40px";
+  
+  // 2. Build the Document HTML
   const exportTimestamp = new Date().toLocaleString("en-IN", {
     dateStyle: "long",
     timeStyle: "short",
   });
 
-  // ─── Helper: Add watermarks to the current page ───
-  function addWatermarks() {
-    doc.saveGraphicsState();
+  let html = `
+    <div style="margin-bottom: 20px; border-bottom: 2px solid #b8860b; padding-bottom: 10px; position: relative; z-index: 20;">
+      <h1 style="color: #8b1a1a; font-size: 24px; margin: 0 0 10px 0; font-family: serif;">Natya Samhitha — Chat Export</h1>
+      <h2 style="color: #8b6914; font-size: 16px; margin: 0 0 5px 0;">${escapeHtml(sessionTitle)}</h2>
+      <p style="color: #777; font-size: 12px; margin: 0;">Exported: ${exportTimestamp} | User: ${escapeHtml(options.email)}</p>
+    </div>
+  `;
 
-    // Large diagonal "NATYA SAMHITHA" watermark
-    doc.setFontSize(52);
-    doc.setTextColor(180, 130, 50);
-    doc.setGState(new (doc as any).GState({ opacity: 0.06 }));
-
-    // Rotate and place centered watermark
-    const cx = pageWidth / 2;
-    const cy = pageHeight / 2;
-    doc.text("NATYA SAMHITHA", cx, cy, {
-      angle: 35,
-      align: "center",
-    });
-
-    // Smaller user-specific watermark (repeated at different positions)
-    doc.setFontSize(8);
-    doc.setGState(new (doc as any).GState({ opacity: 0.08 }));
-    const userTag = userEmail || "natya-samhitha-export";
-
-    // Place user tags at 5 varied positions per page
-    const positions = [
-      { x: margin + 10, y: 30, angle: 0 },
-      { x: pageWidth - margin - 30, y: pageHeight - 25, angle: 0 },
-      { x: pageWidth / 2, y: 20, angle: 0 },
-      { x: margin + 5, y: pageHeight - 15, angle: 0 },
-      { x: pageWidth - margin - 10, y: pageHeight / 2, angle: 90 },
-    ];
-    positions.forEach(({ x, y, angle }) => {
-      doc.text(`${userTag} | ${exportTimestamp}`, x, y, { angle });
-    });
-
-    // Anti-removal intersecting thin lines
-    doc.setDrawColor(139, 105, 20);
-    doc.setLineWidth(0.15);
-    doc.setGState(new (doc as any).GState({ opacity: 0.04 }));
-    for (let i = 0; i < pageHeight + pageWidth; i += 40) {
-      doc.line(0, i, i, 0);
-    }
-
-    doc.restoreGraphicsState();
+  // Apply aggressive OCR-disrupting watermarks
+  if (options.addSecurityWatermarks) {
+     html += `
+       <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none; z-index: 10; opacity: 0.15; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 40px; padding: 20px;">
+     `;
+     // Dense repeating textual watermark
+     for(let i = 0; i < 150; i++) {
+        html += `<div style="transform: rotate(-35deg); font-size: 20px; font-weight: 800; color: #b8860b; white-space: nowrap;">NATYA SAMHITHA | ${escapeHtml(options.email)}</div>`;
+     }
+     html += `</div>`;
+     
+     // Anti-OCR grid noise (Thin intersecting lines overlaying the entire document)
+     html += `<svg style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; opacity: 0.08;" xmlns="http://www.w3.org/2000/svg">`;
+     for(let i = 0; i < 400; i++) {
+        html += `<line x1="0" y1="${i*15}" x2="100%" y2="${i*15}" stroke="#8b1a1a" stroke-width="1"/>`;
+        html += `<line x1="${i*15}" y1="0" x2="${i*15}" y2="100%" stroke="#8b1a1a" stroke-width="1"/>`;
+     }
+     html += `</svg>`;
   }
 
-  // ─── Header ───
-  addWatermarks();
-
-  // Title block
-  doc.setFontSize(18);
-  doc.setTextColor(139, 26, 26);
-  doc.text("Natya Samhitha — Chat Export", margin, yPos);
-  yPos += 8;
-
-  doc.setFontSize(11);
-  doc.setTextColor(139, 105, 20);
-  doc.text(sessionTitle, margin, yPos);
-  yPos += 5;
-
-  doc.setFontSize(8);
-  doc.setTextColor(120, 120, 120);
-  doc.text(`Exported: ${exportTimestamp}`, margin, yPos);
-  if (userEmail) {
-    doc.text(`User: ${userEmail}`, margin + usableWidth / 2, yPos);
-  }
-  yPos += 8;
-
-  // Divider
-  doc.setDrawColor(184, 134, 11);
-  doc.setLineWidth(0.5);
-  doc.line(margin, yPos, pageWidth - margin, yPos);
-  yPos += 8;
-
-  // ─── Messages ───
-  messages.forEach((msg) => {
+  // Messages Loop
+  html += `<div style="position: relative; z-index: 20;">`;
+  for (const msg of messages) {
     const isUser = msg.role === "user";
-
-    // Role label
-    doc.setFontSize(9);
-    if (isUser) {
-      doc.setTextColor(59, 5, 5);
-    } else {
-      doc.setTextColor(139, 26, 26);
-    }
     const roleLabel = isUser ? "You" : "Natya Samhitha AI";
-    doc.text(roleLabel, margin, yPos);
-    yPos += 5;
+    const roleColor = isUser ? "#5a4a42" : "#8b1a1a";
+    
+    html += `
+      <div style="margin-bottom: 20px; page-break-inside: avoid;">
+        <div style="font-size: 13px; font-weight: bold; color: ${roleColor}; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em;">${roleLabel}</div>
+        <div style="font-size: 14px; line-height: 1.6; color: #333;">${escapeHtml(msg.content).replace(/\n/g, '<br/>')}</div>
+    `;
 
-    // Message content — word wrap
-    doc.setFontSize(10);
-    doc.setTextColor(30, 30, 30);
-    const text = typeof msg.content === "string" ? msg.content : "[complex content]";
-    const lines = doc.splitTextToSize(text, usableWidth);
-
-    for (const line of lines) {
-      if (yPos > pageHeight - margin - 10) {
-        doc.addPage();
-        addWatermarks();
-        yPos = margin;
+    // Sloka/Shloka Rendering
+    if (msg.slokas && msg.slokas.length > 0) {
+      for (const sloka of msg.slokas) {
+        html += `<div style="margin-top: 15px; padding: 15px; border-radius: 8px; background-color: #fdfaf5; border: 1px solid #e2c09f; page-break-inside: avoid;">`;
+        
+        if (options.includeDevanagari && sloka.sanskrit) {
+          html += `<div style="font-size: 18px; font-weight: 600; color: #8b1a1a; margin-bottom: 12px; line-height: 1.8;">${escapeHtml(sloka.sanskrit).replace(/\n/g, '<br/>')}</div>`;
+        }
+        
+        if (options.includeEnglish) {
+          if (sloka.shloka_iast) {
+             html += `<div style="font-size: 14px; font-style: italic; color: #5a4a42; margin-bottom: 8px; line-height: 1.6;">${escapeHtml(sloka.shloka_iast).replace(/\n/g, '<br/>')}</div>`;
+          }
+          if (sloka.translation) {
+             html += `<div style="font-size: 14px; color: #222; line-height: 1.6;"><b>Meaning:</b> ${escapeHtml(sloka.translation)}</div>`;
+          }
+        }
+        
+        html += `</div>`;
       }
-      doc.text(line, margin, yPos);
-      yPos += lineHeight;
+    }
+    html += `</div><div style="height: 1px; background-color: #e2c09f; margin: 20px 0; opacity: 0.5;"></div>`;
+  }
+  
+  // Footer
+  html += `
+    <div style="font-size: 10px; color: #999; text-align: center; margin-top: 30px;">
+      This document is a protected export from Natya Samhitha. Unauthorized reproduction or extraction is prohibited.
+    </div>
+  </div>`;
+  
+  container.innerHTML = html;
+  document.body.appendChild(container);
+
+  // 3. Render DOM to Canvas
+  try {
+    // Wait briefly to ensure any system fonts map properly
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    const canvas = await html2canvas(container, {
+      scale: 2, // 2x scale for Retina-quality crispness
+      useCORS: true,
+      logging: false,
+      backgroundColor: "#fffDF7"
+    });
+
+    // 4. Construct PDF from Canvas Chunks
+    const pdf = new jsPDF("p", "mm", "a4");
+    const imgData = canvas.toDataURL("image/jpeg", 0.95); // High quality JPEG compression
+    const imgProps = pdf.getImageProperties(imgData);
+    
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    // Calculate total height of the image on the PDF based on aspect ratio
+    const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+    const pageHeight = pdf.internal.pageSize.getHeight();
+
+    let heightLeft = pdfHeight;
+    let position = 0;
+
+    // Add first page
+    pdf.addImage(imgData, 'JPEG', 0, position, pdfWidth, pdfHeight);
+    heightLeft -= pageHeight;
+
+    // Loop through remaining height, adding pages and shifting image position up
+    while (heightLeft > 0) {
+      position -= pageHeight;
+      pdf.addPage();
+      pdf.addImage(imgData, 'JPEG', 0, position, pdfWidth, pdfHeight);
+      heightLeft -= pageHeight;
     }
 
-    yPos += 4; // Gap between messages
-
-    // Thin separator
-    doc.setDrawColor(220, 210, 190);
-    doc.setLineWidth(0.2);
-    doc.line(margin, yPos, pageWidth - margin, yPos);
-    yPos += 6;
-  });
-
-  // ─── Footer on last page ───
-  doc.setFontSize(7);
-  doc.setTextColor(150, 150, 150);
-  doc.text(
-    "This document is a protected export from Natya Samhitha. Unauthorized reproduction is prohibited.",
-    margin,
-    pageHeight - 8
-  );
-
-  // ─── Download ───
-  const safeTitle = sessionTitle.replace(/[^a-zA-Z0-9-_ ]/g, "").trim().replace(/\s+/g, "_");
-  doc.save(`NatyaSamhitha_${safeTitle}_${Date.now()}.pdf`);
+    // 5. Download the PDF
+    const safeTitle = sessionTitle.replace(/[^a-zA-Z0-9-_ ]/g, "").trim().replace(/\s+/g, "_");
+    pdf.save(`NatyaSamhitha_${safeTitle}_${Date.now()}.pdf`);
+  } finally {
+    // Ensure we clean up the hidden DOM node
+    document.body.removeChild(container);
+  }
 }

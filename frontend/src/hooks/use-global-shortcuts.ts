@@ -74,10 +74,14 @@ export function useGlobalShortcuts() {
         return;
       }
 
-      // Ctrl + P — block print, redirect to export
+      // Ctrl + P — open PDF export modal
       if (key === "p") {
         e.preventDefault();
-        // Future: open PDF export modal
+        const state = useAppStore.getState();
+        const sessionId = state.activeSessionId;
+        if (sessionId) {
+          window.dispatchEvent(new CustomEvent("open-export-modal", { detail: { sessionId } }));
+        }
         return;
       }
 
@@ -104,9 +108,8 @@ export function useGlobalShortcuts() {
         e.preventDefault();
         const state = useAppStore.getState();
         const sessionId = state.activeSessionId;
-        if (sessionId && state.sessions[sessionId]) {
-          const session = state.sessions[sessionId];
-          exportChatAsPDF(session.messages, session.title);
+        if (sessionId) {
+          window.dispatchEvent(new CustomEvent("open-export-modal", { detail: { sessionId } }));
         }
         return;
       }

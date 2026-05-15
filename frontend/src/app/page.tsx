@@ -22,7 +22,7 @@ export default function HomePage() {
       chips={<TopicChips onSuggestionTap={handleSearchNavigation} />}
     >
       <SearchBar autoFocus onSearch={handleSearchNavigation} onVoiceResult={handleSearchNavigation} />
-      <DailyShloka />
+      <DailyShloka onShlokaClick={handleSearchNavigation} />
     </HeroSection>
   );
 }

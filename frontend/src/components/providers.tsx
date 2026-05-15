@@ -10,6 +10,7 @@ import { useAppStore } from "@/lib/store";
 import { useGlobalShortcuts } from "@/hooks/use-global-shortcuts";
 import { useThemeSync } from "@/hooks/use-theme-sync";
 import { useSupabaseSync } from "@/hooks/use-supabase-sync";
+import { ExportPdfModal } from "@/components/export-pdf-modal";
 
 function OnlineStatusListener() {
   const setOffline = useAppStore((s) => s.setOffline);
@@ -68,6 +69,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <GlobalShortcutsProvider />
         <CopyProtection />
         <ShortcutsModal />
+        <ExportPdfModal />
         <SettingsToast />
         {children}
       </TooltipProvider>

@@ -60,7 +60,7 @@ const SHLOKA_POOL = [
   },
 ];
 
-const CACHE_KEY = "natya_samhita_daily_shloka";
+const CACHE_KEY = "natya_samhita_daily_shloka_v2";
 
 function getWindowIndex() {
   const sixHoursMs = 6 * 60 * 60 * 1000;
@@ -68,12 +68,11 @@ function getWindowIndex() {
 }
 
 function getDefaultShlokas(windowIndex: number) {
-  const idx1 = windowIndex % SHLOKA_POOL.length;
-  const idx2 = (windowIndex + 1) % SHLOKA_POOL.length;
-  return [SHLOKA_POOL[idx1], SHLOKA_POOL[idx2]];
+  const idx = windowIndex % SHLOKA_POOL.length;
+  return [SHLOKA_POOL[idx]];
 }
 
-export function DailyShloka() {
+export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string) => void }) {
   const { userSettings, scriptMode } = useAppStore();
   const [shlokas, setShlokas] = useState(() => getDefaultShlokas(getWindowIndex()));
   const [fadeKey, setFadeKey] = useState(0);
@@ -90,7 +89,7 @@ export function DailyShloka() {
         if (cached) {
           const parsed = JSON.parse(cached);
           if (parsed.windowIndex === windowIndex && parsed.shlokas && parsed.shlokas.length > 0) {
-            if (mounted) setShlokas(parsed.shlokas);
+            if (mounted) setShlokas(parsed.shlokas.slice(0, 1));
             return;
           }
         }
@@ -106,9 +105,9 @@ export function DailyShloka() {
         if (error) throw error;
         
         if (data && data.length > 0 && mounted) {
-           const mappedShlokas = data.map((d: any) => ({
+           const mappedShlokas = data.slice(0, 1).map((d: any) => ({
              devanagari: d.sanskrit || "",
-             iast: d.shloka_iast || d.sanskrit || "",
+             iast: d.shloka_iast || d.transliteration || "",
              translation: d.translation || "",
              source: `Nāṭyaśāstra${d.chapter ? `, Chapter ${d.chapter}` : ''}`
            }));
@@ -155,13 +154,15 @@ export function DailyShloka() {
       {shlokas.map((shloka, i) => (
         <div
           key={`${fadeKey}-${i}`}
-          className="px-6 py-4 rounded-xl bg-[var(--card)]/50 border border-[var(--gold-royal)]/10 space-y-2 text-center sacred-content daily-shloka-text"
+          onClick={() => onShlokaClick?.(`Explain the meaning of this sloka: ${shloka.devanagari}`)}
+          className="px-6 py-4 rounded-xl bg-[var(--card)]/50 border border-[var(--gold-royal)]/10 space-y-2 text-center sacred-content daily-shloka-text cursor-pointer hover:bg-[var(--card)]/70 transition-all duration-300"
         >
           <p className="font-body text-sm leading-relaxed text-[var(--gold-pale)]/90 italic">
-            {scriptMode === "devanagari" ? shloka.devanagari : shloka.iast}
+            {shloka.devanagari}
           </p>
-          <p className="text-xs text-[var(--muted-foreground)] font-body">{shloka.translation}</p>
-          <p className="text-[0.6rem] text-[var(--gold-royal)]/40 font-nav tracking-wider uppercase">— {shloka.source}</p>
+          <p className="font-body text-xs text-[var(--gold-pale)]/60">
+            {shloka.iast}
+          </p>
         </div>
       ))}
     </div>
