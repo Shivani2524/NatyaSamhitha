@@ -16,7 +16,7 @@ export default function NotFound() {
           height="64"
           viewBox="0 0 64 64"
           fill="none"
-          className="mx-auto mb-6 text-amber-300"
+          className="mx-auto mb-6 text-[var(--gold-bright)]"
           aria-hidden="true"
         >
           <circle cx="32" cy="32" r="28" stroke="currentColor" strokeWidth="1.5" />
@@ -29,10 +29,10 @@ export default function NotFound() {
           />
         </svg>
 
-        <h1 className="font-serif text-2xl font-bold text-stone-700 mb-2">
+        <h1 className="font-serif text-2xl font-bold text-[var(--foreground)] mb-2">
           Page Not Found
         </h1>
-        <p className="text-sm text-stone-400 mb-8">
+        <p className="text-sm text-[var(--muted-foreground)] mb-8">
           This path does not lead to any shloka.
         </p>
 
@@ -41,10 +41,10 @@ export default function NotFound() {
           className="
             inline-flex items-center gap-2
             px-6 py-3 rounded-full
-            bg-gradient-to-r from-amber-500 to-amber-600
-            text-white text-sm font-medium
-            shadow-md shadow-amber-200/50
-            hover:shadow-lg hover:shadow-amber-200/60
+            bg-[var(--gold-bright)] text-[var(--maroon-black)]
+            text-sm font-medium font-nav tracking-wider uppercase
+            shadow-md shadow-[var(--glow-gold)]
+            hover:shadow-lg hover:shadow-[var(--glow-diya)]
             transition-all duration-300
           "
         >

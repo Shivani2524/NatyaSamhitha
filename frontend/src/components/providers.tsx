@@ -3,8 +3,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CopyProtection } from "@/components/copy-protection";
+import { ShortcutsModal } from "@/components/shortcuts-modal";
+import { SettingsToast } from "@/components/settings-toast";
 import { useState, useEffect } from "react";
 import { useAppStore } from "@/lib/store";
+import { useGlobalShortcuts } from "@/hooks/use-global-shortcuts";
+import { useThemeSync } from "@/hooks/use-theme-sync";
+import { useSupabaseSync } from "@/hooks/use-supabase-sync";
 
 function OnlineStatusListener() {
   const setOffline = useAppStore((s) => s.setOffline);
@@ -26,6 +31,21 @@ function OnlineStatusListener() {
   return null;
 }
 
+function GlobalShortcutsProvider() {
+  useGlobalShortcuts();
+  return null;
+}
+
+function ThemeSyncProvider() {
+  useThemeSync();
+  return null;
+}
+
+function SupabaseSyncProvider() {
+  useSupabaseSync();
+  return null;
+}
+
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
     () =>
@@ -43,7 +63,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <OnlineStatusListener />
+        <ThemeSyncProvider />
+        <SupabaseSyncProvider />
+        <GlobalShortcutsProvider />
         <CopyProtection />
+        <ShortcutsModal />
+        <SettingsToast />
         {children}
       </TooltipProvider>
     </QueryClientProvider>

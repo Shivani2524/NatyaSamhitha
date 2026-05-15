@@ -141,6 +141,70 @@
   --highlight-bg: #4A0505;
 }
 
+/* ─── Light Theme Override ─── */
+html.light {
+  /* Core palette — warm parchment & terracotta */
+  --maroon-black:   #FBF3E4;
+  --maroon-deep:    #F5ECD8;
+  --maroon-rich:    #E8D5A3;
+
+  /* Gold & Accents stay rich */
+  --gold-bright:    #8B6914;
+  --gold-royal:     #8B6914;
+  --gold-pale:      #6B4F10;
+  --bronze-temple:  #705510;
+
+  --cream-warm:     #3B0505;
+  --cream-light:    #4A0505;
+
+  /* Glass effects — subtle */
+  --glass-gold:     rgba(139, 105, 20, 0.08);
+  --glass-maroon:   rgba(251, 243, 228, 0.90);
+  --glass-maroon-65: rgba(251, 243, 228, 0.75);
+
+  /* Glow effects — toned down for light */
+  --glow-gold:      rgba(139, 105, 20, 0.2);
+  --glow-diya:      rgba(200, 120, 40, 0.12);
+
+  /* Text — dark on light */
+  --text-primary:   #2D0404;
+  --text-cream:     #3B0505;
+  --text-muted-gold: #8B6914;
+
+  /* shadcn/ui tokens */
+  --background: #FBF3E4;
+  --foreground: #3B0505;
+  --card: #F5ECD8;
+  --card-foreground: #3B0505;
+  --popover: #F5ECD8;
+  --popover-foreground: #3B0505;
+  --primary: #8B6914;
+  --primary-foreground: #FBF3E4;
+  --secondary: #F0E6D0;
+  --secondary-foreground: #3B0505;
+  --muted: #F0E6D0;
+  --muted-foreground: #8B6914;
+  --accent: #F0E6D0;
+  --accent-foreground: #3B0505;
+  --border: #E0D0B0;
+  --input: #E0D0B0;
+  --ring: #8B6914;
+
+  /* Sidebar */
+  --sidebar: #F5ECD8;
+  --sidebar-foreground: #4A0505;
+  --sidebar-primary: #8B6914;
+  --sidebar-primary-foreground: #FBF3E4;
+  --sidebar-accent: #F0E6D0;
+  --sidebar-accent-foreground: #3B0505;
+  --sidebar-border: #E0D0B0;
+  --sidebar-ring: #8B6914;
+
+  --divider-color: #E0D0B0;
+  --link-color: #8B4513;
+  --highlight-bg: #F0E6D0;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -152,6 +216,10 @@
     font-family: var(--font-body), serif;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
+  }
+  html.light body {
+    background: linear-gradient(135deg, #FBF3E4 0%, #F5ECD8 40%, #F0E6D0 100%);
+    color: #3B0505;
   }
   html {
     font-family: var(--font-body), serif;
@@ -165,18 +233,52 @@
 .font-sanskrit{ font-family: var(--font-sanskrit), serif; }
 .font-mono    { font-family: var(--font-mono), monospace; }
 
+/* ─── Dynamic Font Scale System ─── */
+:root { --font-scale: 1; }
+
+/* Scale all text utility classes across the platform */
+.text-xs { font-size: calc(0.75rem * var(--font-scale)) !important; line-height: calc(1rem * var(--font-scale)) !important; }
+.text-sm { font-size: calc(0.875rem * var(--font-scale)) !important; line-height: calc(1.25rem * var(--font-scale)) !important; }
+.text-base { font-size: calc(1rem * var(--font-scale)) !important; line-height: calc(1.5rem * var(--font-scale)) !important; }
+.text-lg { font-size: calc(1.125rem * var(--font-scale)) !important; line-height: calc(1.75rem * var(--font-scale)) !important; }
+.text-xl { font-size: calc(1.25rem * var(--font-scale)) !important; line-height: calc(1.75rem * var(--font-scale)) !important; }
+.text-2xl { font-size: calc(1.5rem * var(--font-scale)) !important; line-height: calc(2rem * var(--font-scale)) !important; }
+.text-3xl { font-size: calc(1.875rem * var(--font-scale)) !important; line-height: calc(2.25rem * var(--font-scale)) !important; }
+.text-4xl { font-size: calc(2.25rem * var(--font-scale)) !important; line-height: calc(2.5rem * var(--font-scale)) !important; }
+
+/* Content areas inherit base scaled size if no utility is applied */
+.ai-response,
+.sacred-content,
+.manuscript-page,
+.chat-content,
+.daily-shloka-text {
+  font-size: calc(1rem * var(--font-scale));
+  line-height: calc(1.65 * var(--font-scale));
+}
+
+/* User chat bubble text */
+.user-message-text {
+  font-size: calc(0.95rem * var(--font-scale));
+  line-height: calc(1.6 * var(--font-scale));
+}
+
 /* ─── Glass effects (low-end optimized) ─── */
 .glass-maroon {
-  background: #4A0505;
+  background: var(--sidebar);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
 .glass-card {
-  background: #4A0505;
+  background: var(--sidebar);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   border: 1px solid rgba(184, 134, 11, 0.15);
+}
+
+html.light .glass-card {
+  background: var(--card);
+  border: 1px solid var(--border);
 }
 
 .glass-gold {
@@ -191,6 +293,10 @@
   backdrop-filter: blur(10px) saturate(1.2);
   -webkit-backdrop-filter: blur(10px) saturate(1.2);
   border: 1px solid rgba(218, 165, 32, 0.12);
+}
+
+html.light .glass-maroon-premium {
+  border: 1px solid var(--border);
 }
 
 /* ─── Sacred gold gradient text ─── */
@@ -231,6 +337,34 @@ html {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #DAA520;
+}
+
+/* Light theme scrollbar */
+html.light ::-webkit-scrollbar-track {
+  background: #F0E6D0;
+}
+html.light ::-webkit-scrollbar-thumb {
+  background: #C4A265;
+}
+html.light ::-webkit-scrollbar-thumb:hover {
+  background: #8B6914;
+}
+
+/* Light theme component overrides */
+html.light .glass-maroon {
+  background: #F5ECD8;
+}
+html.light .glass-card {
+  background: #FFFFFF;
+  border-color: rgba(139, 105, 20, 0.2);
+}
+html.light .manuscript-page {
+  background: #FBF3E4;
+  color: #3B0505;
+}
+html.light ::selection {
+  background-color: rgba(139, 105, 20, 0.25);
+  color: #3B0505;
 }
 
 /* ─── Hide scrollbar ─── */
@@ -539,4 +673,32 @@ html {
 img {
   -webkit-user-drag: none;
   user-drag: none;
+}
+
+/* Sacred content protection — prevents text selection & copying */
+.sacred-content,
+.ai-response,
+.manuscript-page {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Anti-screenshot watermark overlay on protected content */
+.sacred-content::after,
+.ai-response::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 80px,
+    rgba(139, 26, 26, 0.015) 80px,
+    rgba(139, 26, 26, 0.015) 81px
+  );
+  z-index: 1;
 }

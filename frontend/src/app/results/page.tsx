@@ -107,7 +107,7 @@ function ChatMessageBubble({
             px-5 py-3 rounded-2xl rounded-tr-sm
             border border-[var(--gold-royal)]/50
             bg-[var(--glass-gold)]
-            font-body text-[0.95rem]
+            font-body user-message-text
             text-[var(--gold-royal)]
             shadow-lg shadow-[var(--shadow-warm)]
             max-w-[85%] sm:max-w-[70%]
@@ -153,7 +153,7 @@ function ChatMessageBubble({
               />
             </div>
             <div
-              className="ai-response sacred-content font-body text-[0.95rem] leading-relaxed text-[var(--text-primary)]"
+              className="ai-response sacred-content chat-content font-body leading-relaxed text-[var(--text-primary)]"
               dangerouslySetInnerHTML={{ __html: parseAIResponse(msg.content) }}
             />
             {msg.isLoading && (

@@ -11,15 +11,23 @@ import structlog
 
 logger = structlog.get_logger("retrieval")
 
-# Initialize the reranker (this might take a moment on first load)
-# Using singleton pattern implicitly by defining at module level
-try:
-    logger.info("loading_reranker", model=ai_settings.RERANKER_MODEL_NAME)
-    reranker_model = CrossEncoder(ai_settings.RERANKER_MODEL_NAME, max_length=512, device="cpu")
-    logger.info("reranker_loaded", model=ai_settings.RERANKER_MODEL_NAME)
-except Exception as e:
-    logger.error("reranker_load_failed", error=str(e))
-    reranker_model = None
+# Lazy-load the reranker on first query (avoids ~500 MB RAM at import time)
+_reranker_model = None
+
+
+def get_reranker():
+    """Lazy-load and cache the CrossEncoder reranker model."""
+    global _reranker_model
+    if _reranker_model is None:
+        try:
+            logger.info("loading_reranker", model=ai_settings.RERANKER_MODEL_NAME)
+            _reranker_model = CrossEncoder(
+                ai_settings.RERANKER_MODEL_NAME, max_length=512, device="cpu"
+            )
+            logger.info("reranker_loaded", model=ai_settings.RERANKER_MODEL_NAME)
+        except Exception as e:
+            logger.error("reranker_load_failed", error=str(e))
+    return _reranker_model
 
 
 def search_shlokas(query_str: str, query_embedding: list[float], top_k: int = 3) -> List[Dict[str, Any]]:
@@ -70,8 +78,9 @@ def search_shlokas(query_str: str, query_embedding: list[float], top_k: int = 3)
             
     results = dedup_results
 
-    if not reranker_model:
-        # Fallback to pure vector search if reranker failed
+    reranker = get_reranker()
+    if not reranker:
+        # Fallback to pure vector search if reranker failed to load
         return [dict(r) for r in results[:top_k]]
 
     # Stage 2: CrossEncoder Reranking (Precision)
@@ -82,7 +91,7 @@ def search_shlokas(query_str: str, query_embedding: list[float], top_k: int = 3)
         pairs.append([query_str, context])
 
     # Predict scores
-    scores = reranker_model.predict(pairs)
+    scores = reranker.predict(pairs)
 
     # Assign new scores and sort
     for i, r in enumerate(results):

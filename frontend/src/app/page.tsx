@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { HeroSection } from "@/components/hero/HeroSection";
 import { SearchBar } from "@/components/search/SearchBar";
 import { TopicChips } from "@/components/search/TopicChips";
+import { DailyShloka } from "@/components/daily-shloka";
 import { useAppStore } from "@/lib/store";
 
 export default function HomePage() {
@@ -21,6 +22,7 @@ export default function HomePage() {
       chips={<TopicChips onSuggestionTap={handleSearchNavigation} />}
     >
       <SearchBar autoFocus onSearch={handleSearchNavigation} onVoiceResult={handleSearchNavigation} />
+      <DailyShloka />
     </HeroSection>
   );
 }

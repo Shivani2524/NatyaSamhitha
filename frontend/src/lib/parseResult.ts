@@ -5,7 +5,7 @@
  * Handles: paragraphs, bold headers, bullet lists, Devanagari shloka blocks,
  * italic terms, and the ---RELATED--- section.
  */
-export function parseAIResponse(raw: string): string {
+export function parseAIResponse(raw: string): string { console.log("RAW AI RESPONSE:", raw);
   if (!raw) return "";
 
   // 1. Strip structural emojis
@@ -147,7 +147,7 @@ export function parseAIResponse(raw: string): string {
 
     if (questions.length > 0) {
       html += '<div class="related-topics">';
-      html += '<strong aria-label="Related Topics">Related Topics</strong>';
+      html += '<strong aria-label="Relevant Topics">Relevant Topics</strong>';
       html += '<div class="related-questions">';
       questions.forEach((q) => {
         html += `<div class="next-suggestion" role="button" tabindex="0" data-topic="${q.replace(/"/g, "&quot;")}">${q}</div>`;

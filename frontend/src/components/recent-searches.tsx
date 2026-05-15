@@ -48,7 +48,7 @@ export function RecentSearches() {
                 flex items-center gap-3 w-full
                 px-3 py-2.5 rounded-xl
                 text-left text-sm text-[var(--text-cream)]/70
-                hover:bg-white/5 hover:text-[var(--text-cream)]
+                hover:bg-[var(--accent)]/30 hover:text-[var(--text-cream)]
                 transition-colors duration-200
                 cursor-pointer
                 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold-royal)]

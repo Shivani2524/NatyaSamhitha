@@ -18,6 +18,14 @@ export interface SavedItem {
   timestamp: number;
 }
 
+export interface UserSettings {
+  fontSize: "small" | "medium" | "large";
+  theme: "dark" | "light" | "system";
+  defaultScript: "devanagari" | "iast";
+  dailyShloka: boolean;
+  inlineTranslation: "always" | "hover";
+}
+
 interface AppState {
   // Recent searches
   recentSearches: RecentSearch[];
@@ -65,6 +73,10 @@ interface AppState {
   savedItems: SavedItem[];
   toggleSavedItem: (item: SavedItem) => void;
   removeSavedItem: (id: string) => void;
+
+  // User Settings
+  userSettings: UserSettings;
+  updateUserSettings: (settings: Partial<UserSettings>) => void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -192,6 +204,19 @@ export const useAppStore = create<AppState>()(
         set((state) => ({
           savedItems: state.savedItems.filter((i) => i.id !== id),
         })),
+
+      // User Settings
+      userSettings: {
+        fontSize: "medium",
+        theme: "dark",
+        defaultScript: "devanagari",
+        dailyShloka: true,
+        inlineTranslation: "hover",
+      },
+      updateUserSettings: (settings) =>
+        set((state) => ({
+          userSettings: { ...state.userSettings, ...settings },
+        })),
     }),
     {
       name: "natya-samhitha-store",
@@ -201,6 +226,7 @@ export const useAppStore = create<AppState>()(
         scriptMode: state.scriptMode,
         sessions: state.sessions,
         savedItems: state.savedItems,
+        userSettings: state.userSettings,
       }),
     }
   )

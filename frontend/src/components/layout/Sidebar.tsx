@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Clock, History, Plus, X, Menu, Bookmark, Trash2, ChevronDown, ChevronUp } from "lucide-react";
+import { Clock, History, Plus, X, Menu, Bookmark, Trash2, ChevronDown, ChevronUp, Settings } from "lucide-react";
 import { useAppStore } from "@/lib/store";
 
 export function Sidebar() {
@@ -105,7 +105,7 @@ export function Sidebar() {
                 className="
                   flex items-center justify-center gap-3 w-full px-4 py-3.5 rounded-xl
                   font-nav text-[0.7rem] tracking-[0.2em] whitespace-nowrap uppercase font-bold
-                  bg-[#B8860B] text-[#1A0202]
+                  bg-[var(--gold-bright)] text-[var(--maroon-black)]
                   hover:scale-[1.02] active:scale-95
                   transition-all duration-300 shadow-lg shadow-black/20
                 "
@@ -119,7 +119,7 @@ export function Sidebar() {
             <div className="space-y-4">
               <button
                 onClick={() => setSavedOpen(!savedOpen)}
-                className="w-full flex items-center justify-between px-2 text-[0.85rem] font-nav tracking-[0.25em] text-[#B8860B] font-semibold uppercase group"
+                className="w-full flex items-center justify-between px-2 text-[0.85rem] font-nav tracking-[0.25em] text-[var(--gold-bright)] font-semibold uppercase group"
               >
                 <div className="flex items-center gap-2">
                   <Bookmark className="w-3.5 h-3.5" />
@@ -137,9 +137,9 @@ export function Sidebar() {
                     className="overflow-hidden space-y-2"
                   >
                     {savedItems.length === 0 ? (
-                      <div className="px-3 py-6 rounded-xl border border-white/5 bg-white/5 text-center">
-                        <Bookmark className="w-6 h-6 mx-auto mb-2 opacity-20 text-[#F5C878]" />
-                        <p className="text-[10px] font-body text-white/40">No saved responses yet</p>
+                      <div className="px-3 py-6 rounded-xl border border-[var(--border)] bg-[var(--card)]/30 text-center">
+                        <Bookmark className="w-6 h-6 mx-auto mb-2 opacity-20 text-[var(--gold-pale)]" />
+                        <p className="text-[10px] font-body text-[var(--muted-foreground)]/60">No saved responses yet</p>
                       </div>
                     ) : (
                       <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1 scrollbar-hide">
@@ -148,12 +148,12 @@ export function Sidebar() {
                             key={item.id}
                             className="
                               relative group flex flex-col gap-1 p-3 rounded-xl
-                              bg-white/[0.06] border border-[#FFDCA0]/20
-                              hover:bg-white/[0.1] transition-all duration-200 cursor-pointer
+                              bg-[var(--card)]/30 border border-[var(--gold-pale)]/20
+                              hover:bg-[var(--card)]/50 transition-all duration-200 cursor-pointer
                             "
                             onClick={() => handleSessionTap(item.sessionId)}
                           >
-                            <p className="text-xs font-body text-white/90 line-clamp-2 italic">
+                            <p className="text-xs font-body text-[var(--foreground)]/90 line-clamp-2 italic">
                               {item.topic}
                             </p>
 
@@ -163,8 +163,8 @@ export function Sidebar() {
                                 removeSavedItem(item.id);
                               }}
                               className="
-                                absolute top-2 right-2 p-1 rounded-md bg-black/20 text-white/40 
-                                hover:text-red-400 hover:bg-black/40 opacity-0 group-hover:opacity-100
+                                absolute top-2 right-2 p-1 rounded-md bg-[var(--card)]/50 text-[var(--muted-foreground)]/40 
+                                hover:text-red-400 hover:bg-[var(--card)]/80 opacity-0 group-hover:opacity-100
                                 transition-all duration-200
                               "
                             >
@@ -173,7 +173,7 @@ export function Sidebar() {
                           </div>
                         ))}
                         {savedItems.length > 8 && (
-                          <button className="w-full py-2 text-[10px] font-nav uppercase tracking-widest text-[#F5C878] hover:underline">
+                          <button className="w-full py-2 text-[10px] font-nav uppercase tracking-widest text-[var(--gold-pale)] hover:underline">
                             View all
                           </button>
                         )}
@@ -187,7 +187,7 @@ export function Sidebar() {
             {/* Recent Sessions */}
             {sortedSessions.length > 0 && (
               <div className="space-y-4">
-                <h2 className="px-2 text-[0.85rem] font-nav tracking-[0.25em] text-[#B8860B] font-semibold flex items-center gap-2 whitespace-nowrap uppercase">
+                <h2 className="px-2 text-[0.85rem] font-nav tracking-[0.25em] text-[var(--gold-bright)] font-semibold flex items-center gap-2 whitespace-nowrap uppercase">
                   <History className="w-3.5 h-3.5 shrink-0" />
                   Recent History
                 </h2>
@@ -199,8 +199,8 @@ export function Sidebar() {
                       className="
                         flex items-start gap-3 px-3 py-2.5 rounded-xl text-left
                         text-sm font-body w-full group
-                        text-[#FFFFFF] hover:text-[#B8860B] text-[0.95rem]
-                        hover:bg-white/5
+                        text-[var(--foreground)] hover:text-[var(--gold-bright)] text-[0.95rem]
+                        hover:bg-[var(--card)]/30
                         transition-all duration-200
                       "
                     >
@@ -215,10 +215,20 @@ export function Sidebar() {
 
           {/* Footer Area */}
           <div
-            className="p-8 border-t border-[var(--gold-royal)]/10 text-center shrink-0"
-            style={{ backgroundColor: "#4A0505" }}
+            className="p-5 border-t border-[var(--gold-royal)]/10 shrink-0 space-y-3"
+            style={{ backgroundColor: "var(--sidebar)" }}
           >
-            <p className="font-nav text-[0.7rem] tracking-[0.3em] text-[var(--gold-royal)]/40 uppercase">
+            <button
+              onClick={() => {
+                router.push("/settings");
+                if (typeof window !== "undefined" && window.innerWidth < 768) setSidebarOpen(false);
+              }}
+              className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-body text-[var(--muted-foreground)] hover:text-[var(--gold-bright)] hover:bg-[var(--card)]/30 transition-all"
+            >
+              <Settings className="w-4 h-4" />
+              <span>Settings</span>
+            </button>
+            <p className="font-nav text-[0.7rem] tracking-[0.3em] text-[var(--gold-royal)]/40 uppercase text-center">
               Natya Samhitha
             </p>
           </div>

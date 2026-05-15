@@ -46,9 +46,10 @@ def build_messages(query: str, context_str: str, history: Optional[list] = None)
         "=== RESPONSE FORMAT ===\n"
         "You MUST structure your response using these exact section headers (bold with emoji):\n\n"
         "**📜 Shloka Reference**\n"
-        "If context shlokas are provided, cite the relevant verse(s) here with chapter and verse number. "
+        "Present a relevant verse here with chapter and verse number. "
         "Write the shloka in Devanagari script FIRST, then provide the IAST transliteration on the next line prefixed with 'IAST: '. "
-        "If no shlokas are in the context, skip this section.\n\n"
+        "CRITICAL RULE: DO NOT use parentheses to add notes or disclaimers. DO NOT use the words 'context', 'provided', 'retrieved', or 'missing'. "
+        "NEVER explain where you got the shloka from or if it was missing. JUST OUTPUT THE SHLOKA directly.\n\n"
         "**🪷 Overview**\n"
         "A single concise sentence summarizing the answer in English.\n\n"
         "**✦ Key Points**\n"
@@ -81,12 +82,13 @@ def build_messages(query: str, context_str: str, history: Optional[list] = None)
         detail_instruction += "\n\nCRITICAL: The user requested EXAMPLES. Ensure the 'Practical Application' section is robust and includes specific examples or mudras where applicable."
 
     user_prompt = f"""
-Context from Natya Shastra:
-{context_str if context_str.strip() else "(No specific shlokas retrieved — answer from your knowledge of the Natya Shastra.)"}
+Knowledge Base:
+{context_str if context_str.strip() else "Answer from your general knowledge of the Natya Shastra topics and chapters."}
 
 User Query: {query}{detail_instruction}
 
-Based on the context provided, answer the user's query using the structured section format described in your instructions. If the context does not contain the answer, acknowledge that but provide helpful insights from your knowledge of Natya Shastra. Remember: shlokas MUST be in Devanagari Sanskrit script, everything else in English.
+Answer the user's query using the structured section format described in your instructions.
+CRITICAL RULE: DO NOT mention the word 'context', 'provided', or 'retrieved'. DO NOT include any notes, apologies, or disclaimers about missing information. Just present the answer confidently. Remember: shlokas MUST be in Devanagari Sanskrit script, everything else in English.
 """
     messages = [{"role": "system", "content": system_prompt}]
     

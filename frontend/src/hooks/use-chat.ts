@@ -4,6 +4,12 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import type { QueryResponse, Shloka, ChatMessage } from "@/types";
 import { useAppStore } from "@/lib/store";
 
+/**
+ * Direct backend URL for streaming — bypasses Next.js rewrite proxy
+ * to avoid response buffering in development.
+ */
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
+
 export function useChat() {
   const { activeSessionId, sessions, addMessageToSession, updateMessageInSession } = useAppStore();
   const [isTyping, setIsTyping] = useState(false);
@@ -47,33 +53,28 @@ export function useChat() {
     store.addMessageToSession(currentSessionId, assistantMessage);
     setIsTyping(true);
 
+    // Track streamed content outside promises so the fallback can read it
+    let streamedContent = "";
+    let streamSucceeded = false;
+
     try {
       const abortController = new AbortController();
-      
-      const streamPromise = fetch("/api/v1/query/stream", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query, history: currentHistory }),
-        signal: abortController.signal,
-      });
 
-      const dataPromise = fetch("/api/v1/query", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query, history: currentHistory }),
-        signal: abortController.signal,
-      });
+      // ── STEP 1: Stream the explanation (direct to FastAPI) ──────────
+      try {
+        const streamRes = await fetch(`${API_BASE}/api/v1/query/stream`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query, history: currentHistory }),
+          signal: abortController.signal,
+        });
 
-      // Handle streaming response — parse the protocol
-      streamPromise
-        .then(async (res) => {
-          if (!res.ok || !res.body) return;
-          const reader = res.body.getReader();
+        if (streamRes.ok && streamRes.body) {
+          const reader = streamRes.body.getReader();
           const decoder = new TextDecoder("utf-8");
           let done = false;
           let buffer = "";
           let phase: "init" | "shlokas" | "explanation" = "init";
-          let currentContent = "";
 
           while (!done) {
             const { value, done: doneReading } = await reader.read();
@@ -81,12 +82,13 @@ export function useChat() {
             if (value) {
               buffer += decoder.decode(value, { stream: true });
 
-              // Check for phase transitions
+              // Phase: waiting for SHLOKAS marker
               if (phase === "init" && buffer.includes("---SHLOKAS---\n")) {
                 buffer = buffer.split("---SHLOKAS---\n")[1] || "";
                 phase = "shlokas";
               }
 
+              // Phase: accumulate shloka JSON until EXPLANATION marker
               if (phase === "shlokas" && buffer.includes("\n---EXPLANATION---\n")) {
                 const parts = buffer.split("\n---EXPLANATION---\n");
                 const shlokasJson = parts[0];
@@ -102,7 +104,6 @@ export function useChat() {
                     return true;
                   });
 
-                  // Update slokas in store
                   useAppStore.getState().updateMessageInSession(currentSessionId, assistantMessageId, {
                     slokas: uniqueShlokas,
                   });
@@ -113,55 +114,84 @@ export function useChat() {
                 phase = "explanation";
               }
 
-              // Stream explanation text as it arrives
+              // Phase: stream explanation text as it arrives
               if (phase === "explanation" && buffer.length > 0) {
-                currentContent += buffer;
+                streamedContent += buffer;
                 useAppStore.getState().updateMessageInSession(currentSessionId, assistantMessageId, {
-                  content: currentContent,
+                  content: streamedContent,
                 });
                 buffer = "";
               }
             }
           }
 
-          // Flush any remaining buffer
+          // Flush any remaining buffer after stream ends
           if (phase === "explanation" && buffer.length > 0) {
-            currentContent += buffer;
+            streamedContent += buffer;
             useAppStore.getState().updateMessageInSession(currentSessionId, assistantMessageId, {
-              content: currentContent,
+              content: streamedContent,
             });
           }
-        })
-        .catch((err) => {
-          if (err.name !== "AbortError") console.error("Stream failed", err);
+
+          streamSucceeded = streamedContent.length > 0;
+        }
+      } catch (streamErr: any) {
+        if (streamErr.name !== "AbortError") {
+          console.error("Stream failed, will fall back to JSON response:", streamErr);
+        }
+      }
+
+      // ── STEP 2: Fetch structured JSON (sequential — hits Redis cache) ─
+      // This runs AFTER streaming completes, so the backend has already
+      // cached the result. This call is instant and provides query_id.
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/query`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query, history: currentHistory }),
+          signal: abortController.signal,
         });
 
-      // Handle structured data response (provides query_id for feedback)
-      const res = await dataPromise;
-      if (res.ok) {
-        const json: QueryResponse = await res.json();
-        
-        const seen = new Set();
-        const uniqueJsonShlokas = (json.shlokas || []).filter((s) => {
-          const text = (s.shloka_iast || s.sanskrit || "").trim();
-          if (!text) return true;
-          if (seen.has(text)) return false;
-          seen.add(text);
-          return true;
-        });
+        if (res.ok) {
+          const json: QueryResponse = await res.json();
 
-        // We check the current message to not overwrite slokas if already streamed perfectly,
-        // but it's safe to update here to ensure we get everything + query_id.
-        const currentMsg = useAppStore.getState().sessions[currentSessionId]?.messages.find(m => m.id === assistantMessageId);
-        
+          const seen = new Set();
+          const uniqueJsonShlokas = (json.shlokas || []).filter((s) => {
+            const text = (s.shloka_iast || s.sanskrit || "").trim();
+            if (!text) return true;
+            if (seen.has(text)) return false;
+            seen.add(text);
+            return true;
+          });
+
+          const currentMsg = useAppStore.getState().sessions[currentSessionId]?.messages.find(
+            (m) => m.id === assistantMessageId
+          );
+
+          useAppStore.getState().updateMessageInSession(currentSessionId, assistantMessageId, {
+            // Preserve streamed shlokas if available; else use JSON shlokas
+            slokas: currentMsg?.slokas?.length ? currentMsg.slokas : uniqueJsonShlokas,
+            // Preserve streamed content if available; else use JSON explanation
+            content: streamedContent || json.explanation,
+            isLoading: false,
+            queryId: json.query_id,
+          });
+        } else {
+          // JSON endpoint failed — finalize with whatever we streamed
+          useAppStore.getState().updateMessageInSession(currentSessionId, assistantMessageId, {
+            content: streamedContent || "Unable to retrieve a response. Please try again.",
+            isLoading: false,
+          });
+        }
+      } catch (jsonErr: any) {
+        if (jsonErr.name !== "AbortError") {
+          console.error("JSON fallback also failed:", jsonErr);
+        }
+        // Still finalize with streamed content if we have it
         useAppStore.getState().updateMessageInSession(currentSessionId, assistantMessageId, {
-          slokas: currentMsg?.slokas?.length ? currentMsg.slokas : uniqueJsonShlokas,
-          content: json.explanation, // final exact explanation
+          content: streamedContent || "Unable to retrieve a response. Please try again.",
           isLoading: false,
-          queryId: json.query_id,
         });
-      } else {
-        useAppStore.getState().updateMessageInSession(currentSessionId, assistantMessageId, { isLoading: false });
       }
     } catch (error) {
       console.error("Chat error:", error);

@@ -31,7 +31,7 @@ export function BookmarkButton({ item, className }: BookmarkButtonProps) {
         "p-1.5 rounded-full transition-all duration-200",
         isSaved 
           ? "text-[#F5C878] bg-[#F5C878]/10 shadow-[0_0_10px_rgba(245,200,120,0.2)]" 
-          : "text-white/30 hover:text-[#F5C878] hover:bg-white/5",
+          : "text-[var(--muted-foreground)]/50 hover:text-[#F5C878] hover:bg-[var(--accent)]/30",
         className
       )}
       title={isSaved ? "Remove from saved" : "Save this section"}

@@ -34,6 +34,7 @@ const lora = Lora({
 
 const tiroDevanagari = Tiro_Devanagari_Sanskrit({
   variable: "--font-sanskrit",
+  subsets: ["devanagari", "latin"],
   weight: "400",
   display: "swap",
 });
