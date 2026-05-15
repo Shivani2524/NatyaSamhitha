@@ -75,12 +75,12 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
                   {/* Metadata Header */}
                   {(sloka.chapter || sloka.category) && (
                     <div className="flex items-center justify-between">
-                      <span className="font-nav text-[0.6rem] tracking-[0.18em] text-[var(--gold-royal)]/75 uppercase font-semibold">
+                      <span className="font-nav text-[0.75rem] tracking-[0.18em] text-[var(--gold-royal)]/75 uppercase font-semibold">
                         {sloka.chapter ? `Adhyaya · ${sloka.chapter}` : "Scripture Passage"}
                       </span>
                       {sloka.category && (
-                        <span className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-black/20 border border-[#5A0606] text-[0.55rem] font-nav tracking-[0.12em] text-[#C9A84C]/90 uppercase font-medium">
-                          <BookOpen className="w-3 h-3 text-[#C9A84C]/40" />
+                        <span className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-black/20 border border-[#5A0606] text-[0.55rem] font-nav tracking-[0.12em] text-[#B8860B]/90 uppercase font-medium">
+                          <BookOpen className="w-3 h-3 text-[#B8860B]/40" />
                           {sloka.category}
                         </span>
                       )}
@@ -92,7 +92,7 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
                     <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/5 via-transparent to-transparent pointer-events-none" />
                     <p
                       className={`
-                        ${isDevanagari ? "font-sanskrit text-xl sm:text-2xl md:text-3xl leading-[2.2]" : "font-body text-base sm:text-lg leading-[1.9] italic"}
+                        ${isDevanagari ? "font-sanskrit text-2xl sm:text-3xl md:text-4xl leading-[2.2]" : "font-body text-lg sm:text-xl md:text-2xl leading-[1.9] italic"}
                         text-[var(--gold-bright)] font-medium text-center
                         whitespace-pre-line tracking-wide relative z-10
                       `}

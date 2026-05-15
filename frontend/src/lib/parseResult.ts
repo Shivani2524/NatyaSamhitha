@@ -46,6 +46,15 @@ export function parseAIResponse(raw: string): string {
       continue;
     }
 
+    // Check for Markdown-style headings: # Heading, ## Heading, ### Heading
+    // Also handle cases where AI might put '*' or '**' at the start
+    const mdHeadingMatch = trimmed.match(/^([#*]{1,6})\s+(.+)$/);
+    if (mdHeadingMatch) {
+      const headingText = mdHeadingMatch[2].replace(/^[*:]+|[*:]+$/g, "").trim();
+      html += `<strong>${headingText}</strong>`;
+      continue;
+    }
+
     // Check if it starts with a bold heading line: **Heading**
     const headingMatch = trimmed.match(/^\*\*\s*(.+?)\s*\*\*/);
     if (headingMatch) {
@@ -99,6 +108,19 @@ export function parseAIResponse(raw: string): string {
         }
         const content = tLine.replace(/^[-*•]\s+/, "");
         html += `<li>${inlineFormat(content)}</li>`;
+      } else if (/^([#*]{1,6})\s+(.+)$/.test(tLine)) {
+        // Flush any pending paragraph text
+        if (currentParagraph) {
+          html += `<p>${inlineFormat(currentParagraph.trim())}</p>`;
+          currentParagraph = "";
+        }
+        // Close any open list
+        if (inList) {
+          html += "</ul>";
+          inList = false;
+        }
+        const headingText = tLine.replace(/^([#*]{1,6})\s+/, "").replace(/^[*:]+|[*:]+$/g, "").trim();
+        html += `<strong>${headingText}</strong>`;
       } else {
         // Close any open list
         if (inList) {
@@ -113,6 +135,8 @@ export function parseAIResponse(raw: string): string {
       html += `<p>${inlineFormat(currentParagraph.trim())}</p>`;
     }
   }
+
+  // 5. Parse the related topics into clickable question links
 
   // 5. Parse the related topics into clickable question links
   if (relatedContent) {

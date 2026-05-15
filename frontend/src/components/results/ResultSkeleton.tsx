@@ -40,7 +40,7 @@ export function ResultSkeleton() {
         <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-[0_0_12px_rgba(255,255,255,0.4)]">
           <defs>
             <radialGradient id="jasmine-center" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#F4C146" />
+              <stop offset="0%" stopColor="#DAA520" />
               <stop offset="100%" stopColor="#8B6914" />
             </radialGradient>
           </defs>

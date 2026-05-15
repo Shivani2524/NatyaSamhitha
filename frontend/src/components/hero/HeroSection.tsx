@@ -65,7 +65,7 @@ export function HeroSection({ children, chips }: HeroSectionProps) {
             style={{
               fontFamily: "'Cinzel Decorative', cursive",
               fontWeight: 400,
-              color: "#C9A84C",
+              color: "#B8860B",
               fontSize: "clamp(2.5rem, 5vw, 4.5rem)"
             }}
           >

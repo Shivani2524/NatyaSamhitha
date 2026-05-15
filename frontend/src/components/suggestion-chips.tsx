@@ -30,7 +30,7 @@ export function SuggestionChips({ onSuggestionTap }: SuggestionChipsProps) {
             px-[18px] py-[10px] rounded-[999px]
             bg-[rgba(60,8,8,0.35)] backdrop-blur-[2px]
             border border-[var(--gold-royal)]/20
-            text-left text-[13px] text-[#E8D5B0] font-medium
+            text-left text-[13px] text-[var(--gold-royal)] font-medium
             transition-all duration-300
             hover:bg-[rgba(80,10,10,0.5)] hover:border-[var(--gold-royal)]/40 hover:shadow-lg hover:shadow-black/20
             hover:-translate-y-0.5
@@ -38,7 +38,7 @@ export function SuggestionChips({ onSuggestionTap }: SuggestionChipsProps) {
           "
         >
           <span>{suggestion}</span>
-          <MessageSquareQuote className="w-4 h-4 text-[#C9A84C]/40" />
+          <MessageSquareQuote className="w-4 h-4 text-[#B8860B]/40" />
         </motion.button>
       ))}
     </div>

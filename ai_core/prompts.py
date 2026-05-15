@@ -68,11 +68,23 @@ def build_messages(query: str, context_str: str, history: Optional[list] = None)
         "- [Question 3]"
     )
 
+    # Customize instructions based on user keywords
+    detail_instruction = ""
+    lower_query = query.lower()
+    
+    if any(k in lower_query for k in ["detail", "depth", "elaborate", "comprehensive", "deep"]):
+        detail_instruction = "\n\nCRITICAL: The user requested a DETAILED explanation. Provide in-depth analysis, breakdown of terms, and multiple insights for each section."
+    elif any(k in lower_query for k in ["simple", "brief", "concise", "summary", "short"]):
+        detail_instruction = "\n\nCRITICAL: The user requested a SIMPLE explanation. Keep your response very concise, avoid overly complex jargon, and use easy-to-understand language."
+    
+    if any(k in lower_query for k in ["example", "practice", "demonstration", "apply"]):
+        detail_instruction += "\n\nCRITICAL: The user requested EXAMPLES. Ensure the 'Practical Application' section is robust and includes specific examples or mudras where applicable."
+
     user_prompt = f"""
 Context from Natya Shastra:
 {context_str if context_str.strip() else "(No specific shlokas retrieved — answer from your knowledge of the Natya Shastra.)"}
 
-User Query: {query}
+User Query: {query}{detail_instruction}
 
 Based on the context provided, answer the user's query using the structured section format described in your instructions. If the context does not contain the answer, acknowledge that but provide helpful insights from your knowledge of Natya Shastra. Remember: shlokas MUST be in Devanagari Sanskrit script, everything else in English.
 """

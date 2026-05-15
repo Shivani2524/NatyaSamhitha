@@ -108,7 +108,7 @@ function ChatMessageBubble({
             border border-[var(--gold-royal)]/50
             bg-[var(--glass-gold)]
             font-body text-[0.95rem]
-            text-[var(--gold-bright)]
+            text-[var(--gold-royal)]
             shadow-lg shadow-[var(--shadow-warm)]
             max-w-[85%] sm:max-w-[70%]
             flex gap-3 items-start
@@ -135,25 +135,11 @@ function ChatMessageBubble({
             shadow-xl shadow-[var(--shadow-warm)]
           "
         >
-          {/* 1. Consolidated Source Shlokas on TOP */}
-          {msg.slokas && msg.slokas.length > 0 && (
-            <div className="mb-8 space-y-5">
-              <div className="flex items-center justify-between">
-                <h3 className="font-nav text-[0.65rem] tracking-[0.15em] uppercase text-[#C8922A] font-semibold">
-                  Source Shlokas
-                </h3>
-                {msg.slokas.some(s => (s.sanskrit && s.sanskrit.trim()) || (s.shloka_iast && s.shloka_iast.trim())) && (
-                  <ScriptToggle />
-                )}
-              </div>
-              <ConsolidatedSlokaBox slokas={msg.slokas} />
-            </div>
-          )}
 
           {/* 2. AI Explanation */}
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-nav text-[0.65rem] tracking-[0.15em] uppercase text-[#C8922A] font-semibold">
+              <h3 className="font-nav text-[0.9rem] tracking-[0.15em] uppercase text-[#B8860B] font-semibold">
                 Explanation
               </h3>
               <BookmarkButton 
@@ -276,6 +262,32 @@ function ChatUI() {
         onClick={handleContentClick}
       >
         <div className="max-w-5xl mx-auto w-full">
+          {/* Header with Back Button */}
+          <div className="flex items-center gap-4 mb-10">
+            <button
+              onClick={() => router.push("/")}
+              className="
+                flex items-center gap-2 px-4 py-2.5 rounded-xl
+                bg-black/20 border border-[var(--gold-royal)]/20
+                text-[var(--gold-royal)] hover:text-[var(--gold-bright)]
+                hover:bg-black/40 hover:border-[var(--gold-bright)]/40
+                transition-all duration-300 group shadow-lg
+              "
+            >
+              <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
+              <span className="font-nav text-[0.8rem] tracking-[0.2em] uppercase font-bold">Back</span>
+            </button>
+            
+            <div className="flex flex-col">
+              <span className="font-nav text-[0.6rem] tracking-[0.3em] uppercase text-[var(--gold-royal)]/50 font-bold mb-1">
+                Current Inquiry
+              </span>
+              <h2 className="font-nav text-lg tracking-widest uppercase text-[var(--gold-bright)] font-bold line-clamp-1">
+                {sessionId && sessions[sessionId]?.title ? sessions[sessionId].title : "Knowledge Retrieval"}
+              </h2>
+            </div>
+          </div>
+
           {messages.length === 0 && !isTyping && (
             <div className="flex justify-center items-center h-[60vh] opacity-50">
               <p className="font-nav text-sm tracking-widest text-[var(--gold-royal)]">

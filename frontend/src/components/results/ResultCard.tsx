@@ -65,12 +65,12 @@ export function ResultCard({ sloka, index }: ResultCardProps) {
             transition={{ delay: index * 0.12 + 0.1 }}
             className="flex items-center justify-between mb-5"
           >
-            <span className="font-nav text-[0.65rem] tracking-[0.14em] text-[var(--gold-royal)]/70 uppercase">
+            <span className="font-nav text-[0.9rem] tracking-[0.14em] text-[var(--gold-royal)]/70 uppercase">
               {sloka.chapter && `Adhyaya · ${sloka.chapter}`}
             </span>
             {sloka.category && (
-              <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/20 border border-[#5A0606] text-[0.6rem] font-nav tracking-[0.1em] text-[#C9A84C] uppercase">
-                <BookOpen className="w-3 h-3 text-[#C9A84C]/50" />
+              <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/20 border border-[#5A0606] text-[0.85rem] font-nav tracking-[0.1em] text-[#B8860B] uppercase">
+                <BookOpen className="w-3 h-3 text-[#B8860B]/50" />
                 {sloka.category}
               </span>
             )}
@@ -94,7 +94,7 @@ export function ResultCard({ sloka, index }: ResultCardProps) {
             
             <p
               className={`
-                ${isDevanagari ? "font-sanskrit text-xl sm:text-2xl leading-[2.2]" : "font-body text-base sm:text-lg leading-[1.9] italic"}
+                ${isDevanagari ? "font-sanskrit text-2xl sm:text-3xl leading-[2.2]" : "font-body text-lg sm:text-xl leading-[1.9] italic"}
                 text-[var(--gold-bright)] font-medium
                 whitespace-pre-line tracking-wide relative z-10
               `}
@@ -132,7 +132,7 @@ export function ResultCard({ sloka, index }: ResultCardProps) {
             initial="hidden"
             animate="visible"
             transition={{ delay: index * 0.12 + 0.35 }}
-            className="text-base text-[var(--text-cream)] leading-[1.8] mb-5 font-body"
+            className="text-lg text-[var(--text-cream)] leading-[1.8] mb-5 font-body"
           >
             {sloka.translation}
           </motion.p>
@@ -147,10 +147,10 @@ export function ResultCard({ sloka, index }: ResultCardProps) {
             transition={{ delay: index * 0.12 + 0.4 }}
             className="flex items-start gap-3 mb-5 p-4 rounded-xl border border-[#5A0606]"
           >
-            <span className="font-nav text-[0.55rem] tracking-[0.18em] text-[#C9A84C] mt-0.5 flex-shrink-0 uppercase">
+            <span className="font-nav text-[0.8rem] tracking-[0.18em] text-[#B8860B] mt-0.5 flex-shrink-0 uppercase">
               PRACTICE
             </span>
-            <p className="text-sm text-[#F0DFC0]/90 leading-relaxed font-body">
+            <p className="text-base text-[#F0DFC0]/90 leading-relaxed font-body">
               {sloka.application}
             </p>
           </motion.div>

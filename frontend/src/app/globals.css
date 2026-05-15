@@ -66,8 +66,8 @@
   --orange-muted:   #CC6D3A;
 
   /* Gold & Light */
-  --gold-bright:    #F4C146;
-  --gold-royal:     #C8922A;
+  --gold-bright:    #DAA520;
+  --gold-royal:     #B8860B;
   --gold-pale:      #E8D5A3;
   --bronze-temple:  #8B6914;
 
@@ -75,30 +75,30 @@
   --cream-light:    #F5ECD8;
 
   /* Glass effects */
-  --glass-gold:     rgba(200, 146, 42, 0.08);
+  --glass-gold:     rgba(184, 134, 11, 0.08);
   --glass-maroon:   rgba(123, 18, 48, 0.85);
   --glass-maroon-65: rgba(123, 18, 48, 0.65);
   --glass-peacock:  rgba(9, 92, 115, 0.15);
 
   /* Glow effects */
-  --glow-gold:      rgba(244, 193, 70, 0.4);
+  --glow-gold:      rgba(218, 165, 32, 0.4);
   --glow-diya:      rgba(255, 140, 50, 0.25);
   --glow-diya-center: rgba(255, 160, 60, 0.18);
-  --glow-diya-edge: rgba(200, 146, 42, 0.06);
+  --glow-diya-edge: rgba(184, 134, 11, 0.06);
 
   /* Spun Gold border gradient stops */
-  --spun-gold-start: rgba(244, 193, 70, 0.5);
-  --spun-gold-mid:   rgba(200, 146, 42, 0.2);
-  --spun-gold-end:   rgba(200, 146, 42, 0);
+  --spun-gold-start: rgba(218, 165, 32, 0.5);
+  --spun-gold-mid:   rgba(184, 134, 11, 0.2);
+  --spun-gold-end:   rgba(184, 134, 11, 0);
 
   /* Shadows */
-  --shadow-warm:    rgba(200, 146, 42, 0.15);
+  --shadow-warm:    rgba(184, 134, 11, 0.15);
   --shadow-deep:    rgba(0, 0, 0, 0.5);
 
   /* Text */
   --text-primary:   #FFFFFF;
   --text-cream:     #FFFFFF;
-  --text-muted-gold: #C8922A;
+  --text-muted-gold: #B8860B;
 
   /* shadcn/ui tokens */
   --background: #3B0505;
@@ -107,18 +107,18 @@
   --card-foreground: #FBF3E4;
   --popover: #6B0F0F;
   --popover-foreground: #FBF3E4;
-  --primary: #C8922A;
+  --primary: #B8860B;
   --primary-foreground: #3B0505;
   --secondary: #1A0505;
   --secondary-foreground: #FBF3E4;
   --muted: #1A0505;
-  --muted-foreground: #C8922A;
+  --muted-foreground: #B8860B;
   --accent: #1A0505;
   --accent-foreground: #FBF3E4;
   --destructive: oklch(0.577 0.245 27.325);
   --border: #4B0A0A;
   --input: #4B0A0A;
-  --ring: #C8922A;
+  --ring: #B8860B;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -127,15 +127,15 @@
   --radius: 0.75rem;
   --sidebar: #4A0505;
   --sidebar-foreground: #D4B896;
-  --sidebar-primary: #C9A84C;
+  --sidebar-primary: #B8860B;
   --sidebar-primary-foreground: #1A0202;
   --sidebar-accent: #5A0606;
   --sidebar-accent-foreground: #F0DFC0;
   --sidebar-border: transparent;
-  --sidebar-ring: #C9A84C;
+  --sidebar-ring: #B8860B;
   --text-cream: #F0DFC0;
-  --gold-royal: #C9A84C;
-  --gold-bright: #C9A84C;
+  --gold-royal: #B8860B;
+  --gold-bright: #B8860B;
   --divider-color: #6B1A1A;
   --link-color: #D4956A;
   --highlight-bg: #4A0505;
@@ -176,7 +176,7 @@
   background: #4A0505;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  border: 1px solid rgba(200, 146, 42, 0.15);
+  border: 1px solid rgba(184, 134, 11, 0.15);
 }
 
 .glass-gold {
@@ -190,7 +190,7 @@
   background: var(--glass-maroon-65);
   backdrop-filter: blur(10px) saturate(1.2);
   -webkit-backdrop-filter: blur(10px) saturate(1.2);
-  border: 1px solid rgba(244, 193, 70, 0.12);
+  border: 1px solid rgba(218, 165, 32, 0.12);
 }
 
 /* ─── Sacred gold gradient text ─── */
@@ -225,12 +225,12 @@ html {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #C9A84C;
+  background: #B8860B;
   border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #F4C146;
+  background: #DAA520;
 }
 
 /* ─── Hide scrollbar ─── */
@@ -244,7 +244,7 @@ html {
 
 /* ─── Selection color ─── */
 ::selection {
-  background-color: rgba(200, 146, 42, 0.3);
+  background-color: rgba(184, 134, 11, 0.3);
   color: var(--cream-warm);
 }
 
@@ -254,11 +254,13 @@ html {
   color: var(--text-cream);
 }
 
-/* ─── AI Response rich-text styles ─── */
+.ai-response {
+  line-height: 1.8;
+}
 .ai-response strong {
   display: block;
   font-family: var(--font-nav), serif;
-  font-size: 0.7rem;
+  font-size: 0.95rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--gold-royal);
@@ -277,7 +279,8 @@ html {
   position: relative;
   padding-left: 1.25rem;
   margin-bottom: 0.4rem;
-  line-height: 1.7;
+  line-height: 1.8;
+  font-size: 1.05rem;
   color: #FFFFFF;
   opacity: 1; /* Brightened text */
 }
@@ -287,7 +290,7 @@ html {
   left: 0;
   top: 0.55rem;
   color: var(--gold-royal);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
 }
 .ai-response em.sanskrit-term {
   font-style: italic;
@@ -300,7 +303,7 @@ html {
   background: #4A0505;
   border-radius: 0 0.5rem 0.5rem 0;
   font-family: var(--font-sanskrit), serif;
-  font-size: 1.05rem;
+  font-size: 1.35rem;
   line-height: 2;
   color: var(--gold-bright);
 }
@@ -316,7 +319,8 @@ html {
   text-decoration: underline;
 }
 .ai-response p {
-  line-height: 1.75;
+  font-size: 1.05rem;
+  line-height: 1.8;
   color: var(--text-cream);
   margin-bottom: 0.5rem;
 }
@@ -334,13 +338,13 @@ html {
   margin-top: 0;
   padding: 0.6rem 1rem;
   border-radius: 0.75rem;
-  background: rgba(200, 146, 42, 0.06);
-  border: 1px solid rgba(200, 146, 42, 0.15);
+  background: rgba(184, 134, 11, 0.06);
+  border: 1px solid rgba(184, 134, 11, 0.15);
   transition: all 0.2s;
 }
 .ai-response .related-questions .next-suggestion:hover {
-  background: rgba(200, 146, 42, 0.12);
-  border-color: rgba(200, 146, 42, 0.3);
+  background: rgba(184, 134, 11, 0.12);
+  border-color: rgba(184, 134, 11, 0.3);
   transform: translateX(4px);
 }
 
@@ -476,7 +480,7 @@ html {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(244, 193, 70, 0.25) 50%,
+    rgba(218, 165, 32, 0.25) 50%,
     transparent 100%
   );
   animation: shimmer-glint 4s ease-in-out infinite;

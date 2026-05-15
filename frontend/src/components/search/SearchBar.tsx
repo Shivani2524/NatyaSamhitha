@@ -145,8 +145,8 @@ export function SearchBar({
         <Search
           className={`flex-shrink-0 relative z-10 ${
             compact
-              ? "w-4 h-4 text-[var(--gold-royal)]/60"
-              : "w-5 h-5 text-[var(--bronze-temple)]"
+              ? "w-4 h-4 text-[var(--gold-royal)]"
+              : "w-5 h-5 text-[var(--gold-royal)]"
           }`}
           aria-hidden="true"
         />
@@ -171,8 +171,8 @@ export function SearchBar({
             font-body
             ${
               compact
-                ? "ml-2 text-sm text-[var(--text-cream)] placeholder:text-[var(--text-cream)]/30"
-                : "ml-3 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted-gold)]/50"
+                ? "ml-2 text-sm text-[var(--gold-royal)] placeholder:text-[var(--gold-royal)]/50"
+                : "ml-3 text-base text-[var(--gold-royal)] placeholder:text-[var(--gold-royal)]/50"
             }
           `}
         />

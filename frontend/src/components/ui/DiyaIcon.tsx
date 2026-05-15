@@ -10,13 +10,13 @@ export function DiyaIcon({ className = "" }: { className?: string }) {
         <svg viewBox="0 0 100 60" className="w-full h-full">
           <defs>
             <linearGradient id="btn-gold-body" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#F4C146" />
-              <stop offset="40%" stopColor="#C8922A" />
+              <stop offset="0%" stopColor="#DAA520" />
+              <stop offset="40%" stopColor="#B8860B" />
               <stop offset="100%" stopColor="#5C3A08" />
             </linearGradient>
             <linearGradient id="btn-gold-rim" x1="0" y1="1" x2="1" y2="0">
               <stop offset="0%" stopColor="#8B6914" />
-              <stop offset="100%" stopColor="#F4C146" />
+              <stop offset="100%" stopColor="#DAA520" />
             </linearGradient>
           </defs>
 
@@ -34,7 +34,7 @@ export function DiyaIcon({ className = "" }: { className?: string }) {
           <path d="M 15 25 Q 50 35 85 25 Q 50 20 15 25 Z" fill="#3D1A0A" />
 
           {/* Golden Oil */}
-          <path d="M 20 25 Q 50 32 80 25 Q 50 22 20 25 Z" fill="#F4C146" />
+          <path d="M 20 25 Q 50 32 80 25 Q 50 22 20 25 Z" fill="#DAA520" />
           
           {/* Wick */}
           <path d="M 46 26 Q 50 30 54 26 L 50 16 Z" fill="#2A0800" />
@@ -70,7 +70,7 @@ export function DiyaIcon({ className = "" }: { className?: string }) {
             <defs>
               <radialGradient id="btn-flame" cx="50%" cy="70%" r="50%">
                 <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
-                <stop offset="30%" stopColor="#F4C146" stopOpacity="0.9" />
+                <stop offset="30%" stopColor="#DAA520" stopOpacity="0.9" />
                 <stop offset="70%" stopColor="#E55D20" stopOpacity="0.7" />
                 <stop offset="100%" stopColor="#8B0000" stopOpacity="0" />
               </radialGradient>

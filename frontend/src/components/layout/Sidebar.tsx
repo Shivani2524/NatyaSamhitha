@@ -105,7 +105,7 @@ export function Sidebar() {
                 className="
                   flex items-center justify-center gap-3 w-full px-4 py-3.5 rounded-xl
                   font-nav text-[0.7rem] tracking-[0.2em] whitespace-nowrap uppercase font-bold
-                  bg-[#C9A84C] text-[#1A0202]
+                  bg-[#B8860B] text-[#1A0202]
                   hover:scale-[1.02] active:scale-95
                   transition-all duration-300 shadow-lg shadow-black/20
                 "
@@ -119,7 +119,7 @@ export function Sidebar() {
             <div className="space-y-4">
               <button
                 onClick={() => setSavedOpen(!savedOpen)}
-                className="w-full flex items-center justify-between px-2 text-[0.6rem] font-nav tracking-[0.25em] text-[#C8922A] font-semibold uppercase group"
+                className="w-full flex items-center justify-between px-2 text-[0.85rem] font-nav tracking-[0.25em] text-[#B8860B] font-semibold uppercase group"
               >
                 <div className="flex items-center gap-2">
                   <Bookmark className="w-3.5 h-3.5" />
@@ -187,7 +187,7 @@ export function Sidebar() {
             {/* Recent Sessions */}
             {sortedSessions.length > 0 && (
               <div className="space-y-4">
-                <h2 className="px-2 text-[0.6rem] font-nav tracking-[0.25em] text-[#C8922A] font-semibold flex items-center gap-2 whitespace-nowrap uppercase">
+                <h2 className="px-2 text-[0.85rem] font-nav tracking-[0.25em] text-[#B8860B] font-semibold flex items-center gap-2 whitespace-nowrap uppercase">
                   <History className="w-3.5 h-3.5 shrink-0" />
                   Recent History
                 </h2>
@@ -199,7 +199,7 @@ export function Sidebar() {
                       className="
                         flex items-start gap-3 px-3 py-2.5 rounded-xl text-left
                         text-sm font-body w-full group
-                        text-[#FFFFFF] hover:text-[#C9A84C]
+                        text-[#FFFFFF] hover:text-[#B8860B] text-[0.95rem]
                         hover:bg-white/5
                         transition-all duration-200
                       "

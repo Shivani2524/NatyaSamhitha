@@ -80,7 +80,7 @@ export function SearchBar({
           bg-[#4A0505]
           border-[1.5px] border-[#8B3535]
           transition-all duration-300
-          focus-within:border-[#C9A84C]/60
+          focus-within:border-[#B8860B]/60
           focus-within:shadow-[0_0_15px_rgba(201,168,76,0.1)]
           ${compact ? "px-3 py-2" : "px-4 py-3"}
         `}

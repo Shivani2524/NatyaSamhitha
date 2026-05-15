@@ -35,16 +35,16 @@ export function AIOrb() {
           <svg viewBox="0 0 100 60" className="w-full h-full">
             <defs>
               <linearGradient id="gold-body" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#F4C146" />
-                <stop offset="40%" stopColor="#C8922A" />
+                <stop offset="0%" stopColor="#DAA520" />
+                <stop offset="40%" stopColor="#B8860B" />
                 <stop offset="100%" stopColor="#5C3A08" />
               </linearGradient>
               <linearGradient id="gold-rim" x1="0" y1="1" x2="1" y2="0">
                 <stop offset="0%" stopColor="#8B6914" />
-                <stop offset="100%" stopColor="#F4C146" />
+                <stop offset="100%" stopColor="#DAA520" />
               </linearGradient>
               <radialGradient id="oil-glow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#F4C146" />
+                <stop offset="0%" stopColor="#DAA520" />
                 <stop offset="100%" stopColor="#8B4513" />
               </radialGradient>
             </defs>
@@ -105,7 +105,7 @@ export function AIOrb() {
                   r="50%"
                 >
                   <stop offset="0%" stopColor="#FFFFFF" stopOpacity="1" />
-                  <stop offset="30%" stopColor="#F4C146" stopOpacity="0.9" />
+                  <stop offset="30%" stopColor="#DAA520" stopOpacity="0.9" />
                   <stop offset="70%" stopColor="#E55D20" stopOpacity="0.7" />
                   <stop offset="100%" stopColor="#8B0000" stopOpacity="0" />
                 </radialGradient>
