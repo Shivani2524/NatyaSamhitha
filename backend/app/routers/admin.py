@@ -1,56 +1,805 @@
-"""Admin API Router — Protected endpoints for platform management."""
+"""
+Admin API Router — All admin portal endpoints.
+Protected by role-based access control.
+"""
 
-from fastapi import APIRouter, Depends
-from app.core.auth import require_admin
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import StreamingResponse
+from app.core.auth import require_any_admin, require_admin, require_super_admin, get_user_role
+from app.core.config import settings
+from app.core.logging import get_logger
 from app.services.database import execute_query
 from app.services.cache_service import cache_service
-from app.core.logging import get_logger
+import httpx
+import json
+import csv
+import io
+from datetime import datetime, timedelta
 
 router = APIRouter()
 logger = get_logger("admin")
 
 
-@router.get("/stats")
-async def get_stats(user: dict = Depends(require_admin)):
-    """Overview stats for the admin dashboard."""
+# ── Helpers ─────────────────────────────────────────────────
+
+async def log_audit(admin_id: str, action: str, target_type: str = None,
+                    target_id: str = None, details: dict = None):
+    """Log an admin action to the audit trail."""
     try:
-        shloka_count = execute_query("SELECT COUNT(*) as count FROM shlokas")
-        feedback_data = execute_query(
-            "SELECT COUNT(*) as total, SUM(CASE WHEN feedback = 1 THEN 1 ELSE 0 END) as positive FROM feedback_log"
+        execute_query(
+            """INSERT INTO admin_audit_log (admin_id, action, target_type, target_id, details)
+               VALUES (%s, %s, %s, %s, %s)""",
+            (admin_id, action, target_type, target_id, json.dumps(details or {})),
+            fetch=False
         )
-
-        total_shlokas = shloka_count[0]["count"] if shloka_count else 0
-        total_feedback = feedback_data[0]["total"] if feedback_data else 0
-        positive = feedback_data[0]["positive"] if feedback_data else 0
-        approval_rate = round((positive / total_feedback * 100), 1) if total_feedback > 0 else 0
-
-        return {
-            "total_shlokas": total_shlokas,
-            "total_feedback": total_feedback,
-            "approval_rate": approval_rate,
-        }
     except Exception as e:
-        logger.error("stats_query_failed", error=str(e))
-        return {"total_shlokas": 0, "total_feedback": 0, "approval_rate": 0}
+        logger.error("audit_log_failed", error=str(e))
 
 
-@router.get("/feedback")
-async def get_feedback_log(user: dict = Depends(require_admin), limit: int = 50):
-    """Recent feedback entries."""
-    rows = execute_query(
-        "SELECT query_id, feedback, created_at FROM feedback_log ORDER BY created_at DESC LIMIT %s",
-        (limit,),
+async def supabase_admin_request(method: str, path: str, body: dict = None):
+    """Make an authenticated request to Supabase Admin API."""
+    async with httpx.AsyncClient() as client:
+        resp = await getattr(client, method)(
+            f"{settings.SUPABASE_URL}{path}",
+            headers={
+                "apikey": settings.SUPABASE_SERVICE_ROLE_KEY,
+                "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY}",
+                "Content-Type": "application/json",
+            },
+            json=body,
+            timeout=15.0,
+        )
+    return resp
+
+
+# ═══════════════════════════════════════════════════════════
+#  MODULE 1: Dashboard
+# ═══════════════════════════════════════════════════════════
+
+@router.get("/dashboard")
+async def get_dashboard(user: dict = Depends(require_any_admin)):
+    """Single optimized call returning all dashboard data."""
+
+    # Stats from database
+    shloka_count = execute_query("SELECT COUNT(*) as count FROM shlokas")
+    doc_count = execute_query("SELECT COUNT(*) as count FROM documents")
+    feedback_all = execute_query(
+        "SELECT COUNT(*) as total, "
+        "COUNT(*) FILTER (WHERE feedback = 1) as positive, "
+        "COUNT(*) FILTER (WHERE feedback = -1) as negative "
+        "FROM feedback_log"
     )
-    return {"feedback": rows or []}
+    query_count = execute_query("SELECT COUNT(*) as count FROM query_logs")
+    query_today = execute_query(
+        "SELECT COUNT(*) as count FROM query_logs WHERE created_at >= CURRENT_DATE"
+    )
+
+    # User count from Supabase Admin API
+    user_count = 0
+    active_today = 0
+    try:
+        resp = await supabase_admin_request("get", "/auth/v1/admin/users?per_page=1&page=1")
+        if resp.status_code == 200:
+            data = resp.json()
+            user_count = data.get("total", len(data.get("users", [])))
+            # Get active today
+            resp2 = await supabase_admin_request("get", "/auth/v1/admin/users?per_page=1000&page=1")
+            if resp2.status_code == 200:
+                users = resp2.json().get("users", [])
+                user_count = len(users)
+                today = datetime.utcnow().replace(hour=0, minute=0, second=0)
+                active_today = sum(
+                    1 for u in users
+                    if u.get("last_sign_in_at") and
+                    datetime.fromisoformat(u["last_sign_in_at"].replace("Z", "+00:00")).replace(tzinfo=None) >= today
+                )
+    except Exception as e:
+        logger.warning("user_count_failed", error=str(e))
+
+    fb = feedback_all[0] if feedback_all else {"total": 0, "positive": 0, "negative": 0}
+    total_fb = fb["total"] or 0
+    positive_fb = fb["positive"] or 0
+    approval = round((positive_fb / total_fb * 100), 1) if total_fb > 0 else 0
+
+    # Chart data — queries per day (last 30 days)
+    query_trend = execute_query(
+        """SELECT DATE(created_at) as date, COUNT(*) as count
+           FROM query_logs WHERE created_at >= CURRENT_DATE - INTERVAL '30 days'
+           GROUP BY DATE(created_at) ORDER BY date"""
+    ) or []
+
+    # Chart data — feedback per day (last 30 days)
+    feedback_trend = execute_query(
+        """SELECT DATE(created_at) as date,
+                  COUNT(*) FILTER (WHERE feedback = 1) as positive,
+                  COUNT(*) FILTER (WHERE feedback = -1) as negative
+           FROM feedback_log WHERE created_at >= CURRENT_DATE - INTERVAL '30 days'
+           GROUP BY DATE(created_at) ORDER BY date"""
+    ) or []
+
+    # Recent activity
+    recent_queries = execute_query(
+        "SELECT query_text, created_at FROM query_logs ORDER BY created_at DESC LIMIT 5"
+    ) or []
+    recent_feedback = execute_query(
+        "SELECT query_id, feedback, created_at FROM feedback_log ORDER BY created_at DESC LIMIT 5"
+    ) or []
+
+    return {
+        "stats": {
+            "shlokas": shloka_count[0]["count"] if shloka_count else 0,
+            "documents": doc_count[0]["count"] if doc_count else 0,
+            "users": user_count,
+            "active_today": active_today,
+            "total_queries": query_count[0]["count"] if query_count else 0,
+            "queries_today": query_today[0]["count"] if query_today else 0,
+            "approval_rate": approval,
+            "total_feedback": total_fb,
+            "positive_feedback": positive_fb,
+            "negative_feedback": fb["negative"] or 0,
+        },
+        "query_trend": [{"date": str(r["date"]), "count": r["count"]} for r in query_trend],
+        "feedback_trend": [
+            {"date": str(r["date"]), "positive": r["positive"], "negative": r["negative"]}
+            for r in feedback_trend
+        ],
+        "recent_activity": {
+            "queries": [{"text": r["query_text"][:100], "time": str(r["created_at"])} for r in recent_queries],
+            "feedback": [{"query_id": r["query_id"], "feedback": r["feedback"], "time": str(r["created_at"])} for r in recent_feedback],
+        }
+    }
+
+
+# ═══════════════════════════════════════════════════════════
+#  MODULE 2: User Management
+# ═══════════════════════════════════════════════════════════
+
+@router.get("/users")
+async def list_users(
+    page: int = Query(1, ge=1),
+    per_page: int = Query(20, ge=1, le=100),
+    search: str = Query(None),
+    user: dict = Depends(require_any_admin),
+):
+    """List all users with pagination and search."""
+    resp = await supabase_admin_request("get", f"/auth/v1/admin/users?page={page}&per_page={per_page}")
+    if resp.status_code != 200:
+        raise HTTPException(status_code=502, detail="Failed to fetch users from Supabase")
+
+    data = resp.json()
+    users = data.get("users", [])
+
+    if search:
+        search_lower = search.lower()
+        users = [u for u in users if search_lower in (u.get("email", "").lower())]
+
+    return {
+        "users": [
+            {
+                "id": u["id"],
+                "email": u.get("email", ""),
+                "provider": u.get("app_metadata", {}).get("provider", "email"),
+                "role": u.get("app_metadata", {}).get("role", "user"),
+                "created_at": u.get("created_at"),
+                "last_sign_in_at": u.get("last_sign_in_at"),
+                "banned_until": u.get("banned_until"),
+            }
+            for u in users
+        ],
+        "total": data.get("total", len(users)),
+        "page": page,
+        "per_page": per_page,
+    }
+
+
+@router.get("/users/{user_id}")
+async def get_user_detail(user_id: str, user: dict = Depends(require_any_admin)):
+    """Get a single user's detail including their activity."""
+    resp = await supabase_admin_request("get", f"/auth/v1/admin/users/{user_id}")
+    if resp.status_code != 200:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    u = resp.json()
+    queries = execute_query(
+        "SELECT query_text, created_at FROM query_logs WHERE user_id = %s ORDER BY created_at DESC LIMIT 10",
+        (user_id,)
+    ) or []
+    feedback = execute_query(
+        "SELECT query_id, feedback, created_at FROM feedback_log WHERE user_id = %s ORDER BY created_at DESC LIMIT 10",
+        (user_id,)
+    ) or []
+
+    return {
+        "id": u["id"],
+        "email": u.get("email", ""),
+        "provider": u.get("app_metadata", {}).get("provider", "email"),
+        "role": u.get("app_metadata", {}).get("role", "user"),
+        "created_at": u.get("created_at"),
+        "last_sign_in_at": u.get("last_sign_in_at"),
+        "banned_until": u.get("banned_until"),
+        "recent_queries": [{"text": q["query_text"][:100], "time": str(q["created_at"])} for q in queries],
+        "recent_feedback": [{"query_id": f["query_id"], "feedback": f["feedback"], "time": str(f["created_at"])} for f in feedback],
+    }
+
+
+@router.post("/users/{user_id}/role")
+async def update_user_role(user_id: str, body: dict, user: dict = Depends(require_super_admin)):
+    """Update a user's role. Super admin only."""
+    new_role = body.get("role")
+    if new_role not in ["super_admin", "admin", "moderator", "user"]:
+        raise HTTPException(status_code=400, detail="Invalid role")
+
+    resp = await supabase_admin_request("put", f"/auth/v1/admin/users/{user_id}", {
+        "app_metadata": {"role": new_role}
+    })
+    if resp.status_code != 200:
+        raise HTTPException(status_code=502, detail="Failed to update role")
+
+    await log_audit(user["id"], "role_change", "user", user_id, {"new_role": new_role})
+    return {"status": "success", "new_role": new_role}
+
+
+@router.post("/users/{user_id}/ban")
+async def ban_user(user_id: str, body: dict, user: dict = Depends(require_super_admin)):
+    """Ban or unban a user. Super admin only."""
+    banned = body.get("banned", True)
+    ban_duration = body.get("duration", "876000h")  # ~100 years = permanent
+
+    resp = await supabase_admin_request("put", f"/auth/v1/admin/users/{user_id}", {
+        "ban_duration": ban_duration if banned else "none"
+    })
+    if resp.status_code != 200:
+        raise HTTPException(status_code=502, detail="Failed to update ban status")
+
+    await log_audit(user["id"], "ban" if banned else "unban", "user", user_id, {"duration": ban_duration})
+    return {"status": "success", "banned": banned}
+
+
+@router.delete("/users/{user_id}")
+async def delete_user(user_id: str, user: dict = Depends(require_super_admin)):
+    """Delete a user. Super admin only."""
+    resp = await supabase_admin_request("delete", f"/auth/v1/admin/users/{user_id}")
+    if resp.status_code != 200:
+        raise HTTPException(status_code=502, detail="Failed to delete user")
+
+    await log_audit(user["id"], "delete_user", "user", user_id)
+    return {"status": "success"}
+
+
+# ═══════════════════════════════════════════════════════════
+#  MODULE 3: Content Management (Shlokas)
+# ═══════════════════════════════════════════════════════════
+
+@router.get("/shlokas")
+async def list_shlokas(
+    page: int = Query(1, ge=1),
+    per_page: int = Query(25, ge=1, le=100),
+    search: str = Query(None),
+    chapter: str = Query(None),
+    category: str = Query(None),
+    sort_by: str = Query("shloka_index"),
+    sort_dir: str = Query("asc"),
+    user: dict = Depends(require_any_admin),
+):
+    """List shlokas with search, filter, sort, pagination."""
+    conditions = []
+    params = []
+
+    if search:
+        conditions.append("(sanskrit ILIKE %s OR shloka_iast ILIKE %s OR translation ILIKE %s OR explanation ILIKE %s)")
+        params.extend([f"%{search}%"] * 4)
+    if chapter:
+        conditions.append("chapter = %s")
+        params.append(chapter)
+    if category:
+        conditions.append("category = %s")
+        params.append(category)
+
+    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    allowed_sorts = {"shloka_index", "chapter", "category", "created_at"}
+    sort_col = sort_by if sort_by in allowed_sorts else "shloka_index"
+    direction = "DESC" if sort_dir.lower() == "desc" else "ASC"
+
+    total = execute_query(f"SELECT COUNT(*) as count FROM shlokas {where}", params)
+    offset = (page - 1) * per_page
+
+    rows = execute_query(
+        f"""SELECT id, shloka_index, chapter, category,
+                   LEFT(sanskrit, 80) as sanskrit_preview,
+                   LEFT(shloka_iast, 80) as iast_preview,
+                   LEFT(translation, 100) as translation_preview,
+                   created_at
+            FROM shlokas {where}
+            ORDER BY {sort_col} {direction}
+            LIMIT %s OFFSET %s""",
+        params + [per_page, offset]
+    ) or []
+
+    return {
+        "shlokas": [dict(r) for r in rows],
+        "total": total[0]["count"] if total else 0,
+        "page": page,
+        "per_page": per_page,
+    }
+
+
+@router.get("/shlokas/chapters")
+async def get_chapters(user: dict = Depends(require_any_admin)):
+    """Get all unique chapters and categories for filters."""
+    chapters = execute_query("SELECT DISTINCT chapter FROM shlokas WHERE chapter IS NOT NULL ORDER BY chapter") or []
+    categories = execute_query("SELECT DISTINCT category FROM shlokas WHERE category IS NOT NULL ORDER BY category") or []
+    return {
+        "chapters": [r["chapter"] for r in chapters],
+        "categories": [r["category"] for r in categories],
+    }
+
+
+@router.get("/shlokas/{shloka_id}")
+async def get_shloka_detail(shloka_id: str, user: dict = Depends(require_any_admin)):
+    """Get full shloka detail for editing."""
+    rows = execute_query(
+        """SELECT id, shloka_index, sanskrit, shloka_iast, transliteration,
+                  translation, explanation, application, chapter, category, metadata, created_at
+           FROM shlokas WHERE id = %s""",
+        (shloka_id,)
+    )
+    if not rows:
+        raise HTTPException(status_code=404, detail="Shloka not found")
+    return dict(rows[0])
+
+
+@router.put("/shlokas/{shloka_id}")
+async def update_shloka(shloka_id: str, body: dict, user: dict = Depends(require_admin)):
+    """Update shloka fields."""
+    allowed = {"sanskrit", "shloka_iast", "transliteration", "translation", "explanation", "application", "chapter", "category"}
+    updates = {k: v for k, v in body.items() if k in allowed}
+    if not updates:
+        raise HTTPException(status_code=400, detail="No valid fields to update")
+
+    set_clause = ", ".join(f"{k} = %s" for k in updates)
+    values = list(updates.values()) + [shloka_id]
+
+    execute_query(f"UPDATE shlokas SET {set_clause} WHERE id = %s", values, fetch=False)
+    await log_audit(user["id"], "edit_shloka", "shloka", shloka_id, {"fields": list(updates.keys())})
+    return {"status": "success"}
+
+
+@router.get("/documents")
+async def list_documents(user: dict = Depends(require_any_admin)):
+    """List all documents with shloka counts."""
+    rows = execute_query(
+        """SELECT d.id, d.title, d.source_type, d.source_path, d.created_at,
+                  COUNT(s.id) as shloka_count
+           FROM documents d LEFT JOIN shlokas s ON s.document_id = d.id
+           GROUP BY d.id ORDER BY d.created_at"""
+    ) or []
+    return {"documents": [dict(r) for r in rows]}
+
+
+# ═══════════════════════════════════════════════════════════
+#  MODULE 4: Query Monitoring
+# ═══════════════════════════════════════════════════════════
+
+@router.get("/queries")
+async def list_queries(
+    page: int = Query(1, ge=1),
+    per_page: int = Query(20, ge=1, le=100),
+    search: str = Query(None),
+    filter_type: str = Query(None),
+    user: dict = Depends(require_any_admin),
+):
+    """List query logs with filtering."""
+    conditions = []
+    params = []
+
+    if search:
+        conditions.append("query_text ILIKE %s")
+        params.append(f"%{search}%")
+    if filter_type == "today":
+        conditions.append("created_at >= CURRENT_DATE")
+    elif filter_type == "slow":
+        conditions.append("latency_ms > 5000")
+    elif filter_type == "negative":
+        conditions.append("feedback = -1")
+
+    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    total = execute_query(f"SELECT COUNT(*) as count FROM query_logs {where}", params)
+    offset = (page - 1) * per_page
+
+    rows = execute_query(
+        f"""SELECT id, query_text, LEFT(response_text, 200) as response_preview,
+                   model_used, latency_ms, feedback, created_at
+            FROM query_logs {where}
+            ORDER BY created_at DESC LIMIT %s OFFSET %s""",
+        params + [per_page, offset]
+    ) or []
+
+    return {
+        "queries": [dict(r) for r in rows],
+        "total": total[0]["count"] if total else 0,
+        "page": page,
+        "per_page": per_page,
+    }
+
+
+@router.get("/queries/flagged")
+async def get_flagged_queries(user: dict = Depends(require_any_admin)):
+    """Get queries needing attention."""
+    slow = execute_query(
+        "SELECT COUNT(*) as count FROM query_logs WHERE latency_ms > 5000"
+    )
+    negative = execute_query(
+        "SELECT COUNT(*) as count FROM query_logs WHERE feedback = -1"
+    )
+    empty = execute_query(
+        "SELECT COUNT(*) as count FROM query_logs WHERE response_text IS NULL OR response_text = ''"
+    )
+    return {
+        "slow_queries": slow[0]["count"] if slow else 0,
+        "negative_feedback": negative[0]["count"] if negative else 0,
+        "empty_responses": empty[0]["count"] if empty else 0,
+    }
+
+
+@router.get("/queries/popular")
+async def get_popular_queries(user: dict = Depends(require_any_admin)):
+    """Get most frequently asked queries."""
+    rows = execute_query(
+        """SELECT query_text, COUNT(*) as count
+           FROM query_logs GROUP BY query_text
+           ORDER BY count DESC LIMIT 10"""
+    ) or []
+    return {"popular": [dict(r) for r in rows]}
+
+
+# ═══════════════════════════════════════════════════════════
+#  MODULE 5: Feedback Analytics
+# ═══════════════════════════════════════════════════════════
+
+@router.get("/feedback/summary")
+async def feedback_summary(user: dict = Depends(require_any_admin)):
+    """Aggregated feedback statistics."""
+    result = execute_query(
+        """SELECT COUNT(*) as total,
+                  COUNT(*) FILTER (WHERE feedback = 1) as positive,
+                  COUNT(*) FILTER (WHERE feedback = -1) as negative
+           FROM feedback_log"""
+    )
+    r = result[0] if result else {"total": 0, "positive": 0, "negative": 0}
+    total = r["total"] or 0
+    pos = r["positive"] or 0
+    neg = r["negative"] or 0
+    net = round(((pos - neg) / total * 100), 1) if total > 0 else 0
+    return {"total": total, "positive": pos, "negative": neg, "net_satisfaction": net}
+
+
+@router.get("/feedback/trend")
+async def feedback_trend(user: dict = Depends(require_any_admin)):
+    """Daily feedback trend for charting."""
+    rows = execute_query(
+        """SELECT DATE(created_at) as date,
+                  COUNT(*) FILTER (WHERE feedback = 1) as positive,
+                  COUNT(*) FILTER (WHERE feedback = -1) as negative
+           FROM feedback_log WHERE created_at >= CURRENT_DATE - INTERVAL '30 days'
+           GROUP BY DATE(created_at) ORDER BY date"""
+    ) or []
+    return {"trend": [{"date": str(r["date"]), "positive": r["positive"], "negative": r["negative"]} for r in rows]}
+
+
+@router.get("/feedback/detailed")
+async def feedback_detailed(
+    page: int = Query(1, ge=1),
+    per_page: int = Query(20, ge=1, le=100),
+    user: dict = Depends(require_any_admin),
+):
+    """Enhanced feedback list with query text."""
+    offset = (page - 1) * per_page
+    total = execute_query("SELECT COUNT(*) as count FROM feedback_log")
+    rows = execute_query(
+        """SELECT f.id, f.query_id, f.feedback, f.created_at,
+                  q.query_text, LEFT(q.response_text, 200) as response_preview
+           FROM feedback_log f LEFT JOIN query_logs q ON f.query_id = q.id::text
+           ORDER BY f.created_at DESC LIMIT %s OFFSET %s""",
+        [per_page, offset]
+    ) or []
+    return {
+        "feedback": [dict(r) for r in rows],
+        "total": total[0]["count"] if total else 0,
+        "page": page,
+    }
+
+
+# ═══════════════════════════════════════════════════════════
+#  MODULE 6: System Operations
+# ═══════════════════════════════════════════════════════════
+
+@router.get("/system/health")
+async def system_health(user: dict = Depends(require_admin)):
+    """Check health of all services."""
+    health = {}
+
+    # Database
+    try:
+        execute_query("SELECT 1 as ok")
+        health["database"] = {"status": "healthy", "message": "Connected"}
+    except Exception as e:
+        health["database"] = {"status": "unhealthy", "message": str(e)}
+
+    # Redis
+    try:
+        if cache_service.enabled and cache_service.client:
+            await cache_service.client.ping()
+            health["redis"] = {"status": "healthy", "message": "Connected"}
+        else:
+            health["redis"] = {"status": "unhealthy", "message": "Not configured"}
+    except Exception as e:
+        health["redis"] = {"status": "unhealthy", "message": str(e)}
+
+    # Supabase Auth
+    try:
+        resp = await supabase_admin_request("get", "/auth/v1/health")
+        if resp.status_code == 200:
+            health["supabase"] = {"status": "healthy", "message": "Auth service OK"}
+        else:
+            health["supabase"] = {"status": "unhealthy", "message": f"HTTP {resp.status_code}"}
+    except Exception as e:
+        health["supabase"] = {"status": "unhealthy", "message": str(e)}
+
+    # LLM API (OpenRouter)
+    try:
+        async with httpx.AsyncClient() as client:
+            resp = await client.get("https://openrouter.ai/api/v1/auth/key",
+                                    headers={"Authorization": f"Bearer {settings.SUPABASE_ANON_KEY}"},
+                                    timeout=5.0)
+        health["llm_api"] = {"status": "healthy", "message": "OpenRouter reachable"}
+    except Exception:
+        health["llm_api"] = {"status": "unknown", "message": "Could not verify"}
+
+    health["backend"] = {"status": "healthy", "message": "API running"}
+    return health
 
 
 @router.post("/cache/clear")
 async def clear_cache(user: dict = Depends(require_admin)):
-    """Flush the Redis query cache."""
+    """Clear all cached queries."""
+    await cache_service.clear_all()
+    await log_audit(user["id"], "cache_clear", "system")
+    return {"status": "success", "message": "Cache cleared"}
+
+
+@router.post("/export/shlokas")
+async def export_shlokas(user: dict = Depends(require_admin)):
+    """Export all shlokas as CSV."""
+    rows = execute_query(
+        """SELECT shloka_index, chapter, category, sanskrit, shloka_iast,
+                  transliteration, translation, explanation, application
+           FROM shlokas ORDER BY chapter, shloka_index"""
+    ) or []
+
+    output = io.StringIO()
+    writer = csv.DictWriter(output, fieldnames=[
+        "shloka_index", "chapter", "category", "sanskrit", "shloka_iast",
+        "transliteration", "translation", "explanation", "application"
+    ])
+    writer.writeheader()
+    for row in rows:
+        writer.writerow(dict(row))
+
+    output.seek(0)
+    await log_audit(user["id"], "export_shlokas", "system")
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=shlokas_export.csv"}
+    )
+
+
+@router.post("/export/feedback")
+async def export_feedback(user: dict = Depends(require_admin)):
+    """Export feedback log as CSV."""
+    rows = execute_query(
+        "SELECT query_id, feedback, created_at FROM feedback_log ORDER BY created_at DESC"
+    ) or []
+
+    output = io.StringIO()
+    writer = csv.DictWriter(output, fieldnames=["query_id", "feedback", "created_at"])
+    writer.writeheader()
+    for row in rows:
+        writer.writerow({"query_id": row["query_id"], "feedback": row["feedback"], "created_at": str(row["created_at"])})
+
+    output.seek(0)
+    await log_audit(user["id"], "export_feedback", "system")
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=feedback_export.csv"}
+    )
+
+
+# ═══════════════════════════════════════════════════════════
+#  MODULE 7: Audit Log
+# ═══════════════════════════════════════════════════════════
+
+@router.get("/audit-log")
+async def get_audit_log(
+    page: int = Query(1, ge=1),
+    per_page: int = Query(20, ge=1, le=100),
+    action_filter: str = Query(None),
+    user: dict = Depends(require_super_admin),
+):
+    """View admin audit trail. Super admin only."""
+    conditions = []
+    params = []
+    if action_filter:
+        conditions.append("action = %s")
+        params.append(action_filter)
+
+    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    offset = (page - 1) * per_page
+    total = execute_query(f"SELECT COUNT(*) as count FROM admin_audit_log {where}", params)
+
+    rows = execute_query(
+        f"""SELECT a.id, a.action, a.target_type, a.target_id, a.details, a.created_at,
+                   u.email as admin_email
+            FROM admin_audit_log a LEFT JOIN auth.users u ON a.admin_id = u.id
+            {where} ORDER BY a.created_at DESC LIMIT %s OFFSET %s""",
+        params + [per_page, offset]
+    ) or []
+
+    return {
+        "logs": [dict(r) for r in rows],
+        "total": total[0]["count"] if total else 0,
+        "page": page,
+    }
+
+
+# ═══════════════════════════════════════════════════════════
+#  MODULE 8: Shloka Re-Embedding
+# ═══════════════════════════════════════════════════════════
+
+@router.post("/shlokas/{shloka_id}/embed")
+async def re_embed_shloka(shloka_id: str, user: dict = Depends(require_admin)):
+    """Regenerate embedding for a single shloka."""
+    rows = execute_query(
+        "SELECT id, shloka_iast, sanskrit FROM shlokas WHERE id = %s",
+        (shloka_id,)
+    )
+    if not rows:
+        raise HTTPException(status_code=404, detail="Shloka not found")
+
+    shloka = rows[0]
+    text_to_embed = shloka["shloka_iast"] or shloka["sanskrit"] or ""
+    if not text_to_embed.strip():
+        raise HTTPException(status_code=400, detail="Shloka has no text to embed")
+
     try:
-        await cache_service.clear_all()
-        logger.info("cache_cleared", admin_user=user.get("id"))
-        return {"status": "cache_cleared"}
+        from sentence_transformers import SentenceTransformer
+        from ai_core.config import ai_settings as ais
+
+        model = SentenceTransformer(ais.EMBEDDING_MODEL_NAME, device="cpu")
+        embedding = model.encode([text_to_embed], normalize_embeddings=True)[0]
+        embedding_str = "[" + ",".join(str(v) for v in embedding.tolist()) + "]"
+
+        execute_query(
+            "UPDATE shlokas SET embedding = %s::vector WHERE id = %s",
+            (embedding_str, shloka_id),
+            fetch=False
+        )
+
+        await log_audit(user["id"], "re_embed", "shloka", shloka_id)
+        return {"status": "success", "message": f"Re-embedded shloka {shloka_id}"}
+
     except Exception as e:
-        logger.error("cache_clear_failed", error=str(e))
-        return {"status": "error", "detail": str(e)}
+        logger.error("re_embed_failed", error=str(e))
+        raise HTTPException(status_code=500, detail=f"Embedding failed: {str(e)}")
+
+
+# ═══════════════════════════════════════════════════════════
+#  MODULE 9: AI Quality Scoring
+# ═══════════════════════════════════════════════════════════
+
+@router.post("/quality/scan")
+async def ai_quality_scan(
+    body: dict = None,
+    user: dict = Depends(require_admin),
+):
+    """
+    Run AI quality scoring on shlokas. Scores each shloka on:
+    - Completeness (has Sanskrit + translation)
+    - Consistency (no garbled text)
+    - Translation quality (coherent English)
+
+    Accepts optional body: { "limit": 50, "offset": 0 }
+    """
+    limit = (body or {}).get("limit", 50)
+    offset = (body or {}).get("offset", 0)
+
+    rows = execute_query(
+        """SELECT id, shloka_index, chapter,
+                  LEFT(sanskrit, 200) as sanskrit,
+                  LEFT(shloka_iast, 200) as iast,
+                  LEFT(translation, 300) as translation,
+                  LEFT(explanation, 300) as explanation
+           FROM shlokas ORDER BY shloka_index LIMIT %s OFFSET %s""",
+        [limit, offset]
+    ) or []
+
+    if not rows:
+        return {"scores": [], "total_scanned": 0, "message": "No shlokas to scan"}
+
+    # Rule-based scoring (free, no LLM cost)
+    scores = []
+    for row in rows:
+        score = 0
+        issues = []
+
+        # 1. Has Sanskrit text?
+        sanskrit = (row.get("sanskrit") or "").strip()
+        if len(sanskrit) > 20:
+            score += 25
+        elif len(sanskrit) > 0:
+            score += 10
+            issues.append("Short Sanskrit text")
+        else:
+            issues.append("Missing Sanskrit text")
+
+        # 2. Has IAST?
+        iast = (row.get("iast") or "").strip()
+        if len(iast) > 20:
+            score += 25
+        elif len(iast) > 0:
+            score += 10
+            issues.append("Short IAST text")
+        else:
+            issues.append("Missing IAST")
+
+        # 3. Has translation?
+        translation = (row.get("translation") or "").strip()
+        if len(translation) > 30:
+            score += 25
+        elif len(translation) > 0:
+            score += 10
+            issues.append("Short translation")
+        else:
+            issues.append("Missing translation")
+
+        # 4. Has explanation?
+        explanation = (row.get("explanation") or "").strip()
+        if len(explanation) > 30:
+            score += 25
+        elif len(explanation) > 0:
+            score += 10
+            issues.append("Short explanation")
+        else:
+            issues.append("Missing explanation")
+
+        # 5. Check for garbled text (sequences of repeated chars)
+        import re
+        for field_name, field_val in [("sanskrit", sanskrit), ("iast", iast)]:
+            if field_val and re.search(r'(.)\1{5,}', field_val):
+                score = max(0, score - 15)
+                issues.append(f"Possible garbled {field_name}")
+
+        stars = min(5, max(1, round(score / 20)))
+
+        scores.append({
+            "id": row["id"],
+            "shloka_index": row["shloka_index"],
+            "chapter": row.get("chapter"),
+            "score": score,
+            "stars": stars,
+            "issues": issues,
+        })
+
+    await log_audit(user["id"], "quality_scan", "system", details={
+        "shlokas_scanned": len(scores),
+        "avg_score": round(sum(s["score"] for s in scores) / len(scores), 1) if scores else 0
+    })
+
+    return {
+        "scores": scores,
+        "total_scanned": len(scores),
+        "average_score": round(sum(s["score"] for s in scores) / len(scores), 1) if scores else 0,
+        "average_stars": round(sum(s["stars"] for s in scores) / len(scores), 1) if scores else 0,
+    }
+

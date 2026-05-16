@@ -4,8 +4,9 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Clock, History, Plus, X, Menu, Bookmark, Trash2, ChevronDown, ChevronUp, Settings } from "lucide-react";
+import { Clock, History, Plus, X, Menu, Bookmark, Trash2, ChevronDown, ChevronUp, Settings, Shield } from "lucide-react";
 import { useAppStore } from "@/lib/store";
+import { createBrowserClient } from "@supabase/ssr";
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -19,6 +20,23 @@ export function Sidebar() {
     removeSavedItem
   } = useAppStore();
   const [savedOpen, setSavedOpen] = useState(true);
+  const [isAdminUser, setIsAdminUser] = useState(false);
+
+  // Check if user has an admin role for the admin portal link
+  useEffect(() => {
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) {
+        const role = session.user.app_metadata?.role;
+        if (["super_admin", "admin", "moderator"].includes(role)) {
+          setIsAdminUser(true);
+        }
+      }
+    });
+  }, []);
 
   const handleSessionTap = (sessionId: string) => {
     router.push(`/results?sessionId=${sessionId}`);
@@ -218,6 +236,17 @@ export function Sidebar() {
             className="p-5 border-t border-[var(--gold-royal)]/10 shrink-0 space-y-3"
             style={{ backgroundColor: "var(--sidebar)" }}
           >
+            {isAdminUser && (
+              <a
+                href={process.env.NEXT_PUBLIC_ADMIN_URL || "http://localhost:3001"}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-body text-[var(--gold-bright)] hover:bg-[var(--glass-gold)] transition-all"
+              >
+                <Shield className="w-4 h-4" />
+                <span>Admin Portal</span>
+              </a>
+            )}
             <button
               onClick={() => {
                 router.push("/settings");

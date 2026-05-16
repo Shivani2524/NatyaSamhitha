@@ -5,9 +5,11 @@ from slowapi.util import get_remote_address
 from app.models.schemas import QueryRequest, QueryResponse
 from app.services.query_service import process_query, process_query_for_stream, stream_explanation
 from app.services.cache_service import cache_service
+from app.services.database import execute_query as db_execute
 from app.core.logging import get_logger
 import json
 import asyncio
+import time
 from ai_core.utils import format_shloka
 import uuid
 
@@ -21,6 +23,7 @@ limiter = Limiter(key_func=get_remote_address)
 @limiter.limit("20/minute")
 async def submit_query(request: Request, body: QueryRequest):
     """Execute the RAG pipeline and return structured results."""
+    start_time = time.time()
     logger.info("query_received", query=body.query[:100], has_history=bool(body.history))
 
     cached = await cache_service.get_cached_query(body.query)
@@ -34,12 +37,25 @@ async def submit_query(request: Request, body: QueryRequest):
         )
 
     result = await process_query(body.query, history=body.history)
+    latency_ms = int((time.time() - start_time) * 1000)
     
     await cache_service.set_cached_query(body.query, {
         "shlokas": result["shlokas"],
         "explanation": result["explanation"],
         "image_refs": result["image_refs"]
     })
+
+    # Log to query_logs for admin analytics
+    try:
+        shloka_ids = [s.id for s in result["shlokas"] if hasattr(s, 'id')] if result["shlokas"] else []
+        db_execute(
+            """INSERT INTO query_logs (query_text, response_text, latency_ms, model_used)
+               VALUES (%s, %s, %s, %s)""",
+            (body.query, result["explanation"][:2000], latency_ms, "deepseek-v3"),
+            fetch=False
+        )
+    except Exception as e:
+        logger.warning("query_log_insert_failed", error=str(e))
 
     logger.info("query_completed", query=body.query[:50], shloka_count=len(result["shlokas"]))
 
@@ -58,6 +74,7 @@ async def stream_query(request: Request, body: QueryRequest):
     Stream the RAG explanation as plain text chunks.
     Rate limited to 20 requests per minute per IP.
     """
+    stream_start = time.time()
     logger.info("stream_query_received", query=body.query[:100])
 
     cached = await cache_service.get_cached_query(body.query)
@@ -104,6 +121,19 @@ async def stream_query(request: Request, body: QueryRequest):
                 "image_refs": []
             }
         )
+
+        # Log to query_logs for admin analytics
+        try:
+            latency_ms = int((time.time() - stream_start) * 1000)
+            db_execute(
+                """INSERT INTO query_logs (query_text, response_text, latency_ms, model_used)
+                   VALUES (%s, %s, %s, %s)""",
+                (body.query, full_explanation[:2000], latency_ms, "deepseek-v3"),
+                fetch=False
+            )
+        except Exception as e:
+            logger.warning("query_log_insert_failed", error=str(e))
+
         logger.info("stream_completed", query=body.query[:50], explanation_length=len(full_explanation))
 
     return StreamingResponse(

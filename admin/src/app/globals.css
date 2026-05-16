@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+:root {
+  /* Deep, almost black void with warm undertone */
+  --admin-bg: #0A0404; 
+  --admin-bg-gradient-start: #140808;
+  --admin-bg-gradient-end: #0A0404;
+  
+  /* Translucent glass surfaces */
+  --admin-surface: rgba(255, 255, 255, 0.02); 
+  --admin-surface-2: rgba(255, 255, 255, 0.05); 
+  
+  /* Subtle borders */
+  --admin-border: rgba(184, 134, 11, 0.15); 
+  --admin-border-hover: rgba(184, 134, 11, 0.3); 
+  
+  /* Typography */
+  --admin-text: #FBF3E4; 
+  --admin-text-muted: #CBA88A; 
+  --admin-text-dim: #8B7462; 
+  
+  /* Accents */
+  --admin-gold: #B8860B; 
+  --admin-gold-dim: rgba(184, 134, 11, 0.15);
+  --admin-gold-glow: rgba(218, 165, 32, 0.25);
+  
+  /* Semantic (Muted for dark theme) */
+  --admin-green: #10b981;
+  --admin-red: #f43f5e;
+  --admin-amber: #f59e0b;
+  --admin-blue: #0ea5e9;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', var(--font-body), -apple-system, BlinkMacSystemFont, sans-serif;
+  background: radial-gradient(circle at 50% 0%, var(--admin-bg-gradient-start) 0%, var(--admin-bg-gradient-end) 100%);
+  background-color: var(--admin-bg);
+  background-attachment: fixed;
+  color: var(--admin-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6, .font-display {
+  font-family: var(--font-display), serif;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
+
+/* Smooth selection */
+::selection { background: rgba(212, 160, 32, 0.3); color: #fff; }
+
+/* Utility Classes for Glassmorphism */
+.glass-panel {
+  background: var(--admin-surface);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--admin-border);
+}
+
+.glass-panel-interactive {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.glass-panel-interactive:hover {
+  background: var(--admin-surface-2);
+  border-color: var(--admin-border-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 40px -10px rgba(184, 134, 11, 0.15);
+}
+
+/* Animations */
+@keyframes countUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.animate-count-up { animation: countUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--admin-surface) 25%, rgba(255, 255, 255, 0.08) 50%, var(--admin-surface) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 2s infinite linear;
+  border-radius: 6px;
+}
+
+@keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; box-shadow: 0 0 10px var(--admin-green); } }
+.pulse-healthy { animation: pulse-dot 2s ease-in-out infinite; }
+
+.gold-glow-hover { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+.gold-glow-hover:hover { 
+  box-shadow: 0 0 20px rgba(218, 165, 32, 0.12), 0 0 40px rgba(218, 165, 32, 0.06); 
+  border-color: var(--admin-border-hover);
+}
+
+.table-row-hover { transition: background 0.2s ease; }
+.table-row-hover:hover { background: var(--admin-surface-2); }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.animate-fade-in { animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.delay-1 { animation-delay: 0.05s; }
+.delay-2 { animation-delay: 0.1s; }
+.delay-3 { animation-delay: 0.15s; }
+.delay-4 { animation-delay: 0.2s; }
+.delay-5 { animation-delay: 0.25s; }
+.delay-6 { animation-delay: 0.3s; }
+.delay-7 { animation-delay: 0.35s; }
+.delay-8 { animation-delay: 0.4s; }
