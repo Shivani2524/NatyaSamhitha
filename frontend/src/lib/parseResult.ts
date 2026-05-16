@@ -142,7 +142,7 @@ export function parseAIResponse(raw: string): string { console.log("RAW AI RESPO
   if (relatedContent) {
     const questions = relatedContent
       .split("\n")
-      .map((line) => line.replace(/^[-•*]\s*/, "").trim())
+      .map((line) => line.replace(/^[-•*]\s*/, "").trim().replace(/^\[/, "").replace(/\]$/, "").trim())
       .filter((line) => line.length > 0);
 
     if (questions.length > 0) {
