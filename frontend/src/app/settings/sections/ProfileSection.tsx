@@ -1,17 +1,31 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { LogOut, Eye, EyeOff, Loader2, Check } from "lucide-react";
+import { LogOut, Eye, EyeOff, Loader2, Check, Camera, Image as ImageIcon, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
 
 export function ProfileSection() {
   const supabase = createClient();
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
   const [displayName, setDisplayName] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const [enlarged, setEnlarged] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
+  const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Camera state
+  const [showCamera, setShowCamera] = useState(false);
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   // Password change
   const [showPwSection, setShowPwSection] = useState(false);
@@ -22,13 +36,32 @@ export function ProfileSection() {
   const [pwMsg, setPwMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user) {
+    supabase.auth.getUser().then(({ data, error }) => {
+      if (data?.user) {
         setUser(data.user);
         setDisplayName(data.user.user_metadata?.display_name || data.user.email?.split("@")[0] || "");
+        setAvatarUrl(data.user.user_metadata?.avatar_url || null);
+      } else {
+        router.push("/login");
       }
     });
-  }, []);
+  }, [router, supabase]);
+
+  // Clean up camera stream on unmount
+  useEffect(() => {
+    return () => {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+      }
+    };
+  }, [cameraStream]);
+
+  // Connect stream to video element
+  useEffect(() => {
+    if (showCamera && videoRef.current && cameraStream) {
+      videoRef.current.srcObject = cameraStream;
+    }
+  }, [showCamera, cameraStream]);
 
   const handleSaveName = async () => {
     if (!displayName.trim()) return;
@@ -37,6 +70,115 @@ export function ProfileSection() {
     setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
+  };
+
+  const handleAvatarClick = () => {
+    if (clickTimeoutRef.current) {
+      clearTimeout(clickTimeoutRef.current);
+      clickTimeoutRef.current = null;
+      setShowOptions(true);
+    } else {
+      clickTimeoutRef.current = setTimeout(() => {
+        setEnlarged(true);
+        clickTimeoutRef.current = null;
+      }, 250);
+    }
+  };
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingAvatar(true);
+    setShowOptions(false);
+    
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = async () => {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        
+        // Resize to 150x150 max to prevent JWT header overflow (HTTP 431)
+        const MAX_SIZE = 150;
+        let width = img.width;
+        let height = img.height;
+        
+        if (width > height) {
+          if (width > MAX_SIZE) {
+            height *= MAX_SIZE / width;
+            width = MAX_SIZE;
+          }
+        } else {
+          if (height > MAX_SIZE) {
+            width *= MAX_SIZE / height;
+            height = MAX_SIZE;
+          }
+        }
+        
+        canvas.width = width;
+        canvas.height = height;
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const base64Avatar = canvas.toDataURL("image/webp", 0.7);
+          setAvatarUrl(base64Avatar);
+          await supabase.auth.updateUser({ data: { avatar_url: base64Avatar } });
+        }
+        setUploadingAvatar(false);
+      };
+      if (event.target?.result) {
+        img.src = event.target.result as string;
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  const startCamera = async () => {
+    setShowOptions(false);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+      setCameraStream(stream);
+      setShowCamera(true);
+    } catch (err) {
+      console.error("Camera error:", err);
+      alert("Unable to access the camera. Please ensure permissions are granted.");
+    }
+  };
+
+  const stopCamera = () => {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(t => t.stop());
+      setCameraStream(null);
+    }
+    setShowCamera(false);
+  };
+
+  const capturePhoto = async () => {
+    if (videoRef.current) {
+      const video = videoRef.current;
+      const canvas = document.createElement("canvas");
+      
+      // Crop square from the center of the video feed
+      const size = Math.min(video.videoWidth, video.videoHeight);
+      const startX = (video.videoWidth - size) / 2;
+      const startY = (video.videoHeight - size) / 2;
+      
+      canvas.width = 150;
+      canvas.height = 150;
+      const ctx = canvas.getContext("2d");
+      
+      if (ctx) {
+        ctx.drawImage(video, startX, startY, size, size, 0, 0, 150, 150);
+        const base64Avatar = canvas.toDataURL("image/webp", 0.7);
+        
+        stopCamera();
+        setUploadingAvatar(true);
+        setAvatarUrl(base64Avatar);
+        await supabase.auth.updateUser({ data: { avatar_url: base64Avatar } });
+        setUploadingAvatar(false);
+      }
+    }
   };
 
   const handlePasswordChange = async () => {
@@ -62,90 +204,251 @@ export function ProfileSection() {
   const initials = displayName ? displayName.slice(0, 2).toUpperCase() : "NS";
 
   return (
-    <div className="space-y-8 max-w-xl">
-      <div>
-        <h2 className="font-nav text-xl tracking-[0.1em] uppercase text-[var(--gold-bright)] mb-1">My Profile</h2>
-        <p className="text-sm text-[var(--muted-foreground)] font-body">Manage your account information</p>
-      </div>
-
-      {/* Avatar & Name */}
-      <div className="flex items-center gap-5">
-        <div className="w-16 h-16 rounded-full bg-[var(--gold-royal)]/20 border-2 border-[var(--gold-royal)]/40 flex items-center justify-center text-[var(--gold-bright)] font-nav text-xl font-bold tracking-wider">
-          {initials}
+    <>
+      <div className="space-y-8 max-w-xl">
+        <div>
+          <h2 className="font-nav text-xl tracking-[0.1em] uppercase text-[var(--gold-bright)] mb-1">My Profile</h2>
         </div>
-        <div className="flex-1 space-y-1">
-          <label className="text-xs text-[var(--muted-foreground)] uppercase tracking-wider font-nav">Display Name</label>
-          <div className="flex gap-2">
-            <input
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              className="flex-1 bg-[var(--muted)] border border-[var(--gold-royal)]/20 rounded-lg px-3 py-2 text-sm text-[var(--foreground)] font-body focus:outline-none focus:border-[var(--gold-bright)]/50 transition-colors"
+
+        {/* Avatar & Name */}
+        <div className="flex items-center gap-5">
+          <div 
+            onClick={handleAvatarClick}
+            className="relative w-16 h-16 rounded-full bg-[var(--gold-royal)]/20 border-2 border-[var(--gold-royal)]/40 flex items-center justify-center text-[var(--gold-bright)] font-nav text-xl font-bold tracking-wider cursor-pointer group overflow-hidden"
+            title="Click once to view, double click to change"
+          >
+            {uploadingAvatar ? (
+              <Loader2 className="w-5 h-5 animate-spin text-[var(--gold-bright)]" />
+            ) : avatarUrl ? (
+              <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+            ) : (
+              initials
+            )}
+            
+            <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+              <Camera className="w-5 h-5 text-white/80" />
+            </div>
+            
+            <input 
+              type="file" 
+              ref={fileInputRef} 
+              onChange={handleAvatarChange} 
+              accept="image/*" 
+              className="hidden" 
             />
-            <button
-              onClick={handleSaveName}
-              disabled={saving}
-              className="px-4 py-2 rounded-lg bg-[var(--gold-royal)]/20 text-[var(--gold-bright)] text-sm font-body hover:bg-[var(--gold-royal)]/30 transition-colors disabled:opacity-50"
-            >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : saved ? <Check className="w-4 h-4" /> : "Save"}
-            </button>
           </div>
-        </div>
-      </div>
-
-      {/* Email */}
-      <div className="space-y-1">
-        <label className="text-xs text-[var(--muted-foreground)] uppercase tracking-wider font-nav">Email Address</label>
-        <p className="text-sm text-[var(--foreground)]/70 font-body bg-[var(--muted)] border border-[var(--border)] rounded-lg px-3 py-2">{user?.email || "Loading..."}</p>
-      </div>
-
-      {/* Change Password */}
-      <div className="space-y-3">
-        <button
-          onClick={() => setShowPwSection(!showPwSection)}
-          className="text-sm text-[var(--gold-bright)] hover:text-[var(--gold-pale)] font-body transition-colors underline underline-offset-4"
-        >
-          {showPwSection ? "Cancel password change" : "Change Password"}
-        </button>
-        {showPwSection && (
-          <div className="space-y-3 p-4 rounded-xl bg-[var(--card)] border border-[var(--gold-royal)]/15">
-            <div className="relative">
+          
+          <div className="flex-1 space-y-1">
+            <label className="text-xs text-[var(--muted-foreground)] uppercase tracking-wider font-nav">Display Name</label>
+            <div className="flex gap-2">
               <input
-                type={showPw ? "text" : "password"} value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="New password"
-                className="w-full bg-[var(--muted)] border border-[var(--gold-royal)]/20 rounded-lg px-3 py-2 pr-10 text-sm text-[var(--foreground)] font-body focus:outline-none focus:border-[var(--gold-bright)]/50"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                className="flex-1 bg-[var(--muted)] border border-[var(--gold-royal)]/20 rounded-lg px-3 py-2 text-sm text-[var(--foreground)] font-body focus:outline-none focus:border-[var(--gold-bright)]/50 transition-colors"
               />
-              <button onClick={() => setShowPw(!showPw)} className="absolute right-3 top-2 text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
-                {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              <button
+                onClick={handleSaveName}
+                disabled={saving}
+                className="px-4 py-2 rounded-lg bg-[var(--gold-royal)]/20 text-[var(--gold-bright)] text-sm font-body hover:bg-[var(--gold-royal)]/30 transition-colors disabled:opacity-50"
+              >
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : saved ? <Check className="w-4 h-4" /> : "Save"}
               </button>
             </div>
-            <input
-              type="password" value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Confirm new password"
-              className="w-full bg-[var(--muted)] border border-[var(--gold-royal)]/20 rounded-lg px-3 py-2 text-sm text-[var(--foreground)] font-body focus:outline-none focus:border-[var(--gold-bright)]/50"
-            />
-            <button onClick={handlePasswordChange} disabled={pwLoading}
-              className="px-5 py-2 rounded-lg bg-[var(--gold-royal)] text-[var(--maroon-black)] text-sm font-bold font-nav tracking-wider hover:bg-[var(--gold-bright)] transition-colors disabled:opacity-50"
-            >
-              {pwLoading ? "Updating..." : "Update Password"}
-            </button>
           </div>
-        )}
-        {pwMsg && (
-          <p className={`text-xs font-body ${pwMsg.type === "success" ? "text-green-400" : "text-red-400"}`}>{pwMsg.text}</p>
-        )}
+        </div>
+
+        {/* Email */}
+        <div className="space-y-1">
+          <label className="text-xs text-[var(--muted-foreground)] uppercase tracking-wider font-nav">Email Address</label>
+          <p className="text-sm text-[var(--foreground)]/70 font-body bg-[var(--muted)] border border-[var(--border)] rounded-lg px-3 py-2">
+            {user ? (user.email || "Not provided (Phone login)") : "Loading..."}
+          </p>
+        </div>
+
+        {/* Change Password */}
+        <div className="space-y-3">
+          <button
+            onClick={() => setShowPwSection(!showPwSection)}
+            className="text-sm text-[var(--gold-bright)] hover:text-[var(--gold-pale)] font-body transition-colors underline underline-offset-4"
+          >
+            {showPwSection ? "Cancel password change" : "Change Password"}
+          </button>
+          {showPwSection && (
+            <div className="space-y-3 p-4 rounded-xl bg-[var(--card)] border border-[var(--gold-royal)]/15">
+              <div className="relative">
+                <input
+                  type={showPw ? "text" : "password"} value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="New password"
+                  className="w-full bg-[var(--muted)] border border-[var(--gold-royal)]/20 rounded-lg px-3 py-2 pr-10 text-sm text-[var(--foreground)] font-body focus:outline-none focus:border-[var(--gold-bright)]/50"
+                />
+                <button onClick={() => setShowPw(!showPw)} className="absolute right-3 top-2 text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+                  {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              <input
+                type="password" value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm new password"
+                className="w-full bg-[var(--muted)] border border-[var(--gold-royal)]/20 rounded-lg px-3 py-2 text-sm text-[var(--foreground)] font-body focus:outline-none focus:border-[var(--gold-bright)]/50"
+              />
+              <button onClick={handlePasswordChange} disabled={pwLoading}
+                className="px-5 py-2 rounded-lg bg-[var(--gold-royal)] text-[var(--maroon-black)] text-sm font-bold font-nav tracking-wider hover:bg-[var(--gold-bright)] transition-colors disabled:opacity-50"
+              >
+                {pwLoading ? "Updating..." : "Update Password"}
+              </button>
+            </div>
+          )}
+          {pwMsg && (
+            <p className={`text-xs font-body ${pwMsg.type === "success" ? "text-green-400" : "text-red-400"}`}>{pwMsg.text}</p>
+          )}
+        </div>
+
+        {/* Danger Zone */}
+        <div className="pt-6 border-t border-[var(--border)] space-y-3">
+          <button onClick={handleSignOut}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-red-500/30 text-red-400 text-sm font-body hover:bg-red-500/10 transition-colors"
+          >
+            <LogOut className="w-4 h-4" /> Sign Out
+          </button>
+        </div>
       </div>
 
-      {/* Danger Zone */}
-      <div className="pt-6 border-t border-[var(--border)] space-y-3">
-        <h3 className="text-xs text-red-400/70 uppercase tracking-wider font-nav">Danger Zone</h3>
-        <button onClick={handleSignOut}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-red-500/30 text-red-400 text-sm font-body hover:bg-red-500/10 transition-colors"
-        >
-          <LogOut className="w-4 h-4" /> Sign Out
-        </button>
-      </div>
-    </div>
+      {/* Enlarged Photo Modal */}
+      <AnimatePresence>
+        {enlarged && (
+          <motion.div 
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm"
+            onClick={() => setEnlarged(false)}
+          >
+            <motion.div 
+              initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}
+              className="relative w-64 h-64 md:w-96 md:h-96 rounded-full overflow-hidden border-4 border-[var(--gold-royal)]/50 shadow-2xl"
+              onClick={(e) => e.stopPropagation()} 
+            >
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="Avatar Enlarged" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full bg-[var(--maroon-black)] flex items-center justify-center text-[var(--gold-bright)] font-nav text-6xl md:text-8xl font-bold tracking-wider">
+                  {initials}
+                </div>
+              )}
+            </motion.div>
+            
+            <button 
+              className="absolute top-8 right-8 text-white/60 hover:text-white bg-black/40 p-2 rounded-full transition-colors"
+              onClick={() => setEnlarged(false)}
+            >
+              <X className="w-6 h-6" />
+            </button>
+            
+            <p className="absolute bottom-10 text-white/50 text-sm font-body font-medium tracking-wide">
+              Double-click profile to change photo
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Profile Options Modal */}
+      <AnimatePresence>
+        {showOptions && (
+          <motion.div 
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4"
+            onClick={() => setShowOptions(false)}
+          >
+            <motion.div 
+              initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 20 }}
+              className="bg-[var(--maroon-black)] border border-[var(--gold-royal)]/30 rounded-2xl p-6 w-full max-w-sm shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="font-nav text-lg text-[var(--gold-bright)] uppercase tracking-widest">Change Photo</h3>
+                <button onClick={() => setShowOptions(false)} className="text-[var(--gold-royal)]/60 hover:text-[var(--gold-bright)] transition-colors">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              
+              <div className="space-y-3">
+                <button 
+                  onClick={startCamera}
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-[var(--gold-royal)]/10 text-[var(--gold-bright)] hover:bg-[var(--gold-royal)]/20 transition-colors font-body text-sm"
+                >
+                  <Camera className="w-5 h-5" /> Camera
+                </button>
+                
+                <button 
+                  onClick={() => { fileInputRef.current?.click(); setShowOptions(false); }}
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-[var(--gold-royal)]/10 text-[var(--gold-bright)] hover:bg-[var(--gold-royal)]/20 transition-colors font-body text-sm"
+                >
+                  <ImageIcon className="w-5 h-5" /> Choose from Gallery / Files
+                </button>
+                
+                {avatarUrl && (
+                  <button 
+                    onClick={async () => {
+                      setAvatarUrl(null);
+                      await supabase.auth.updateUser({ data: { avatar_url: null } });
+                      setShowOptions(false);
+                    }}
+                    className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-red-500/20 text-red-400 hover:bg-red-500/10 transition-colors font-body text-sm mt-4"
+                  >
+                    <Trash2 className="w-5 h-5" /> Remove Photo
+                  </button>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* WebRTC Camera Modal */}
+      <AnimatePresence>
+        {showCamera && (
+          <motion.div 
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 backdrop-blur-md px-4"
+          >
+            <div className="w-full max-w-md bg-[var(--maroon-black)] rounded-3xl overflow-hidden border border-[var(--gold-royal)]/30 shadow-2xl relative">
+              
+              {/* Header */}
+              <div className="absolute top-0 inset-x-0 z-10 flex items-center justify-between p-4 bg-gradient-to-b from-black/80 to-transparent">
+                <h3 className="font-nav text-[var(--gold-bright)] uppercase tracking-widest text-sm">Take a Photo</h3>
+                <button onClick={stopCamera} className="text-white/70 hover:text-white transition-colors bg-black/30 p-1.5 rounded-full">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Video Feed */}
+              <div className="relative aspect-square w-full bg-black flex items-center justify-center overflow-hidden">
+                <video 
+                  ref={videoRef} 
+                  autoPlay 
+                  playsInline 
+                  muted 
+                  className="w-full h-full object-cover scale-x-[-1]" 
+                />
+                
+                {/* Crop Guide (Circle) */}
+                <div className="absolute inset-0 border-[40px] border-black/40 pointer-events-none" style={{ borderRadius: '50%' }}></div>
+                <div className="absolute inset-0 border-2 border-[var(--gold-bright)]/50 rounded-full m-8 pointer-events-none"></div>
+              </div>
+
+              {/* Controls */}
+              <div className="p-6 bg-[var(--maroon-black)] flex justify-center pb-8">
+                <button 
+                  onClick={capturePhoto}
+                  className="w-16 h-16 rounded-full bg-[var(--gold-royal)] border-4 border-[var(--gold-royal)]/30 flex items-center justify-center hover:bg-[var(--gold-bright)] transition-colors"
+                >
+                  <Camera className="w-6 h-6 text-[var(--maroon-black)]" />
+                </button>
+              </div>
+
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

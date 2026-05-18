@@ -122,7 +122,7 @@ function LoginForm() {
     }
 
     setLoading(true); setError(null); setSuccess(null);
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: regEmail,
       password: regPassword,
       options: {
@@ -132,6 +132,9 @@ function LoginForm() {
     if (error) {
       setError(error.message);
       setLoading(false);
+    } else if (data?.session) {
+      // If email confirmations are disabled, we get a session immediately
+      router.push(redirect);
     } else {
       setRegOtpSent(true);
       setSuccess("A 6-digit verification code has been sent to your email.");
