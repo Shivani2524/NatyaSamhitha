@@ -65,13 +65,40 @@ def run_migration():
             """)
 
             # 4. Create feedback_log table
-            print("[4/4] Creating feedback_log table...")
+            print("[4/6] Creating feedback_log table...")
             cur.execute("""
                 CREATE TABLE IF NOT EXISTS feedback_log (
                     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
                     query_id TEXT NOT NULL,
                     query_text TEXT,
                     feedback INTEGER NOT NULL CHECK (feedback IN (1, -1)),
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+                );
+            """)
+
+            # 5. Create query_logs table
+            print("[5/6] Creating query_logs table...")
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS query_logs (
+                    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                    query_text TEXT NOT NULL,
+                    response_text TEXT,
+                    latency_ms INTEGER,
+                    model_used TEXT,
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+                );
+            """)
+
+            # 6. Create admin_audit_log table
+            print("[6/6] Creating admin_audit_log table...")
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS admin_audit_log (
+                    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                    admin_id TEXT NOT NULL,
+                    action TEXT NOT NULL,
+                    target_type TEXT,
+                    target_id TEXT,
+                    details JSONB DEFAULT '{}',
                     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
                 );
             """)

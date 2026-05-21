@@ -39,6 +39,9 @@ class AISettings:
     UPSTASH_REDIS_REST_URL: str = os.getenv("UPSTASH_REDIS_REST_URL") or os.getenv("UPSTASH_REDIS_URL") or ""
     UPSTASH_REDIS_REST_TOKEN: str = os.getenv("UPSTASH_REDIS_REST_TOKEN") or os.getenv("UPSTASH_REDIS_TOKEN") or ""
 
+    # Cohere API Key for Reranking
+    COHERE_API_KEY: str = os.getenv("COHERE_API_KEY", "")
+
     # Embedding Model
     EMBEDDING_MODE: str = os.getenv("EMBEDDING_MODE", "local")
     EMBEDDING_MODEL_NAME: str = "BAAI/bge-base-en-v1.5"
