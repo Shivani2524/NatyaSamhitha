@@ -292,8 +292,22 @@ function ChatUI() {
   const hasSentInitialRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    if (!sessionId) {
+      const newSessionId = Date.now().toString();
+      const queryParams = new URLSearchParams();
+      queryParams.set("sessionId", newSessionId);
+      if (initialQuery) {
+        queryParams.set("q", initialQuery);
+      }
+      router.replace(`/results?${queryParams.toString()}`, { scroll: false });
+      return;
+    }
+
+    const safeSessionId = sessionId;
+
     // Always set the active session first
-    setActiveSessionId(sessionId);
+    setActiveSessionId(safeSessionId);
 
     // If there's an initial query and we haven't sent it yet, send it now
     if (initialQuery && !hasSentInitialRef.current) {
@@ -303,7 +317,7 @@ function ChatUI() {
       // before sendMessage reads from it, while still passing overrideSessionId
       // as the primary session anchor (so it never relies on stale state).
       setTimeout(() => {
-        let session = useAppStore.getState().sessions[sessionId];
+        let session = useAppStore.getState().sessions[safeSessionId];
 
         // Guard against Zustand persist rehydration race condition:
         // On first render the store may not have hydrated from localStorage yet,
@@ -311,18 +325,18 @@ function ChatUI() {
         // valid sessionId. Create the session now if it's missing so the message
         // is always sent.
         if (!session) {
-          useAppStore.getState().createNewSession(sessionId, initialQuery);
-          session = useAppStore.getState().sessions[sessionId];
+          useAppStore.getState().createNewSession(safeSessionId, initialQuery);
+          session = useAppStore.getState().sessions[safeSessionId];
         }
 
         // Only send if the session has no messages yet (fresh query)
         if (session && session.messages.length === 0) {
-          sendMessage(initialQuery, sessionId);
+          sendMessage(initialQuery, safeSessionId);
         }
       }, 50);
 
       // Clean up URL so refresh doesn't re-trigger this effect
-      router.replace(`/results?sessionId=${sessionId}`, { scroll: false });
+      router.replace(`/results?sessionId=${safeSessionId}`, { scroll: false });
     }
   }, [sessionId, initialQuery, setActiveSessionId, sendMessage, router]);
 
@@ -393,7 +407,7 @@ function ChatUI() {
                 Current Inquiry
               </span>
               <h2 className="font-nav text-lg tracking-widest uppercase text-[var(--gold-bright)] font-bold line-clamp-1">
-                {sessionId && sessions[sessionId]?.title ? sessions[sessionId].title : "Knowledge Retrieval"}
+                {sessionId && sessions[sessionId || ""]?.title ? sessions[sessionId || ""].title : "Knowledge Retrieval"}
               </h2>
             </div>
           </div>
