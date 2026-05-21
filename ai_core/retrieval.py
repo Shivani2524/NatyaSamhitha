@@ -10,6 +10,10 @@ import structlog
 
 logger = structlog.get_logger("retrieval")
 
+import urllib.request
+import urllib.error
+import json
+
 # Reranker disabled due to disk quota limits
 _reranker_model = None
 
@@ -22,11 +26,48 @@ def get_reranker():
     return None
 
 
+def cohere_rerank(query: str, documents: List[str], cohere_api_key: str) -> List[float]:
+    """
+    Rerank a query against a list of document strings using Cohere's Rerank API.
+    Returns a list of scores corresponding to the original document order.
+    """
+    url = "https://api.cohere.ai/v1/rerank"
+    headers = {
+        "Authorization": f"Bearer {cohere_api_key}",
+        "Content-Type": "application/json"
+    }
+    data = {
+        "model": "rerank-english-v3.0",
+        "query": query,
+        "documents": documents
+    }
+    
+    req_body = json.dumps(data).encode("utf-8")
+    req = urllib.request.Request(url, data=req_body, headers=headers, method="POST")
+    
+    try:
+        with urllib.request.urlopen(req, timeout=5) as response:
+            resp_body = response.read().decode("utf-8")
+            resp_json = json.loads(resp_body)
+            
+            scores = [0.0] * len(documents)
+            for res in resp_json.get("results", []):
+                idx = res.get("index")
+                score = res.get("relevance_score")
+                if idx is not None and 0 <= idx < len(documents) and score is not None:
+                    scores[idx] = float(score)
+            return scores
+    except Exception as e:
+        logger.error("cohere_rerank_failed", error=str(e))
+        raise e
+
+
 def search_shlokas(query_str: str, query_embedding: list[float], top_k: int = 3) -> List[Dict[str, Any]]:
     """
     Perform a two-stage retrieval:
       1. Cosine similarity search on the shlokas table using pgvector (top 15).
-      2. Neural reranking using CrossEncoder for precision (top_k).
+      2. Neural reranking using Cohere Rerank API or local CrossEncoder (top_k).
+         Falls back to pure vector similarity if no reranker is available.
 
     Args:
         query_str: The raw user query.
@@ -67,20 +108,40 @@ def search_shlokas(query_str: str, query_embedding: list[float], top_k: int = 3)
             seen.add(text)
             dedup_results.append(r)
         elif not text:
-            # If no IAST text, include it (or you could deduplicate by translation)
+            # If no IAST text, include it
             dedup_results.append(r)
             
     results = dedup_results
 
-    reranker = get_reranker()
-    if not reranker:
-        # Fallback to pure vector search if reranker failed to load
+    # Stage 2: Reranking
+    rerank_scores = None
+    if ai_settings.COHERE_API_KEY:
+        try:
+            documents = []
+            for r in results:
+                # Combine relevant text fields for reranking context
+                context = f"{r.get('shloka_iast', '')} {r.get('translation', '')} {r.get('explanation', '')}"
+                documents.append(context)
+            
+            rerank_scores = cohere_rerank(query_str, documents, ai_settings.COHERE_API_KEY)
+        except Exception as e:
+            logger.warning("cohere_rerank_failed_falling_back", error=str(e))
+            rerank_scores = None
+
+    if rerank_scores is not None:
+        for i, r in enumerate(results):
+            r['rerank_score'] = rerank_scores[i]
+        results.sort(key=lambda x: x.get('rerank_score', 0.0), reverse=True)
         return [dict(r) for r in results[:top_k]]
 
-    # Stage 2: CrossEncoder Reranking (Precision)
+    # Local reranker fallback
+    reranker = get_reranker()
+    if not reranker:
+        # Fallback to pure vector search if reranker failed to load / is disabled
+        return [dict(r) for r in results[:top_k]]
+
     pairs = []
     for r in results:
-        # Combine relevant text fields for reranking context
         context = f"{r.get('shloka_iast', '')} {r.get('translation', '')} {r.get('explanation', '')}"
         pairs.append([query_str, context])
 
@@ -93,5 +154,4 @@ def search_shlokas(query_str: str, query_embedding: list[float], top_k: int = 3)
 
     results.sort(key=lambda x: x['rerank_score'], reverse=True)
 
-    # Return top_k as standard dictionaries to satisfy type checkers
     return [dict(r) for r in results[:top_k]]
