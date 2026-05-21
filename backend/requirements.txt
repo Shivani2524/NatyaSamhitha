@@ -29,3 +29,8 @@ structlog>=25.0.0
 # AI Core (installed from the sibling module)
 # When running together, ai_core must be importable from the project root.
 # The ai_core module and its dependencies (see ai_core/requirements.txt) must also be installed.
+
+# Testing
+pytest>=7.0.0
+pytest-mock>=3.10.0
+httpx>=0.24.0
