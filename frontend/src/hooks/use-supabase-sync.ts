@@ -21,7 +21,13 @@ export function useSupabaseSync() {
     // 1. Initial Load: Fetch from Supabase and merge into Zustand
     async function fetchUserData() {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return; // Anonymous user, rely on localStorage
+      if (!user) {
+        useAppStore.getState().setCurrentUser(null);
+        return; // Anonymous user, rely on localStorage
+      }
+      
+      // Update local storage partition for this user
+      useAppStore.getState().setCurrentUser(user.email || user.id);
 
       // Fetch Preferences
       const { data: prefs, error: prefsErr } = await supabase
@@ -73,6 +79,22 @@ export function useSupabaseSync() {
     }
 
     fetchUserData();
+  }, []);
+
+  // Listen for Auth changes (Login/Logout) to switch store partitions
+  useEffect(() => {
+    const supabase = createClient();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" && session?.user) {
+        useAppStore.getState().setCurrentUser(session.user.email || session.user.id);
+      } else if (event === "SIGNED_OUT") {
+        useAppStore.getState().setCurrentUser(null);
+      }
+    });
+    
+    return () => {
+      subscription.unsubscribe();
+    };
   }, []);
 
   // 2. Watch Settings: Upsert to Supabase

@@ -419,7 +419,7 @@ html.light ::selection {
   margin-bottom: 0.4rem;
   line-height: 1.8;
   font-size: 1.05rem;
-  color: #FFFFFF;
+  color: var(--text-cream);
   opacity: 1; /* Brightened text */
 }
 .ai-response li::before {
@@ -443,6 +443,10 @@ html.light ::selection {
   font-family: var(--font-sanskrit), serif;
   font-size: 1.35rem;
   line-height: 2;
+  color: var(--gold-bright);
+}
+html.light .ai-response .sloka-block {
+  background: #4A0505;
   color: var(--gold-bright);
 }
 .ai-response .next-suggestion {

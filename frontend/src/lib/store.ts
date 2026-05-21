@@ -79,6 +79,14 @@ interface AppState {
   // User Settings
   userSettings: UserSettings;
   updateUserSettings: (settings: Partial<UserSettings>) => void;
+
+  // Multi-user Local Data Partitioning
+  currentUser: string | null;
+  setCurrentUser: (email: string | null) => void;
+  usersData: Record<string, {
+    recentSearches: RecentSearch[];
+    sessions: Record<string, Session>;
+  }>;
 }
 
 export const useAppStore = create<AppState>()(
@@ -225,6 +233,39 @@ export const useAppStore = create<AppState>()(
         set((state) => ({
           userSettings: { ...state.userSettings, ...settings },
         })),
+
+      // Multi-user Data Partitioning
+      currentUser: null,
+      usersData: {},
+      setCurrentUser: (email) => set((state) => {
+        if (state.currentUser === email) return state; // No change
+
+        // Flush current active state to the outgoing user's slot
+        const newUsersData = { ...state.usersData };
+        const key = state.currentUser || "anonymous";
+        newUsersData[key] = {
+          recentSearches: [...state.recentSearches],
+          sessions: { ...state.sessions },
+        };
+
+        // Load incoming user's state
+        const nextKey = email || "anonymous";
+        let nextRecentSearches: RecentSearch[] = [];
+        let nextSessions: Record<string, Session> = {};
+        
+        if (newUsersData[nextKey]) {
+          nextRecentSearches = newUsersData[nextKey].recentSearches;
+          nextSessions = newUsersData[nextKey].sessions;
+        }
+
+        return {
+          currentUser: email,
+          usersData: newUsersData,
+          recentSearches: nextRecentSearches,
+          sessions: nextSessions,
+          activeSessionId: null, // Clear active session on user switch
+        };
+      }),
     }),
     {
       name: "natya-samhitha-store",
@@ -235,6 +276,8 @@ export const useAppStore = create<AppState>()(
         sessions: state.sessions,
         savedItems: state.savedItems,
         userSettings: state.userSettings,
+        currentUser: state.currentUser,
+        usersData: state.usersData,
       }),
     }
   )

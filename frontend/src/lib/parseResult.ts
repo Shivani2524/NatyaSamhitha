@@ -82,26 +82,64 @@ export function parseAIResponse(raw: string): string {
       continue;
     }
 
-    // Check for Devanagari shloka lines (contains Devanagari Unicode range)
-    if (/[\u0900-\u097F]/.test(trimmed)) {
-      html += `<div class="sloka-block" lang="sa">${trimmed}</div>`;
-      continue;
-    }
-
-    // Mixed block: may contain heading + list, or just a paragraph with embedded lists
-    // Handle lines that are a mix of text and bullet items
+    // Mixed block: may contain heading + list, or just a paragraph with embedded lists, or Devanagari
     const mixedLines = trimmed.split("\n");
     let currentParagraph = "";
+    let currentSloka = "";
     let inList = false;
+
+    const flushText = () => {
+      if (currentParagraph) {
+        html += `<p>${inlineFormat(currentParagraph.trim())}</p>`;
+        currentParagraph = "";
+      }
+    };
+    const flushList = () => {
+      if (inList) {
+        html += "</ul>";
+        inList = false;
+      }
+    };
+    const flushSloka = () => {
+      if (currentSloka) {
+        html += `<div class="sloka-block" lang="sa">${currentSloka.trim()}</div>`;
+        currentSloka = "";
+      }
+    };
+    const flushAll = () => { flushText(); flushList(); flushSloka(); };
 
     for (const line of mixedLines) {
       const tLine = line.trim();
-      if (/^[-*•]\s/.test(tLine)) {
-        // Flush any pending paragraph text
-        if (currentParagraph) {
-          html += `<p>${inlineFormat(currentParagraph.trim())}</p>`;
-          currentParagraph = "";
+      if (!tLine) continue;
+
+      if (/[\u0900-\u097F]/.test(tLine)) {
+        // Separate Markdown/English prefixes from Devanagari
+        const prefixMatch = tLine.match(/^([A-Za-z0-9#*:\s.,'"\[\]()-]+?)\s*([\u0900-\u097F].*)$/);
+        flushText();
+        flushList();
+        
+        if (prefixMatch) {
+           const prefix = prefixMatch[1].trim();
+           const sanskrit = prefixMatch[2].trim();
+           
+           if (prefix) {
+             if (/^([#*]{1,6})\s+(.+)$/.test(prefix)) {
+                 const headingText = prefix.replace(/^([#*]{1,6})\s+/, "").replace(/^[*:]+|[*:]+$/g, "").trim();
+                 html += `<strong>${headingText}</strong>`;
+             } else if (/^\*\*\s*(.+?)\s*\*\*$/.test(prefix)) {
+                 const headingText = prefix.replace(/^\*\*\s*(.+?)\s*\*\*$/, "$1").replace(/^[*:]+|[*:]+$/g, "").trim();
+                 html += `<strong>${headingText}</strong>`;
+             } else {
+                 html += `<p>${inlineFormat(prefix)}</p>`;
+             }
+           }
+           currentSloka += (currentSloka ? "<br/>" : "") + sanskrit;
+        } else {
+           currentSloka += (currentSloka ? "<br/>" : "") + tLine;
         }
+      } else if (/^[-*•]\s/.test(tLine)) {
+        flushText();
+        flushSloka();
         if (!inList) {
           html += "<ul>";
           inList = true;
@@ -109,31 +147,20 @@ export function parseAIResponse(raw: string): string {
         const content = tLine.replace(/^[-*•]\s+/, "");
         html += `<li>${inlineFormat(content)}</li>`;
       } else if (/^([#*]{1,6})\s+(.+)$/.test(tLine)) {
-        // Flush any pending paragraph text
-        if (currentParagraph) {
-          html += `<p>${inlineFormat(currentParagraph.trim())}</p>`;
-          currentParagraph = "";
-        }
-        // Close any open list
-        if (inList) {
-          html += "</ul>";
-          inList = false;
-        }
+        flushAll();
         const headingText = tLine.replace(/^([#*]{1,6})\s+/, "").replace(/^[*:]+|[*:]+$/g, "").trim();
         html += `<strong>${headingText}</strong>`;
+      } else if (/^\*\*\s*(.+?)\s*\*\*$/.test(tLine)) {
+        flushAll();
+        const headingText = tLine.replace(/^\*\*\s*(.+?)\s*\*\*$/, "$1").replace(/^[*:]+|[*:]+$/g, "").trim();
+        html += `<strong>${headingText}</strong>`;
       } else {
-        // Close any open list
-        if (inList) {
-          html += "</ul>";
-          inList = false;
-        }
+        flushList();
+        flushSloka();
         currentParagraph += (currentParagraph ? " " : "") + tLine;
       }
     }
-    if (inList) html += "</ul>";
-    if (currentParagraph) {
-      html += `<p>${inlineFormat(currentParagraph.trim())}</p>`;
-    }
+    flushAll();
   }
 
   // 5. Parse the related topics into clickable question links
@@ -168,6 +195,8 @@ export function parseAIResponse(raw: string): string {
 function inlineFormat(text: string): string {
   return (
     text
+      // Strip out "IAST:" or "**IAST:**" anywhere it appears as a label
+      .replace(/(?:\*+)?IAST:(?:\*+)?\s*/gi, "")
       // Bold: **text**
       .replace(/\*\*\s*(.+?)\s*\*\*/g, "<strong>$1</strong>")
       // Italic: *text* (single asterisks)
