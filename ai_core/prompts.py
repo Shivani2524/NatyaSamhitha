@@ -1,34 +1,54 @@
 """
 Prompt Engineering Module
-Constructs system and user prompts for the RAG pipeline.
+Constructs system and user prompts for the Natya Shastra RAG pipeline.
+Strictly grounded retrieval-based answering with no hallucination.
 """
 
 from typing import List, Dict, Any, Optional
 
 
 def build_context_string(context_shlokas: List[Dict[str, Any]]) -> str:
-    """Build a context string from retrieved shlokas for the LLM prompt."""
+    """
+    Build structured context string from retrieved shlokas.
+    """
     context_parts = []
+
     for s in context_shlokas:
         parts = []
+
         if s.get("sanskrit"):
-            parts.append(f"Shloka (Sanskrit/Devanagari):\n{s['sanskrit']}")
+            parts.append(f"Sanskrit:\n{s['sanskrit']}")
+
         if s.get("shloka_iast"):
-            parts.append(f"Shloka (IAST):\n{s['shloka_iast']}")
+            parts.append(f"IAST:\n{s['shloka_iast']}")
+
         if s.get("transliteration"):
             parts.append(f"Transliteration:\n{s['transliteration']}")
+
         if s.get("translation"):
             parts.append(f"Translation:\n{s['translation']}")
+
         if s.get("explanation"):
             parts.append(f"Explanation:\n{s['explanation']}")
+
         if s.get("chapter"):
             parts.append(f"Chapter: {s['chapter']}")
+
         context_parts.append("\n".join(parts) + "\n---")
+
     return "\n".join(context_parts)
 
 
-def build_messages(query: str, context_str: str, history: Optional[list] = None) -> list:
-    """Build the chat messages (system + user + history) for the LLM."""
+def build_messages(
+    query: str,
+    context_str: str,
+    history: Optional[list] = None
+) -> list:
+    """
+    Build chat messages for the LLM.
+    Strict RAG behavior: no hallucination, no external knowledge.
+    """
+
     if history is None:
         history = []
 
@@ -36,16 +56,27 @@ def build_messages(query: str, context_str: str, history: Optional[list] = None)
         "You are an expert scholar of the Natya Shastra and classical Indian arts. "
         "Your role is to answer the user's query accurately using the provided context. "
         "\n\n"
-        "=== LANGUAGE RULES (STRICT) ===\n"
+        "=== FACTUAL ACCURACY RULES ===\n"
+        "1. ONLY use the retrieved knowledge provided. Do NOT use your own general knowledge outside the context.\n"
+        "2. DO NOT invent Sanskrit shlokas.\n"
+        "3. DO NOT invent translations.\n"
+        "4. DO NOT invent explanations.\n"
+        "5. DO NOT invent chapter references.\n"
+        "6. DO NOT guess missing information.\n"
+        "7. If the requested answer is not present in the retrieved knowledge, clearly state: "
+        "\"The requested information is not available in the provided knowledge base.\"\n"
+        "8. Accuracy is more important than completeness. NEVER hallucinate.\n"
+        "\n"
+        "=== LANGUAGE RULES ===\n"
         "1. ALL shlokas/verses MUST be written in their original Sanskrit (Devanagari script, e.g. नाट्यशास्त्र). "
-        "This is NON-NEGOTIABLE. Never write shlokas in IAST or English.\n"
+        "Never write shlokas only in IAST or English.\n"
         "2. After each Devanagari shloka, provide the IAST transliteration on a new line prefixed with 'IAST: '.\n"
         "3. ALL explanations, descriptions, analysis, and commentary MUST be in English.\n"
         "4. When mentioning Sanskrit terms inline within English text, use IAST and wrap them in single asterisks, e.g. *Abhinaya*. Use italics for Sanskrit/technical terms.\n"
         "\n"
         "=== RESPONSE FORMAT ===\n"
-        "Format all responses without emojis. Use labeled sections with small-caps headers. Render all content in continuous flowing prose or clean lists — never break mid-sentence at section boundaries.\n\n"
-        "You MUST structure your response using these exact section headers (bold, NO emojis):\n\n"
+        "Format all responses without emojis. Use labeled sections with small-caps headers. Render all content in continuous flowing prose or clean lists.\n\n"
+        "You MUST structure your response using these exact section headers (bold uppercase, NO emojis):\n\n"
         "**SHLOKA REFERENCE**\n"
         "Present a relevant verse here with chapter and verse number. "
         "Write the shloka in Devanagari script FIRST, then provide the IAST transliteration on the next line prefixed with 'IAST: '. "
@@ -79,33 +110,74 @@ def build_messages(query: str, context_str: str, history: Optional[list] = None)
         "- [Question 3]"
     )
 
-    # Customize instructions based on user keywords
     detail_instruction = ""
     lower_query = query.lower()
-    
-    if any(k in lower_query for k in ["detail", "depth", "elaborate", "comprehensive", "deep"]):
-        detail_instruction = "\n\nCRITICAL: The user requested a DETAILED explanation. Provide in-depth analysis, breakdown of terms, and multiple insights for each section."
-    elif any(k in lower_query for k in ["simple", "brief", "concise", "summary", "short"]):
-        detail_instruction = "\n\nCRITICAL: The user requested a SIMPLE explanation. Keep your response very concise, avoid overly complex jargon, and use easy-to-understand language."
-    
-    if any(k in lower_query for k in ["example", "practice", "demonstration", "apply"]):
-        detail_instruction += "\n\nCRITICAL: The user requested EXAMPLES. Ensure the 'Practical Application' section is robust and includes specific examples or mudras where applicable."
+
+    if any(k in lower_query for k in [
+        "detail",
+        "depth",
+        "elaborate",
+        "comprehensive",
+        "deep"
+    ]):
+        detail_instruction += """
+The user requested a detailed explanation.
+Provide deeper explanation while still using ONLY retrieved data.
+"""
+
+    elif any(k in lower_query for k in [
+        "simple",
+        "brief",
+        "short",
+        "summary",
+        "concise"
+    ]):
+        detail_instruction += """
+The user requested a concise explanation.
+Keep the explanation short and simple.
+"""
+
+    if any(k in lower_query for k in [
+        "example",
+        "practice",
+        "demonstration",
+        "apply"
+    ]):
+        detail_instruction += """
+The user requested examples.
+Use practical examples ONLY if present in retrieved knowledge.
+"""
 
     user_prompt = f"""
-Knowledge Base:
-{context_str if context_str.strip() else "Answer from your general knowledge of the Natya Shastra topics and chapters."}
+Retrieved Knowledge:
+{context_str if context_str.strip() else "NO KNOWLEDGE AVAILABLE"}
 
-User Query: {query}{detail_instruction}
+User Query:
+{query}
 
-Answer the user's query using the structured section format described in your instructions.
-CRITICAL RULE: DO NOT mention the word 'context', 'provided', or 'retrieved'. DO NOT include any notes, apologies, or disclaimers about missing information. Just present the answer confidently. Remember: shlokas MUST be in Devanagari Sanskrit script, everything else in English.
+Additional Instructions:
+{detail_instruction}
+
+Answer strictly using retrieved knowledge only.
+Do not hallucinate.
+Do not fabricate content.
 """
-    messages = [{"role": "system", "content": system_prompt}]
-    
-    # Append history (excluding system prompt, assuming history has {"role": "user"/"assistant", "content": ...})
+
+    messages = [
+        {
+            "role": "system",
+            "content": system_prompt
+        }
+    ]
+
     for msg in history:
         messages.append(msg)
-        
-    messages.append({"role": "user", "content": user_prompt})
-    
+
+    messages.append(
+        {
+            "role": "user",
+            "content": user_prompt
+        }
+    )
+
     return messages

@@ -5,29 +5,21 @@ Handles vector similarity search against the pgvector-enabled shlokas table.
 
 from typing import List, Dict, Any
 from ai_core.db import execute_query
-from sentence_transformers import CrossEncoder
 from ai_core.config import ai_settings
 import structlog
 
 logger = structlog.get_logger("retrieval")
 
-# Lazy-load the reranker on first query (avoids ~500 MB RAM at import time)
+# Reranker disabled due to disk quota limits
 _reranker_model = None
 
 
 def get_reranker():
-    """Lazy-load and cache the CrossEncoder reranker model."""
-    global _reranker_model
-    if _reranker_model is None:
-        try:
-            logger.info("loading_reranker", model=ai_settings.RERANKER_MODEL_NAME)
-            _reranker_model = CrossEncoder(
-                ai_settings.RERANKER_MODEL_NAME, max_length=512, device="cpu"
-            )
-            logger.info("reranker_loaded", model=ai_settings.RERANKER_MODEL_NAME)
-        except Exception as e:
-            logger.error("reranker_load_failed", error=str(e))
-    return _reranker_model
+    """Lazy-load and cache the CrossEncoder reranker model.
+    Disabled to avoid installing heavy dependencies due to disk quota.
+    """
+    logger.warning("reranker_disabled", reason="Missing dependencies (sentence_transformers)")
+    return None
 
 
 def search_shlokas(query_str: str, query_embedding: list[float], top_k: int = 3) -> List[Dict[str, Any]]:
@@ -50,11 +42,13 @@ def search_shlokas(query_str: str, query_embedding: list[float], top_k: int = 3)
     # Stage 1: Fast Vector Search (Recall) - fetch 15 candidates
     candidate_k = 15
     query = """
-    SELECT id, shloka_index, shloka_iast, sanskrit, transliteration,
-           translation, explanation, application, chapter, category,
-           1 - (embedding <=> %s::vector) as similarity
-    FROM shlokas
-    ORDER BY embedding <=> %s::vector
+    SELECT s.id, s.shloka_index, s.shloka_iast, s.sanskrit, s.transliteration,
+           s.translation, s.explanation, s.application, s.chapter, s.category,
+           1 - (s.embedding <=> %s::vector) as similarity
+    FROM shlokas s
+    JOIN documents d ON s.document_id = d.id
+    WHERE d.title = 'San-Eng'
+    ORDER BY s.embedding <=> %s::vector
     LIMIT %s;
     """
     

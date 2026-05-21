@@ -19,6 +19,7 @@ export function BookmarkButton({ item, className }: BookmarkButtonProps) {
     toggleSavedItem({
       ...item,
       timestamp: Date.now(),
+      email: useAppStore.getState().userSettings.email,
     });
   };
 

@@ -29,6 +29,8 @@ export function useSupabaseSync() {
       // Update local storage partition for this user
       useAppStore.getState().setCurrentUser(user.email || user.id);
 
+      updateUserSettings({ email: user.email });
+
       // Fetch Preferences
       const { data: prefs, error: prefsErr } = await supabase
         .from("user_preferences")
@@ -65,6 +67,7 @@ export function useSupabaseSync() {
               blockType: item.block_type,
               content: item.content,
               timestamp: new Date(item.created_at).getTime(),
+              email: user.email,
             });
           }
         });

@@ -1,7 +1,7 @@
 """
 LLM Interaction Module
 Handles OpenRouter API calls for both streaming and non-streaming responses.
-Uses DeepSeek V3 as the default generation model via OpenRouter.
+Uses DeepSeek V3/3.1 as the default generation model via OpenRouter.
 """
 
 import asyncio

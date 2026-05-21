@@ -23,6 +23,77 @@ interface ResultCardProps {
  * - Ink Reveal text animations (blur → sharp)
  * - Parchment manuscript texture with rangoli corners
  */
+const renderExplanation = (text: string) => {
+  if (!text) return null;
+  
+  // Split by double newlines to separate paragraphs/sections
+  const paragraphs = text.split("\n\n");
+  const elements = [];
+  
+  for (let i = 0; i < paragraphs.length; i++) {
+    const para = paragraphs[i].trim();
+    if (!para) continue;
+    
+    // Check if paragraph contains Devanagari characters
+    const hasDevanagari = /[\u0900-\u097F]/.test(para);
+    
+    if (hasDevanagari) {
+      const lines = para.split("\n").map(l => l.trim()).filter(Boolean);
+      const devanagariLines: string[] = [];
+      const iastLines: string[] = [];
+      
+      for (const line of lines) {
+        // Strip any "IAST:" or "IAST :" prefix
+        const stripped = line.replace(/^IAST\s*:\s*/i, "");
+        if (/[\u0900-\u097F]/.test(stripped)) {
+          devanagariLines.push(stripped.replace(/^[^\u0900-\u097F]+/, "").trim());
+        } else if (stripped.length > 0) {
+          iastLines.push(stripped);
+        }
+      }
+      
+      const shlokaText = devanagariLines.join("\n");
+      const iastText = iastLines.join("\n");
+      
+      elements.push(
+        <div key={`shloka-${i}`}>
+          <div 
+            className="p-3 rounded-md my-3 border border-yellow-600/30"
+            style={{ backgroundColor: "var(--shloka-box-bg)", color: "var(--shloka-box-text)" }}
+          >
+            {/* Line 1: Sanskrit */}
+            <p className="font-sanskrit text-xl text-center whitespace-pre-line font-bold">
+              {shlokaText}
+            </p>
+            {/* Line 2: IAST (smaller, italic) */}
+            {iastText && (
+              <p className="text-sm italic mt-2 leading-relaxed font-body text-center opacity-90">
+                {iastText}
+              </p>
+            )}
+          </div>
+        </div>
+      );
+    } else {
+      // Normal paragraph (English explanation)
+      const isHeader = para.startsWith("**") || para.startsWith("#") || para === "SHLOKA REFERENCE";
+      
+      elements.push(
+        <div key={`para-${i}`} className="mb-3">
+          <p className={`
+            ${isHeader ? "font-nav text-[0.9rem] tracking-[0.14em] text-[var(--gold-bright)] mt-5 mb-2 uppercase" : "text-base leading-relaxed font-body"}
+            whitespace-pre-line
+          `}>
+            {para.replace(/\*\*/g, "").replace(/#/g, "").trim()}
+          </p>
+        </div>
+      );
+    }
+  }
+  
+  return elements;
+};
+
 export function ResultCard({ sloka, index }: ResultCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const { scriptMode } = useAppStore();
@@ -69,8 +140,8 @@ export function ResultCard({ sloka, index }: ResultCardProps) {
               {sloka.chapter && `Adhyaya · ${sloka.chapter}`}
             </span>
             {sloka.category && (
-              <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/20 border border-[#5A0606] text-[0.85rem] font-nav tracking-[0.1em] text-[#B8860B] uppercase">
-                <BookOpen className="w-3 h-3 text-[#B8860B]/50" />
+              <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/20 border border-[#5A0606] text-[0.85rem] font-nav tracking-[0.1em] text-[var(--gold-bright)] uppercase">
+                <BookOpen className="w-3 h-3 text-[var(--gold-bright)]/50" />
                 {sloka.category}
               </span>
             )}
@@ -87,7 +158,8 @@ export function ResultCard({ sloka, index }: ResultCardProps) {
             initial="hidden"
             animate="visible"
             transition={{ delay: index * 0.12 + 0.2 }}
-            className="sacred-content mb-6 p-5 sm:p-6 rounded-xl bg-[var(--sidebar)] border border-[#5A0606] relative overflow-hidden"
+            className="sacred-content mb-6 p-5 sm:p-6 rounded-xl border border-[#5A0606] relative overflow-hidden"
+            style={{ backgroundColor: "#F0DFC0" }}
           >
             {/* Subtle light effect inside the sloka box */}
             <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/5 to-transparent pointer-events-none" />
@@ -95,34 +167,26 @@ export function ResultCard({ sloka, index }: ResultCardProps) {
             <p
               className={`
                 ${isDevanagari ? "font-sanskrit text-2xl sm:text-3xl leading-[2.2]" : "font-body text-lg sm:text-xl leading-[1.9] italic"}
-                text-[#C9A84C] font-medium
+                font-medium
                 whitespace-pre-line tracking-wide relative z-10
               `}
               lang={isDevanagari ? "sa" : "sa-Latn"}
               style={{
-                textShadow:
-                  "0 1px 3px rgba(200, 146, 42, 0.15), 0 0 24px rgba(244, 193, 70, 0.12)",
+                color: "#3B0505",
+                textShadow: "none",
               }}
             >
               {primaryText}
             </p>
-          </motion.div>
-        )}
-
-        {/* Secondary transliteration — only show if not already displayed as primary */}
-        {scriptMode === "devanagari" && (sloka.shloka_iast || sloka.transliteration) && (
-          <motion.p
-            variants={inkReveal}
-            initial="hidden"
-            animate="visible"
-            transition={{ delay: index * 0.12 + 0.3 }}
-            className="sacred-content text-sm text-[#C9A84C] italic mb-5 leading-relaxed font-body whitespace-pre-line"
-          >
-            {(sloka.shloka_iast || sloka.transliteration || "").replace(
-              / (Chapter|Adhyaya)/g,
-              "\n\n$1"
+            {scriptMode === "devanagari" && (sloka.shloka_iast || sloka.transliteration) && (
+              <p className="text-sm text-[#3B0505]/80 italic mt-4 leading-relaxed font-body whitespace-pre-line relative z-10">
+                {(sloka.shloka_iast || sloka.transliteration || "").replace(/^IAST:\s*/i, "").replace(
+                  / (Chapter|Adhyaya)/g,
+                  "\n\n$1"
+                )}
+              </p>
             )}
-          </motion.p>
+          </motion.div>
         )}
 
         {/* Translation */}
@@ -147,10 +211,10 @@ export function ResultCard({ sloka, index }: ResultCardProps) {
             transition={{ delay: index * 0.12 + 0.4 }}
             className="flex items-start gap-3 mb-5 p-4 rounded-xl border border-[#5A0606]"
           >
-            <span className="font-nav text-[0.8rem] tracking-[0.18em] text-[#B8860B] mt-0.5 flex-shrink-0 uppercase">
+            <span className="font-nav text-[0.8rem] tracking-[0.18em] text-[var(--gold-bright)] mt-0.5 flex-shrink-0 uppercase">
               PRACTICE
             </span>
-            <p className="text-base text-[#F0DFC0]/90 leading-relaxed font-body">
+            <p className="text-base text-[var(--text-cream)]/90 leading-relaxed font-body">
               {sloka.application}
             </p>
           </motion.div>
@@ -196,14 +260,14 @@ export function ResultCard({ sloka, index }: ResultCardProps) {
             >
               <div className="pt-5 mt-5">
                 <GhungrooSeparator animate={false} className="mb-5" />
-                <motion.p
+                <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ duration: 0.5, delay: 0.15 }}
                   className="text-sm text-[var(--text-cream)]/90 leading-[1.85] font-body"
                 >
-                  {sloka.explanation}
-                </motion.p>
+                  {renderExplanation(sloka.explanation)}
+                </motion.div>
               </div>
             </motion.div>
           )}

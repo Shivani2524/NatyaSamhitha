@@ -292,46 +292,39 @@ function ChatUI() {
   const hasSentInitialRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  // Set active session from URL, or create one if missing but initialQuery is present
-  useEffect(() => {
-    if (!sessionId && initialQuery) {
-      const newSessionId = Date.now().toString();
-      useAppStore.getState().createNewSession(newSessionId, initialQuery);
-      router.replace(`/results?sessionId=${newSessionId}&q=${encodeURIComponent(initialQuery)}`);
-      return;
-    }
-    if (sessionId) {
-      setActiveSessionId(sessionId);
-    }
-  }, [sessionId, initialQuery, setActiveSessionId, router]);
+    // Always set the active session first
+    setActiveSessionId(sessionId);
 
-  // Handle initial query if coming from home page
-  useEffect(() => {
-    if (sessionId && initialQuery && !hasSentInitialRef.current) {
+    // If there's an initial query and we haven't sent it yet, send it now
+    if (initialQuery && !hasSentInitialRef.current) {
       hasSentInitialRef.current = true; // Set early to prevent any double-send
 
-      let session = useAppStore.getState().sessions[sessionId];
+      // Use a small timeout to ensure the store has processed setActiveSessionId
+      // before sendMessage reads from it, while still passing overrideSessionId
+      // as the primary session anchor (so it never relies on stale state).
+      setTimeout(() => {
+        let session = useAppStore.getState().sessions[sessionId];
 
-      // Guard against Zustand persist rehydration race condition:
-      // On first render the store may not have hydrated from localStorage yet,
-      // so `session` can be undefined even though we just navigated here with a
-      // valid sessionId. Create the session now if it's missing so the message
-      // is always sent.
-      if (!session) {
-        useAppStore.getState().createNewSession(sessionId, initialQuery);
-        session = useAppStore.getState().sessions[sessionId];
-      }
+        // Guard against Zustand persist rehydration race condition:
+        // On first render the store may not have hydrated from localStorage yet,
+        // so `session` can be undefined even though we just navigated here with a
+        // valid sessionId. Create the session now if it's missing so the message
+        // is always sent.
+        if (!session) {
+          useAppStore.getState().createNewSession(sessionId, initialQuery);
+          session = useAppStore.getState().sessions[sessionId];
+        }
 
-      // Only send if the session has no messages yet (fresh query)
-      if (session && session.messages.length === 0) {
-        sendMessage(initialQuery, sessionId);
-      }
-      // If messages.length > 0 the user navigated back — don't resend.
+        // Only send if the session has no messages yet (fresh query)
+        if (session && session.messages.length === 0) {
+          sendMessage(initialQuery, sessionId);
+        }
+      }, 50);
 
       // Clean up URL so refresh doesn't re-trigger this effect
       router.replace(`/results?sessionId=${sessionId}`, { scroll: false });
     }
-  }, [sessionId, initialQuery, sendMessage, router]);
+  }, [sessionId, initialQuery, setActiveSessionId, sendMessage, router]);
 
   const handleNewInquiry = (query: string) => {
     if (query.trim() && sessionId && !isTyping) {

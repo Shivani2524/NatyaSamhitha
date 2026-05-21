@@ -66,7 +66,11 @@ export function ProfileSection() {
   const handleSaveName = async () => {
     if (!displayName.trim()) return;
     setSaving(true);
-    await supabase.auth.updateUser({ data: { display_name: displayName.trim() } });
+    await supabase.auth.updateUser({ 
+      data: { 
+        display_name: displayName.trim() 
+      } 
+    });
     setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);

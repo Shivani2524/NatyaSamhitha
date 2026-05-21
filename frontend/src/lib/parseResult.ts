@@ -82,7 +82,47 @@ export function parseAIResponse(raw: string): string {
       continue;
     }
 
-    // Mixed block: may contain heading + list, or just a paragraph with embedded lists, or Devanagari
+    // Check for Devanagari shloka lines (contains Devanagari Unicode range)
+    if (/[\u0900-\u097F]/.test(trimmed)) {
+      // Split into individual lines, separate Devanagari from IAST
+      const allLines = trimmed.split("\n").map(l => l.trim()).filter(Boolean);
+      const devanagariLines: string[] = [];
+      const iastLines: string[] = [];
+      
+      for (const line of allLines) {
+        // Sometimes the LLM puts Devanagari and IAST on the same line like:
+        // "सस्कृतम् IAST: samskrtam"
+        const iastMatch = line.match(/\bIAST\s*:\s*/i);
+        if (iastMatch && iastMatch.index !== undefined && iastMatch.index > 0) {
+          const devPart = line.substring(0, iastMatch.index).trim();
+          const iastPart = line.substring(iastMatch.index + iastMatch[0].length).trim();
+          if (devPart) devanagariLines.push(devPart);
+          if (iastPart) iastLines.push(iastPart);
+        } else {
+          // Normal case: they are on separate lines, or IAST: is at the very beginning
+          const stripped = line.replace(/^IAST\s*:\s*/i, "").trim();
+          if (!stripped) continue;
+          
+          if (/[\u0900-\u097F]/.test(stripped)) {
+            devanagariLines.push(stripped);
+          } else {
+            iastLines.push(stripped);
+          }
+        }
+      }
+      
+      // Render as a consistent shloka block: Devanagari first, then IAST below
+      html += '<div class="sloka-block" lang="sa">';
+      html += `<div class="sloka-devanagari">${devanagariLines.join("<br/>")}</div>`;
+      if (iastLines.length > 0) {
+        html += `<div class="sloka-iast">${iastLines.join("<br/>")}</div>`;
+      }
+      html += '</div>';
+      continue;
+    }
+
+    // Mixed block: may contain heading + list, or just a paragraph with embedded lists
+    // Handle lines that are a mix of text and bullet items
     const mixedLines = trimmed.split("\n");
     let currentParagraph = "";
     let currentSloka = "";

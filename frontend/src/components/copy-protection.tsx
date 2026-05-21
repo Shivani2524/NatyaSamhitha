@@ -13,7 +13,7 @@ export function CopyProtection() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!e.key) return;
       const ctrl = e.ctrlKey || e.metaKey;
-      const key = e.key.toLowerCase();
+      const key = (e.key ?? "").toLowerCase();
 
       // Block Ctrl+P (print) GLOBALLY — redirect to secure PDF export
       if (ctrl && key === "p") {
