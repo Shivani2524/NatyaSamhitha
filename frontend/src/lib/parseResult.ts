@@ -5,7 +5,7 @@
  * Handles: paragraphs, bold headers, bullet lists, Devanagari shloka blocks,
  * italic terms, and the ---RELATED--- section.
  */
-export function parseAIResponse(raw: string): string { console.log("RAW AI RESPONSE:", raw);
+export function parseAIResponse(raw: string): string {
   if (!raw) return "";
 
   // 1. Strip structural emojis
@@ -139,7 +139,9 @@ export function parseAIResponse(raw: string): string { console.log("RAW AI RESPO
   // 5. Parse the related topics into clickable question links
 
   // 5. Parse the related topics into clickable question links
-  if (relatedContent) {
+  const isNotAvailable = /requested information is not available in the provided knowledge base/i.test(mainContent);
+  
+  if (relatedContent && !isNotAvailable) {
     const questions = relatedContent
       .split("\n")
       .map((line) => line.replace(/^[-•*]\s*/, "").trim())
@@ -170,6 +172,16 @@ function inlineFormat(text: string): string {
       .replace(/\*\*\s*(.+?)\s*\*\*/g, "<strong>$1</strong>")
       // Italic: *text* (single asterisks)
       .replace(/\*([^*]+)\*/g, '<em class="sanskrit-term">$1</em>')
+      // Sanskrit Term: [S|term|brief tag|meaning]
+      .replace(
+        /\[\s*S\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^\]]+?)\s*\]/g,
+        '<span class="term-tooltip sanskrit" tabindex="0" aria-label="$3" role="button">$1<span class="tooltip-content"><strong class="tag">$2</strong><br/>$3</span></span>'
+      )
+      // English Term: [E|term|meaning]
+      .replace(
+        /\[\s*E\s*\|\s*([^|]+?)\s*\|\s*([^\]]+?)\s*\]/g,
+        '<span class="term-tooltip english" tabindex="0" aria-label="$2" role="button">$1<span class="tooltip-content">$2</span></span>'
+      )
       // "You might also explore" suggestions
       .replace(
         /\*+You might also explore: "(.+?)"\*+/gi,

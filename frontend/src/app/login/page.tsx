@@ -379,7 +379,7 @@ function LoginForm() {
                       <p className="text-xs font-body text-[var(--gold-royal)]/70">
                         Verification code sent to
                       </p>
-                      <p className="text-sm font-nav text-[var(--gold-bright)] mt-1">{regEmail}</p>
+                      <p className="text-sm font-nav text-[var(--gold-bright)] mt-1 lowercase">{regEmail}</p>
                     </div>
 
                     <input

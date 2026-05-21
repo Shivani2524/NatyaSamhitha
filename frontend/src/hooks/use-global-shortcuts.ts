@@ -20,6 +20,7 @@ export function useGlobalShortcuts() {
 
   const handler = useCallback(
     (e: KeyboardEvent) => {
+      if (!e.key) return;
       const ctrl = e.ctrlKey || e.metaKey;
       const shift = e.shiftKey;
       const key = e.key.toLowerCase();

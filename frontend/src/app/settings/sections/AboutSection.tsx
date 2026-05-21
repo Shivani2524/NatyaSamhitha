@@ -31,15 +31,20 @@ export function AboutSection() {
             <p className="text-xs text-[var(--muted-foreground)]">View source code and contribute</p>
           </div>
         </a>
-        <a href="https://github.com/Alonzo-Spark/natyaSamhita/issues/new" target="_blank" rel="noopener"
-          className="flex items-center gap-3 p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]/70 hover:text-[var(--gold-bright)] hover:bg-[var(--accent)] transition-all"
+        <button 
+          onClick={() => {
+            if (typeof window !== "undefined") {
+              window.dispatchEvent(new Event("toggle-report-bug-modal"));
+            }
+          }}
+          className="w-full text-left flex items-center gap-3 p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]/70 hover:text-[var(--gold-bright)] hover:bg-[var(--accent)] transition-all"
         >
           <Bug className="w-5 h-5" />
           <div>
             <p className="text-sm font-body font-medium">Report a Bug</p>
             <p className="text-xs text-[var(--muted-foreground)]">Help us improve by reporting issues</p>
           </div>
-        </a>
+        </button>
       </div>
 
       {/* Credits */}

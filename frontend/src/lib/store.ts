@@ -31,6 +31,7 @@ interface AppState {
   // Recent searches
   recentSearches: RecentSearch[];
   addRecentSearch: (query: string) => void;
+  removeRecentSearch: (query: string) => void;
   clearRecentSearches: () => void;
 
   // Filters (deprecated, to be removed)
@@ -98,6 +99,12 @@ export const useAppStore = create<AppState>()(
           ].slice(0, 10),
         });
       },
+      removeRecentSearch: (query: string) =>
+        set((state) => ({
+          recentSearches: state.recentSearches.filter(
+            (s) => s.query.toLowerCase() !== query.toLowerCase()
+          ),
+        })),
       clearRecentSearches: () => set({ recentSearches: [] }),
 
       // Filters

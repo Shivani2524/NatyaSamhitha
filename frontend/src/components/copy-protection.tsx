@@ -11,6 +11,7 @@ import { useEffect } from "react";
 export function CopyProtection() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!e.key) return;
       const ctrl = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
 

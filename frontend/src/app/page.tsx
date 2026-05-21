@@ -12,7 +12,9 @@ export default function HomePage() {
   const addRecentSearch = useAppStore((s) => s.addRecentSearch);
 
   const handleSearchNavigation = (query: string) => {
+    if (!query.trim()) return;
     const sessionId = Date.now().toString();
+    addRecentSearch(query);
     useAppStore.getState().createNewSession(sessionId, query);
     router.push(`/results?sessionId=${sessionId}&q=${encodeURIComponent(query)}`);
   };

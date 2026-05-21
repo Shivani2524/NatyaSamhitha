@@ -87,7 +87,7 @@ export function ResultCard({ sloka, index }: ResultCardProps) {
             initial="hidden"
             animate="visible"
             transition={{ delay: index * 0.12 + 0.2 }}
-            className="sacred-content mb-6 p-5 sm:p-6 rounded-xl bg-black/20 border border-[#5A0606] relative overflow-hidden"
+            className="sacred-content mb-6 p-5 sm:p-6 rounded-xl bg-[var(--sidebar)] border border-[#5A0606] relative overflow-hidden"
           >
             {/* Subtle light effect inside the sloka box */}
             <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/5 to-transparent pointer-events-none" />
@@ -95,7 +95,7 @@ export function ResultCard({ sloka, index }: ResultCardProps) {
             <p
               className={`
                 ${isDevanagari ? "font-sanskrit text-2xl sm:text-3xl leading-[2.2]" : "font-body text-lg sm:text-xl leading-[1.9] italic"}
-                text-[var(--gold-bright)] font-medium
+                text-[#C9A84C] font-medium
                 whitespace-pre-line tracking-wide relative z-10
               `}
               lang={isDevanagari ? "sa" : "sa-Latn"}
@@ -116,7 +116,7 @@ export function ResultCard({ sloka, index }: ResultCardProps) {
             initial="hidden"
             animate="visible"
             transition={{ delay: index * 0.12 + 0.3 }}
-            className="sacred-content text-sm text-[var(--gold-royal)]/90 italic mb-5 leading-relaxed font-body whitespace-pre-line"
+            className="sacred-content text-sm text-[#C9A84C] italic mb-5 leading-relaxed font-body whitespace-pre-line"
           >
             {(sloka.shloka_iast || sloka.transliteration || "").replace(
               / (Chapter|Adhyaya)/g,

@@ -76,7 +76,7 @@
 
   /* Glass effects */
   --glass-gold:     rgba(184, 134, 11, 0.08);
-  --glass-maroon:   rgba(123, 18, 48, 0.85);
+  --glass-maroon:   rgba(36, 48, 32, 0.85);
   --glass-maroon-65: rgba(123, 18, 48, 0.65);
   --glass-peacock:  rgba(9, 92, 115, 0.15);
 
@@ -139,6 +139,7 @@
   --divider-color: #6B1A1A;
   --link-color: #D4956A;
   --highlight-bg: #4A0505;
+  --response-surface: #A8151A;
 }
 
 /* ─── Light Theme Override ─── */
@@ -210,8 +211,7 @@ html.light {
     @apply border-border outline-ring/50;
   }
   body {
-    background: radial-gradient(ellipse at 60% 40%, #7A1010 0%, #560C0C 35%, #4A0505 100%);
-    background-attachment: fixed;
+    background: #5C0000;
     color: #F0DFC0;
     font-family: var(--font-body), serif;
     text-rendering: optimizeLegibility;
@@ -384,7 +384,7 @@ html.light ::selection {
 
 /* ─── Manuscript / Parchment card ─── */
 .manuscript-page {
-  background: #4A0505;
+  background: var(--sidebar);
   color: var(--text-cream);
 }
 
@@ -398,11 +398,15 @@ html.light ::selection {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--gold-royal);
-  margin-top: 1.25rem;
+  margin-top: 1.5rem;
   margin-bottom: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 .ai-response strong:first-child {
   margin-top: 0;
+  padding-top: 0;
+  border-top: none;
 }
 .ai-response ul {
   list-style: none;
@@ -434,7 +438,7 @@ html.light ::selection {
   padding: 0.75rem 1rem;
   margin: 0.75rem 0;
   border-left: 3px solid var(--gold-royal);
-  background: #4A0505;
+  background: var(--response-surface);
   border-radius: 0 0.5rem 0.5rem 0;
   font-family: var(--font-sanskrit), serif;
   font-size: 1.35rem;
@@ -455,7 +459,7 @@ html.light ::selection {
 .ai-response p {
   font-size: 1.05rem;
   line-height: 1.8;
-  color: var(--text-cream);
+  color: #FFFFFF;
   margin-bottom: 0.5rem;
 }
 .ai-response .related-topics {
@@ -480,6 +484,69 @@ html.light ::selection {
   background: rgba(184, 134, 11, 0.12);
   border-color: rgba(184, 134, 11, 0.3);
   transform: translateX(4px);
+}
+
+/* ─── Term Tooltips ─── */
+.term-tooltip {
+  position: relative;
+  display: inline-block;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.term-tooltip.sanskrit {
+  border-bottom: 2px dotted var(--gold-royal);
+  color: var(--gold-bright);
+}
+
+.term-tooltip.english {
+  border-bottom: 2px dashed var(--text-cream);
+}
+
+.term-tooltip:hover, .term-tooltip:focus {
+  background-color: rgba(184, 134, 11, 0.1);
+  outline: none;
+}
+
+.term-tooltip .tooltip-content {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  background: var(--maroon-black);
+  color: var(--text-cream);
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--gold-royal);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  width: max-content;
+  max-width: 250px;
+  white-space: normal;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 100;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(184, 134, 11, 0.2);
+  text-align: left;
+}
+
+.term-tooltip .tooltip-content .tag {
+  color: var(--gold-bright);
+  font-family: var(--font-nav), serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  display: inline-block;
+  margin-bottom: 0.25rem;
+}
+
+/* Show tooltip on hover or when clicked (focus) */
+.term-tooltip:hover .tooltip-content,
+.term-tooltip:focus .tooltip-content {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  transition-delay: 2s;
 }
 
 /* ─── Bob animation for topic chips ─── */
@@ -673,6 +740,20 @@ html.light ::selection {
 img {
   -webkit-user-drag: none;
   user-drag: none;
+}
+
+/* ─── Antigravity float animation for Hasta images ─── */
+@keyframes float-antigrav {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+  100% { transform: translateY(0); }
+}
+.float-antigrav {
+  animation: float-antigrav 3s ease-in-out infinite;
+  transition: transform 0.3s;
+}
+.float-antigrav:hover {
+  transform: scale(1.1) translateY(0);
 }
 
 /* Sacred content protection — prevents text selection & copying */

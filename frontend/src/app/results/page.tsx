@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, User, ThumbsUp, ThumbsDown } from "lucide-react";
 import Link from "next/link";
@@ -40,7 +40,7 @@ function ThumbsFeedback({
   };
 
   return (
-    <div className="mt-5 flex items-center gap-3">
+    <div className="mt-3 flex items-center gap-3">
       <motion.button
         type="button"
         onClick={() => handle("like")}
@@ -86,6 +86,91 @@ function ThumbsFeedback({
   );
 }
 
+const ALL_HASTAS = [
+  "/hastas/Screenshot From 2026-05-20 12-44-10.png",
+  "/hastas/Screenshot From 2026-05-20 12-44-17.png",
+  "/hastas/Screenshot From 2026-05-20 12-44-24.png",
+  "/hastas/Screenshot From 2026-05-20 12-44-29.png",
+  "/hastas/Screenshot From 2026-05-20 12-44-34.png",
+  "/hastas/Screenshot From 2026-05-20 12-44-40.png",
+  "/hastas/Screenshot From 2026-05-20 12-44-49.png",
+  "/hastas/Screenshot From 2026-05-20 12-44-56.png",
+  "/hastas/Screenshot From 2026-05-20 12-45-01.png",
+  "/hastas/Screenshot From 2026-05-20 12-45-07.png",
+  "/hastas/Screenshot From 2026-05-20 12-45-15.png",
+  "/hastas/Screenshot From 2026-05-20 12-45-20.png",
+  "/hastas/Screenshot From 2026-05-20 12-45-26.png",
+  "/hastas/Screenshot From 2026-05-20 12-45-30.png",
+  "/hastas/Screenshot From 2026-05-20 12-45-36.png",
+  "/hastas/Screenshot From 2026-05-20 12-45-39.png",
+  "/hastas/Screenshot From 2026-05-20 12-45-45.png",
+  "/hastas/Screenshot From 2026-05-20 12-45-51.png",
+  "/hastas/Screenshot From 2026-05-20 12-45-54.png",
+  "/hastas/Screenshot From 2026-05-20 12-46-25.png",
+  "/hastas/Screenshot From 2026-05-20 12-46-32.png",
+  "/hastas/Screenshot From 2026-05-20 12-46-36.png",
+  "/hastas/Screenshot From 2026-05-20 12-46-42.png"
+];
+
+function HastaBorderStrip({ allImages, className = "" }: { allImages: string[], className?: string }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  // Start with 1 tile so the strip has minimal intrinsic height on first render.
+  // The ResizeObserver will compute the real count once the box is sized by the content.
+  const [tileCount, setTileCount] = useState(1);
+
+  // Each tile is ~48px (h-12) + 24px gap = ~72px per tile
+  const TILE_HEIGHT = 72;
+
+  const updateTileCount = useCallback(() => {
+    if (containerRef.current) {
+      const h = containerRef.current.clientHeight;
+      const count = Math.max(2, Math.ceil(h / TILE_HEIGHT));
+      setTileCount(count);
+    }
+  }, []);
+
+  useEffect(() => {
+    updateTileCount();
+    const obs = new ResizeObserver(updateTileCount);
+    if (containerRef.current) obs.observe(containerRef.current);
+    return () => obs.disconnect();
+  }, [updateTileCount]);
+
+  // Cycle through allImages to fill tileCount slots
+  const tiles = Array.from({ length: tileCount }, (_, i) => allImages[i % allImages.length]);
+
+  return (
+    <div
+      ref={containerRef}
+      className={`w-16 md:w-20 relative overflow-hidden shrink-0 self-stretch ${className}`}
+    >
+      {/* Absolutely positioned so tiles never contribute to the strip's intrinsic height.
+          This ensures the response box height is driven purely by the central content. */}
+      <div className="absolute inset-0 flex flex-col items-center py-4 z-10 gap-6 justify-evenly">
+        {tiles.map((img, idx) => (
+          <div key={idx} className="flex flex-col items-center w-full relative">
+            {idx > 0 && (
+              <div className="absolute -top-4 w-1.5 h-1.5 bg-[#c9a84c] rotate-45 transform ring-1 ring-[#c9a84c]/50 ring-offset-1 ring-offset-[#1A0505]"></div>
+            )}
+
+            <div className="relative z-10 cursor-default">
+              <div className="w-10 h-10 md:w-12 md:h-12 rounded-none border border-[#c9a84c]/50 bg-[#3B0505] shadow-sm flex items-center justify-center overflow-hidden p-1">
+                <img
+                  src={img}
+                  alt={`Hasta ${idx}`}
+                  className="w-full h-full object-contain mix-blend-screen opacity-90"
+                />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+
+
 function ChatMessageBubble({ 
   msg, 
   sessionId, 
@@ -120,6 +205,10 @@ function ChatMessageBubble({
     );
   }
 
+  // Use all hastas for both strips — the strip will cycle through them dynamically
+  const leftImages = ALL_HASTAS;
+  const rightImages = [...ALL_HASTAS].reverse();
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -129,54 +218,68 @@ function ChatMessageBubble({
       <div className="relative w-full max-w-5xl group">
         <div
           className="
-            w-full
-            glass-card rounded-2xl p-6 sm:p-8
-            border border-[var(--gold-royal)]/20
-            shadow-xl shadow-[var(--shadow-warm)]
+            w-full flex
+            rounded-2xl overflow-hidden
+            border border-[var(--gold-royal)]/50
+            shadow-[0_20px_50px_-10px_rgba(0,0,0,0.5)]
           "
         >
+          {/* Left Hasta Border Strip */}
+          <HastaBorderStrip allImages={leftImages} className="bg-[#3B0505]" />
 
-          {/* 2. AI Explanation */}
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-nav text-[0.9rem] tracking-[0.15em] uppercase text-[#B8860B] font-semibold">
-                Explanation
-              </h3>
-              <BookmarkButton 
-                item={{
-                  id: `${sessionId}-explanation`,
-                  sessionId,
-                  topic,
-                  blockType: "Explanation",
-                  content: msg.content
-                }}
-              />
+          {/* Central Explanation Panel */}
+          <div className="flex-1 bg-[var(--sidebar)] relative z-20 shadow-[0_0_20px_rgba(0,0,0,0.3)]">
+            <div className="px-6 pt-6 pb-3 sm:px-8 sm:pt-8 sm:pb-3 flex flex-col relative">
+              <div className="relative z-30">
+              {/* 2. AI Explanation */}
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-nav text-[0.9rem] tracking-[0.15em] uppercase text-[#B8860B] font-semibold">
+                    Explanation
+                  </h3>
+                  <BookmarkButton 
+                    item={{
+                      id: `${sessionId}-explanation`,
+                      sessionId,
+                      topic,
+                      blockType: "Explanation",
+                      content: msg.content
+                    }}
+                  />
+                </div>
+                <div
+                  className="ai-response sacred-content chat-content font-body leading-relaxed text-[var(--text-primary)]"
+                  dangerouslySetInnerHTML={{ __html: parseAIResponse(msg.content) }}
+                />
+                {msg.isLoading && (
+                  <motion.span
+                    animate={{ opacity: [0, 1, 0] }}
+                    transition={{ repeat: Infinity, duration: 1.5 }}
+                    className="inline-block mt-2 w-2 h-5 bg-[var(--gold-bright)] align-middle rounded-sm"
+                  />
+                )}
+              </div>
+
+              {/* 3. Feedback at the bottom-left */}
+              {!msg.isLoading && msg.queryId && (
+                <ThumbsFeedback
+                  queryId={msg.queryId}
+                  onSubmit={(qid, fb) => submitFeedback(qid, fb)}
+                />
+              )}
+              </div>
             </div>
-            <div
-              className="ai-response sacred-content chat-content font-body leading-relaxed text-[var(--text-primary)]"
-              dangerouslySetInnerHTML={{ __html: parseAIResponse(msg.content) }}
-            />
-            {msg.isLoading && (
-              <motion.span
-                animate={{ opacity: [0, 1, 0] }}
-                transition={{ repeat: Infinity, duration: 1.5 }}
-                className="inline-block mt-2 w-2 h-5 bg-[var(--gold-bright)] align-middle rounded-sm"
-              />
-            )}
           </div>
 
-          {/* 3. Feedback at the bottom-left */}
-          {!msg.isLoading && msg.queryId && (
-            <ThumbsFeedback
-              queryId={msg.queryId}
-              onSubmit={(qid, fb) => submitFeedback(qid, fb as 1 | -1)}
-            />
-          )}
+          {/* Right Hasta Border Strip */}
+          <HastaBorderStrip allImages={rightImages} className="bg-[#3B0505]" />
         </div>
       </div>
     </motion.div>
   );
 }
+
+
 
 function ChatUI() {
   const searchParams = useSearchParams();
@@ -205,18 +308,30 @@ function ChatUI() {
   // Handle initial query if coming from home page
   useEffect(() => {
     if (sessionId && initialQuery && !hasSentInitialRef.current) {
-      hasSentInitialRef.current = true;
-      const session = useAppStore.getState().sessions[sessionId];
-      
-      // Only send if the session is brand new and has no messages yet
+      hasSentInitialRef.current = true; // Set early to prevent any double-send
+
+      let session = useAppStore.getState().sessions[sessionId];
+
+      // Guard against Zustand persist rehydration race condition:
+      // On first render the store may not have hydrated from localStorage yet,
+      // so `session` can be undefined even though we just navigated here with a
+      // valid sessionId. Create the session now if it's missing so the message
+      // is always sent.
+      if (!session) {
+        useAppStore.getState().createNewSession(sessionId, initialQuery);
+        session = useAppStore.getState().sessions[sessionId];
+      }
+
+      // Only send if the session has no messages yet (fresh query)
       if (session && session.messages.length === 0) {
         sendMessage(initialQuery, sessionId);
       }
-      
-      // Clean up the URL to remove the 'q' parameter so it doesn't re-trigger on refresh
-      window.history.replaceState({}, "", `/results?sessionId=${sessionId}`);
+      // If messages.length > 0 the user navigated back — don't resend.
+
+      // Clean up URL so refresh doesn't re-trigger this effect
+      router.replace(`/results?sessionId=${sessionId}`, { scroll: false });
     }
-  }, [sessionId, initialQuery, sendMessage]);
+  }, [sessionId, initialQuery, sendMessage, router]);
 
   const handleNewInquiry = (query: string) => {
     if (query.trim() && sessionId && !isTyping) {
@@ -242,7 +357,7 @@ function ChatUI() {
   }, [messages.length, isTyping]);
 
   return (
-    <div className="relative flex-1 flex flex-col h-full overflow-hidden">
+    <div className="relative flex-1 flex h-full overflow-hidden bg-[#5C0000]">
       {/* Nataraja background watermark */}
       <div
         className="fixed inset-0 flex items-center justify-center pointer-events-none select-none z-0"
@@ -256,12 +371,14 @@ function ChatUI() {
         />
       </div>
 
-      {/* Chat Messages Area (Scrollable) */}
-      <div 
-        className="relative z-10 flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4"
-        onClick={handleContentClick}
-      >
-        <div className="max-w-5xl mx-auto w-full">
+      {/* Main Center Area */}
+      <div className="relative flex-1 flex flex-col h-full overflow-hidden">
+        {/* Chat Messages Area (Scrollable) */}
+        <div 
+          className="relative z-10 flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4"
+          onClick={handleContentClick}
+        >
+          <div className="max-w-5xl mx-auto w-full">
           {/* Header with Back Button */}
           <div className="flex items-center gap-4 mb-10">
             <button
@@ -309,7 +426,7 @@ function ChatUI() {
         </div>
       </div>
 
-      {/* Search Bar Area (Pinned to Bottom) */}
+      {/* Search Bar Area (Pinned to Bottom of center panel) */}
       <div className="absolute bottom-6 left-0 right-0 z-50 pointer-events-none flex justify-center w-full px-4">
         <div className="w-full max-w-sm pointer-events-auto">
           <div className="bg-[var(--sidebar)] border border-[var(--gold-royal)]/20 p-1.5 rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.6)]">
@@ -321,6 +438,8 @@ function ChatUI() {
             />
           </div>
         </div>
+      </div>
+      
       </div>
     </div>
   );

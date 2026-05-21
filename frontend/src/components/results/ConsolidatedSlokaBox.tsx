@@ -93,7 +93,7 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
                     <p
                       className={`
                         ${isDevanagari ? "font-sanskrit text-2xl sm:text-3xl md:text-4xl leading-[2.2]" : "font-body text-lg sm:text-xl md:text-2xl leading-[1.9] italic"}
-                        text-[var(--gold-bright)] font-medium text-center
+                        text-[#C9A84C] font-medium text-center
                         whitespace-pre-line tracking-wide relative z-10
                       `}
                       lang={isDevanagari ? "sa" : "sa-Latn"}
@@ -107,7 +107,7 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
 
                   {/* Secondary transliteration for accessibility */}
                   {scriptMode === "devanagari" && (sloka.shloka_iast || sloka.transliteration) && (
-                    <p className="text-sm text-[var(--gold-royal)]/80 italic leading-relaxed font-body text-center px-4 whitespace-pre-line">
+                    <p className="text-sm text-[#C9A84C] italic leading-relaxed font-body text-center px-4 whitespace-pre-line">
                       {sloka.shloka_iast || sloka.transliteration}
                     </p>
                   )}
