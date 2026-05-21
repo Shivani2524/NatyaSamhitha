@@ -134,11 +134,15 @@
   --sidebar-border: transparent;
   --sidebar-ring: #B8860B;
   --text-cream: #F0DFC0;
-  --gold-royal: #B8860B;
-  --gold-bright: #B8860B;
+  --gold-royal: #DAA520;
+  --gold-bright: #FFD700;
   --divider-color: #6B1A1A;
   --link-color: #D4956A;
   --highlight-bg: #4A0505;
+  --shloka-box-bg: #FDF6E3; /* Cream for dark theme */
+  --shloka-box-text: #120F01; /* Dark text for dark theme */
+  --inverted-bg: #F0DFC0;
+  --inverted-text: #3B0505;
 }
 
 /* ─── Light Theme Override ─── */
@@ -170,6 +174,8 @@ html.light {
   --text-primary:   #2D0404;
   --text-cream:     #3B0505;
   --text-muted-gold: #8B6914;
+  --shloka-box-bg: #6B0F1A; /* Maroon for light theme */
+  --shloka-box-text: #FFFFFF; /* White text for light theme */
 
   /* shadcn/ui tokens */
   --background: #FBF3E4;
@@ -203,6 +209,8 @@ html.light {
   --divider-color: #E0D0B0;
   --link-color: #8B4513;
   --highlight-bg: #F0E6D0;
+  --inverted-bg: #5A0606;
+  --inverted-text: #F0DFC0;
 }
 
 @layer base {
@@ -234,7 +242,7 @@ html.light {
 .font-mono    { font-family: var(--font-mono), monospace; }
 
 /* ─── Dynamic Font Scale System ─── */
-:root { --font-scale: 1; }
+:root { --font-scale: 1.3125; }
 
 /* Scale all text utility classes across the platform */
 .text-xs { font-size: calc(0.75rem * var(--font-scale)) !important; line-height: calc(1rem * var(--font-scale)) !important; }
@@ -431,15 +439,27 @@ html.light ::selection {
 }
 .ai-response .sloka-block {
   display: block;
-  padding: 0.75rem 1rem;
+  padding: 1rem 1.25rem;
   margin: 0.75rem 0;
   border-left: 3px solid var(--gold-royal);
   background: #4A0505;
   border-radius: 0 0.5rem 0.5rem 0;
+}
+.ai-response .sloka-block .sloka-devanagari {
   font-family: var(--font-sanskrit), serif;
   font-size: 1.35rem;
   line-height: 2;
   color: var(--gold-bright);
+  font-weight: 500;
+}
+.ai-response .sloka-block .sloka-iast {
+  font-family: var(--font-body), serif;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--gold-bright);
+  opacity: 0.8;
+  font-style: italic;
+  margin-top: 0.35rem;
 }
 .ai-response .next-suggestion {
   margin-top: 1rem;

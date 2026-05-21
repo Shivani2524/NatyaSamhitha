@@ -22,7 +22,7 @@ from pathlib import Path
 
 import fitz  # PyMuPDF
 from openai import OpenAI
-from sentence_transformers import SentenceTransformer
+# from sentence_transformers import SentenceTransformer (moved to function)
 
 from ai_core.config import ai_settings
 from ai_core.db import get_db_connection
@@ -253,6 +253,7 @@ def generate_embeddings(chunks: list[dict]) -> list[dict]:
     Generate BGE-base-en-v1.5 embeddings for each chunk.
     Runs locally via sentence-transformers.
     """
+    from sentence_transformers import SentenceTransformer
     print(f"Loading embedding model: {ai_settings.EMBEDDING_MODEL_NAME}...")
     model = SentenceTransformer(ai_settings.EMBEDDING_MODEL_NAME, device="cpu")
 
@@ -321,23 +322,40 @@ def store_in_database(chunks: list[dict], document_title: str, source_path: str)
         conn.close()
 
 
+def extract_native_text(pdf_path: str) -> str:
+    """Extract native text from PDF if available using PyMuPDF."""
+    doc = fitz.open(pdf_path)
+    full_text = ""
+    for page in doc:
+        text = page.get_text()
+        if text.strip():
+            full_text += text + "\n\n"
+    doc.close()
+    return full_text
+
+
 # ─── Main Pipeline ─────────────────────────────────────────────────────────────
 
 def ingest_pdf(pdf_path: str):
-    """Full ingestion pipeline: PDF → Vision OCR → chunks → embeddings → database."""
+    """Full ingestion pipeline: PDF → Native Text (or Vision OCR) → chunks → embeddings → database."""
     path = Path(pdf_path)
     if not path.exists():
         raise FileNotFoundError(f"PDF not found: {pdf_path}")
 
     print(f"\n{'='*60}")
-    print(f"[1/5] Converting PDF to images: {path.name}")
-    page_images = pdf_pages_to_base64(pdf_path)
+    print(f"[1/5] Checking for native text in PDF: {path.name}")
+    raw_text = extract_native_text(pdf_path)
 
-    print(f"[2/5] Extracting text via Claude Sonnet Vision OCR (3 pages concurrently)...")
-    raw_text = extract_text_with_vision(page_images, path.name, max_workers=3)
-    # Free memory from base64 images
-    del page_images
-    print(f"      Extracted {len(raw_text)} characters.")
+    if len(raw_text.strip()) > 100:
+        print(f"      Success! Found searchable native text ({len(raw_text)} characters). Skipping Vision OCR.")
+    else:
+        print(f"      No native text found (scanned PDF). Converting PDF to images for Vision OCR...")
+        page_images = pdf_pages_to_base64(pdf_path)
+        print(f"[2/5] Extracting text via Claude Sonnet Vision OCR (3 pages concurrently)...")
+        raw_text = extract_text_with_vision(page_images, path.name, max_workers=3)
+        # Free memory from base64 images
+        del page_images
+        print(f"      Extracted {len(raw_text)} characters.")
 
     print(f"[3/5] Chunking into shloka-level units...")
     chunks = chunk_by_shloka(raw_text)

@@ -13,7 +13,8 @@ export default function HomePage() {
 
   const handleSearchNavigation = (query: string) => {
     const sessionId = Date.now().toString();
-    useAppStore.getState().createNewSession(sessionId, query);
+    const email = useAppStore.getState().userSettings.email;
+    useAppStore.getState().createNewSession(sessionId, query, email);
     router.push(`/results?sessionId=${sessionId}&q=${encodeURIComponent(query)}`);
   };
 

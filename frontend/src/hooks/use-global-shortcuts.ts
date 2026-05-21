@@ -22,7 +22,7 @@ export function useGlobalShortcuts() {
     (e: KeyboardEvent) => {
       const ctrl = e.ctrlKey || e.metaKey;
       const shift = e.shiftKey;
-      const key = e.key.toLowerCase();
+      const key = (e.key ?? "").toLowerCase();
 
       // Don't intercept if typing in an input/textarea
       const tag = (e.target as HTMLElement)?.tagName;

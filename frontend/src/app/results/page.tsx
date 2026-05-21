@@ -189,34 +189,31 @@ function ChatUI() {
   const hasSentInitialRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  // Set active session from URL, or create one if missing but initialQuery is present
+  // Set active session and fire the initial query in one effect to avoid race conditions
   useEffect(() => {
-    if (!sessionId && initialQuery) {
-      const newSessionId = Date.now().toString();
-      useAppStore.getState().createNewSession(newSessionId, initialQuery);
-      router.replace(`/results?sessionId=${newSessionId}&q=${encodeURIComponent(initialQuery)}`);
-      return;
-    }
-    if (sessionId) {
-      setActiveSessionId(sessionId);
-    }
-  }, [sessionId, initialQuery, setActiveSessionId, router]);
+    if (!sessionId) return;
 
-  // Handle initial query if coming from home page
-  useEffect(() => {
-    if (sessionId && initialQuery && !hasSentInitialRef.current) {
+    // Always set the active session first
+    setActiveSessionId(sessionId);
+
+    // If there's an initial query and we haven't sent it yet, send it now
+    if (initialQuery && !hasSentInitialRef.current) {
       hasSentInitialRef.current = true;
-      const session = useAppStore.getState().sessions[sessionId];
-      
-      // Only send if the session is brand new and has no messages yet
-      if (session && session.messages.length === 0) {
-        sendMessage(initialQuery, sessionId);
-      }
-      
-      // Clean up the URL to remove the 'q' parameter so it doesn't re-trigger on refresh
+
+      // Use a small timeout to ensure the store has processed setActiveSessionId
+      // before sendMessage reads from it, while still passing overrideSessionId
+      // as the primary session anchor (so it never relies on stale state).
+      setTimeout(() => {
+        const session = useAppStore.getState().sessions[sessionId];
+        if (session && session.messages.length === 0) {
+          sendMessage(initialQuery, sessionId);
+        }
+      }, 50);
+
+      // Clean up the URL so refresh doesn't re-trigger the query
       window.history.replaceState({}, "", `/results?sessionId=${sessionId}`);
     }
-  }, [sessionId, initialQuery, sendMessage]);
+  }, [sessionId, initialQuery, setActiveSessionId, sendMessage]);
 
   const handleNewInquiry = (query: string) => {
     if (query.trim() && sessionId && !isTyping) {

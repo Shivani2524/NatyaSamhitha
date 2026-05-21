@@ -12,7 +12,7 @@ export function CopyProtection() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const ctrl = e.ctrlKey || e.metaKey;
-      const key = e.key.toLowerCase();
+      const key = (e.key ?? "").toLowerCase();
 
       // Block Ctrl+P (print) GLOBALLY — redirect to secure PDF export
       if (ctrl && key === "p") {

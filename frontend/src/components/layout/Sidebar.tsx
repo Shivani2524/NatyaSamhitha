@@ -21,6 +21,7 @@ export function Sidebar() {
   } = useAppStore();
   const [savedOpen, setSavedOpen] = useState(true);
   const [isAdminUser, setIsAdminUser] = useState(false);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
 
   // Check if user has an admin role for the admin portal link
   useEffect(() => {
@@ -30,6 +31,7 @@ export function Sidebar() {
     );
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
+        setUserEmail(session.user.email || null);
         const role = session.user.app_metadata?.role;
         if (["super_admin", "admin", "moderator"].includes(role)) {
           setIsAdminUser(true);
@@ -46,7 +48,16 @@ export function Sidebar() {
     }
   };
 
-  const sortedSessions = Object.values(sessions).sort((a, b) => b.updatedAt - a.updatedAt);
+  const sortedSessions = Object.values(sessions)
+    .filter(session => (session.email || null) === userEmail)
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+
+  const filteredSavedItems = savedItems
+    .filter(item => (item.email || null) === userEmail);
+
+  if (pathname === "/login") {
+    return null;
+  }
 
   return (
     <>
@@ -154,14 +165,14 @@ export function Sidebar() {
                     exit={{ height: 0, opacity: 0 }}
                     className="overflow-hidden space-y-2"
                   >
-                    {savedItems.length === 0 ? (
+                    {filteredSavedItems.length === 0 ? (
                       <div className="px-3 py-6 rounded-xl border border-[var(--border)] bg-[var(--card)]/30 text-center">
                         <Bookmark className="w-6 h-6 mx-auto mb-2 opacity-20 text-[var(--gold-pale)]" />
                         <p className="text-[10px] font-body text-[var(--muted-foreground)]/60">No saved responses yet</p>
                       </div>
                     ) : (
                       <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1 scrollbar-hide">
-                        {savedItems.slice(0, 8).map((item) => (
+                        {filteredSavedItems.slice(0, 8).map((item) => (
                           <div
                             key={item.id}
                             className="
@@ -190,7 +201,7 @@ export function Sidebar() {
                             </button>
                           </div>
                         ))}
-                        {savedItems.length > 8 && (
+                        {filteredSavedItems.length > 8 && (
                           <button className="w-full py-2 text-[10px] font-nav uppercase tracking-widest text-[var(--gold-pale)] hover:underline">
                             View all
                           </button>

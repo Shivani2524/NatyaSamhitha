@@ -13,7 +13,7 @@ interface ConsolidatedSlokaBoxProps {
 }
 
 export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
-  const { scriptMode } = useAppStore();
+  const { scriptMode, userSettings } = useAppStore();
 
   // Filter only the unique slokas that have at least Devanagari or IAST text
   const validSlokas = slokas.filter(
@@ -88,34 +88,38 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
                   )}
 
                   {/* The Sacred Sanskrit Text Frame */}
-                  <div className="sacred-content p-6 sm:p-8 rounded-xl bg-black/25 border border-[#5A0606] relative overflow-hidden shadow-inner">
+                  <div 
+                    className="sacred-content p-6 sm:p-8 rounded-xl border border-[#5A0606] relative overflow-hidden shadow-inner"
+                    style={{
+                      backgroundColor: "var(--inverted-bg)"
+                    }}
+                  >
                     <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/5 via-transparent to-transparent pointer-events-none" />
                     <p
                       className={`
                         ${isDevanagari ? "font-sanskrit text-2xl sm:text-3xl md:text-4xl leading-[2.2]" : "font-body text-lg sm:text-xl md:text-2xl leading-[1.9] italic"}
-                        text-[var(--gold-bright)] font-medium text-center
+                        font-medium text-center
                         whitespace-pre-line tracking-wide relative z-10
                       `}
                       lang={isDevanagari ? "sa" : "sa-Latn"}
                       style={{
-                        textShadow: "0 1px 3px rgba(200, 146, 42, 0.1), 0 0 20px rgba(244, 193, 70, 0.15)",
+                        color: "var(--inverted-text)",
+                        textShadow: "none"
                       }}
                     >
                       {primaryText}
                     </p>
+                    {scriptMode === "devanagari" && (sloka.shloka_iast || sloka.transliteration) && (
+                      <p className="text-sm text-[var(--inverted-text)]/80 italic leading-relaxed font-body text-center px-4 whitespace-pre-line mt-4 relative z-10">
+                        {(sloka.shloka_iast || sloka.transliteration || "").replace(/^IAST:\s*/i, "")}
+                      </p>
+                    )}
                   </div>
-
-                  {/* Secondary transliteration for accessibility */}
-                  {scriptMode === "devanagari" && (sloka.shloka_iast || sloka.transliteration) && (
-                    <p className="text-sm text-[var(--gold-royal)]/80 italic leading-relaxed font-body text-center px-4 whitespace-pre-line">
-                      {sloka.shloka_iast || sloka.transliteration}
-                    </p>
-                  )}
 
                   {/* Combined Verse Translation directly underneath */}
                   {sloka.translation && (
                     <div className="pt-2 pb-1 text-center px-4">
-                      <p className="text-[0.95rem] sm:text-base text-[var(--text-cream)]/90 leading-relaxed font-body italic">
+                      <p className="text-[0.95rem] sm:text-base text-[var(--foreground)]/90 leading-relaxed font-body italic">
                         &ldquo;{sloka.translation}&rdquo;
                       </p>
                     </div>

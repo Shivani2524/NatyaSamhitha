@@ -79,7 +79,7 @@ export function HeroSection({ children, chips }: HeroSectionProps) {
           animate="visible"
           className="font-body text-sm sm:text-base md:text-lg text-[var(--text-cream)]/60 mb-6 italic"
         >
-          &ldquo;Explore the Wisdom of Natya Shastra Through AI&rdquo;
+          &ldquo;Explore the Wisdom of Natyam&rdquo;
         </motion.p>
 
         {/* Search bar slot */}

@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import {
   Cormorant_Garamond,
   Cinzel,
+  Cinzel_Decorative,
+  EB_Garamond,
   Lora,
   Tiro_Devanagari_Sanskrit,
   JetBrains_Mono,
@@ -22,6 +24,21 @@ const cinzel = Cinzel({
   variable: "--font-nav",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800", "900"],
+  display: "swap",
+});
+
+const cinzelDecorative = Cinzel_Decorative({
+  variable: "--font-cinzel-decorative",
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  display: "swap",
+});
+
+const ebGaramond = EB_Garamond({
+  variable: "--font-eb-garamond",
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
@@ -86,6 +103,8 @@ export default function RootLayout({
       className={`
         ${cormorantGaramond.variable}
         ${cinzel.variable}
+        ${cinzelDecorative.variable}
+        ${ebGaramond.variable}
         ${lora.variable}
         ${tiroDevanagari.variable}
         ${jetbrainsMono.variable}

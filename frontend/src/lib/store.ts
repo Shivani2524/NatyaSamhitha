@@ -7,6 +7,7 @@ export interface Session {
   title: string;
   updatedAt: number;
   messages: ChatMessage[];
+  email?: string;
 }
 
 export interface SavedItem {
@@ -16,6 +17,7 @@ export interface SavedItem {
   blockType: string;
   content: string;
   timestamp: number;
+  email?: string;
 }
 
 export interface UserSettings {
@@ -64,7 +66,7 @@ interface AppState {
   activeSessionId: string | null;
   setActiveSessionId: (id: string | null) => void;
   sessions: Record<string, Session>;
-  createNewSession: (id: string, initialQuery: string) => void;
+  createNewSession: (id: string, initialQuery: string, email?: string) => void;
   addSession: (id: string, title: string) => void;
   removeSession: (id: string) => void;
   addMessageToSession: (sessionId: string, message: ChatMessage) => void;
@@ -138,12 +140,12 @@ export const useAppStore = create<AppState>()(
       activeSessionId: null,
       setActiveSessionId: (id) => set({ activeSessionId: id }),
       sessions: {},
-      createNewSession: (id: string, initialQuery: string) =>
+      createNewSession: (id: string, initialQuery: string, email?: string) =>
         set((state) => ({
           activeSessionId: id,
           sessions: {
             ...state.sessions,
-            [id]: { id, title: initialQuery, updatedAt: Date.now(), messages: [] },
+            [id]: { id, title: initialQuery, updatedAt: Date.now(), messages: [], email },
           },
         })),
       addSession: (id: string, title: string) =>

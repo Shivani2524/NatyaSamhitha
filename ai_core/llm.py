@@ -1,7 +1,7 @@
 """
 LLM Interaction Module
 Handles OpenRouter API calls for both streaming and non-streaming responses.
-Uses DeepSeek V3 as the default generation model via OpenRouter.
+Uses Google Gemini 2.5 Pro Preview as the default generation model via OpenRouter.
 """
 
 from typing import List, Dict, Any, AsyncGenerator, Optional
@@ -27,7 +27,7 @@ async def generate_rag_response(query: str, context_shlokas: List[Dict[str, Any]
         response = await client.chat.completions.create(
             model=ai_settings.LLM_MODEL,
             messages=messages,
-            max_tokens=800,
+            max_tokens=300,
             temperature=0.3
         )
         return response.choices[0].message.content or ""
@@ -50,7 +50,7 @@ async def stream_explanation(query: str, context_shlokas: List[Dict[str, Any]], 
         stream = await client.chat.completions.create(
             model=ai_settings.LLM_MODEL,
             messages=messages,
-            max_tokens=800,
+            max_tokens=300,
             temperature=0.3,
             stream=True
         )

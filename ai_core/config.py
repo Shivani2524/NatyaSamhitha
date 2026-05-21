@@ -30,7 +30,7 @@ class AISettings:
     # OpenRouter LLM (Generation)
     OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "")
     OPENROUTER_BASE_URL: str = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
-    LLM_MODEL: str = os.getenv("LLM_MODEL", "deepseek/deepseek-chat")
+    LLM_MODEL: str = os.getenv("LLM_MODEL", "google/gemini-2.5-flash")
 
     # OpenRouter LLM (OCR / Vision — used for PDF ingestion only)
     OCR_MODEL: str = os.getenv("OCR_MODEL", "anthropic/claude-sonnet-4")

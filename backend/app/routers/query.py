@@ -11,6 +11,7 @@ import json
 import asyncio
 import time
 from ai_core.utils import format_shloka
+from ai_core.config import ai_settings
 import uuid
 
 router = APIRouter()
@@ -51,7 +52,7 @@ async def submit_query(request: Request, body: QueryRequest):
         db_execute(
             """INSERT INTO query_logs (query_text, response_text, latency_ms, model_used)
                VALUES (%s, %s, %s, %s)""",
-            (body.query, result["explanation"][:2000], latency_ms, "deepseek-v3"),
+            (body.query, result["explanation"][:2000], latency_ms, ai_settings.LLM_MODEL),
             fetch=False
         )
     except Exception as e:
@@ -128,7 +129,7 @@ async def stream_query(request: Request, body: QueryRequest):
             db_execute(
                 """INSERT INTO query_logs (query_text, response_text, latency_ms, model_used)
                    VALUES (%s, %s, %s, %s)""",
-                (body.query, full_explanation[:2000], latency_ms, "deepseek-v3"),
+                (body.query, full_explanation[:2000], latency_ms, ai_settings.LLM_MODEL),
                 fetch=False
             )
         except Exception as e:

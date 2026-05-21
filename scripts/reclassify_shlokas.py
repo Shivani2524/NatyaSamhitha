@@ -3,7 +3,7 @@
 Option B-Lite: Re-classify existing shloka chunks.
 
 Reads the 1,000 existing rows from the shlokas table, sends each chunk's
-raw text to DeepSeek Chat to separate it into proper fields:
+raw text to Gemini 2.5 Pro Preview to separate it into proper fields:
   - sanskrit    → Devanagari text only (or NULL)
   - shloka_iast → IAST transliteration only (or NULL)
   - translation → English translation / commentary
@@ -33,7 +33,7 @@ from ai_core.db import get_db_connection
 
 # ── Configuration ──────────────────────────────────────────────────────────────
 
-MODEL = "deepseek/deepseek-chat"  # Cheap & fast — ~$0.14/1M input tokens
+MODEL = "google/gemini-2.5-pro-preview"  # Advanced & precise
 MAX_WORKERS = 5                    # Concurrent API calls
 BATCH_SIZE = 50                    # Commit to DB every N rows
 
@@ -69,7 +69,7 @@ def create_client() -> OpenAI:
 
 
 def classify_chunk(client: OpenAI, raw_text: str, row_id: str) -> dict | None:
-    """Send a single chunk to DeepSeek for field classification."""
+    """Send a single chunk to Gemini for field classification."""
     try:
         response = client.chat.completions.create(
             model=MODEL,
