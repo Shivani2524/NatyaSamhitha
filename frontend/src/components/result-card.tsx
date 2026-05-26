@@ -39,26 +39,22 @@ export function ResultCard({ shloka, index }: ResultCardProps) {
           </div>
         )}
 
-        {/* Shloka text (Sanskrit) */}
-        {shloka.sanskrit && (
-          <div className="mb-4 pl-4 border-l-2 border-amber-400">
-            <p
-              className="
-                font-serif text-lg leading-relaxed text-stone-900 font-medium
-                whitespace-pre-line tracking-wide
-              "
-              lang="sa"
-            >
-              {shloka.sanskrit}
+        {/* Shloka text (Sanskrit & English in one line, gold color) */}
+        {(shloka.sanskrit || shloka.shloka_iast || shloka.transliteration) && (
+          <div className="mb-4 p-3 rounded-xl border border-yellow-600/30" style={{ backgroundColor: "var(--sidebar)", color: "var(--gold-bright)" }}>
+            <p className="font-medium text-center flex flex-wrap justify-center items-center gap-x-2.5">
+              {shloka.sanskrit && (
+                <span className="font-serif text-lg font-bold" style={{ color: "var(--gold-bright)" }}>
+                  {shloka.sanskrit.replace(/\n/g, " ").trim()}
+                </span>
+              )}
+              {(shloka.shloka_iast || shloka.transliteration) && (
+                <span className="text-sm italic font-sans" style={{ color: "var(--gold-bright)" }}>
+                  ({(shloka.shloka_iast || shloka.transliteration || "").replace(/^IAST:\s*/i, "").replace(/\n/g, " ").trim()})
+                </span>
+              )}
             </p>
           </div>
-        )}
-
-        {/* Transliteration (from shloka_iast or transliteration) */}
-        {(shloka.shloka_iast || shloka.transliteration) && (
-          <p className="text-sm text-stone-500 italic mb-4 leading-relaxed">
-            {shloka.shloka_iast || shloka.transliteration}
-          </p>
         )}
 
         {/* Translation */}

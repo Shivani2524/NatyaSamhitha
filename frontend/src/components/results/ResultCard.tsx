@@ -43,6 +43,25 @@ const renderExplanation = (text: string) => {
       const iastLines: string[] = [];
       
       for (const line of lines) {
+        // Clean line to check for headings or metadata to render outside the shloka box
+        const cleanLine = line.replace(/^([#*_\s]+)/, "").replace(/([#*_\s]+)$/, "").trim();
+        const isHeader = 
+          line.startsWith("#") ||
+          /^(?:SHLOKA\s+REFERENCE|REFERENCE|SHLOKA|SOURCE|ORIGIN)$/i.test(cleanLine);
+
+        if (isHeader) {
+          const headingText = cleanLine || "SHLOKA REFERENCE";
+          elements.push(
+            <strong 
+              key={`shloka-header-${i}-${line}`} 
+              className="font-nav text-[0.9rem] tracking-[0.14em] text-[var(--gold-bright)] mt-5 mb-2 uppercase block"
+            >
+              {headingText}
+            </strong>
+          );
+          continue;
+        }
+
         // Strip any "IAST:" or "IAST :" prefix
         const stripped = line.replace(/^IAST\s*:\s*/i, "");
         if (/[\u0900-\u097F]/.test(stripped)) {
@@ -52,28 +71,32 @@ const renderExplanation = (text: string) => {
         }
       }
       
-      const shlokaText = devanagariLines.join("\n");
-      const iastText = iastLines.join("\n");
+      const shlokaText = devanagariLines.join(" ").trim();
+      const iastText = iastLines.join(" ").trim();
       
-      elements.push(
-        <div key={`shloka-${i}`}>
-          <div 
-            className="p-3 rounded-md my-3 border border-yellow-600/30"
-            style={{ backgroundColor: "var(--shloka-box-bg)", color: "var(--shloka-box-text)" }}
-          >
-            {/* Line 1: Sanskrit */}
-            <p className="font-sanskrit text-xl text-center whitespace-pre-line font-bold">
-              {shlokaText}
-            </p>
-            {/* Line 2: IAST (smaller, italic) */}
-            {iastText && (
-              <p className="text-sm italic mt-2 leading-relaxed font-body text-center opacity-90">
-                {iastText}
+      if (shlokaText || iastText) {
+        elements.push(
+          <div key={`shloka-${i}`}>
+            <div 
+              className="p-3 rounded-md my-3 border border-yellow-600/30 text-center"
+              style={{ backgroundColor: "var(--sidebar)", color: "var(--gold-bright)" }}
+            >
+              <p className="font-medium inline-flex flex-wrap justify-center items-center gap-x-2.5">
+                {shlokaText && (
+                  <span className="font-sanskrit text-xl font-bold">
+                    {shlokaText}
+                  </span>
+                )}
+                {iastText && (
+                  <span className="text-sm italic font-body">
+                    ({iastText})
+                  </span>
+                )}
               </p>
-            )}
+            </div>
           </div>
-        </div>
-      );
+        );
+      }
     } else {
       // Normal paragraph (English explanation)
       const isHeader = para.startsWith("**") || para.startsWith("#") || para === "SHLOKA REFERENCE";
@@ -151,41 +174,34 @@ export function ResultCard({ sloka, index }: ResultCardProps) {
         {/* Ghungroo divider */}
         <GhungrooSeparator animate={false} className="mb-5" />
 
-        {/* Sacred Shloka text — dynamically switches between Sanskrit / IAST */}
-        {primaryText && (
+        {/* Sacred Shloka text — Sanskrit and English in one line in gold color */}
+        {(sloka.sanskrit || sloka.shloka_iast || sloka.transliteration) && (
           <motion.div
             variants={inkReveal}
             initial="hidden"
             animate="visible"
             transition={{ delay: index * 0.12 + 0.2 }}
             className="sacred-content mb-6 p-5 sm:p-6 rounded-xl border border-[#5A0606] relative overflow-hidden"
-            style={{ backgroundColor: "#F0DFC0" }}
+            style={{ backgroundColor: "var(--sidebar)" }}
           >
             {/* Subtle light effect inside the sloka box */}
             <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/5 to-transparent pointer-events-none" />
             
             <p
-              className={`
-                ${isDevanagari ? "font-sanskrit text-2xl sm:text-3xl leading-[2.2]" : "font-body text-lg sm:text-xl leading-[1.9] italic"}
-                font-medium
-                whitespace-pre-line tracking-wide relative z-10
-              `}
-              lang={isDevanagari ? "sa" : "sa-Latn"}
-              style={{
-                color: "#3B0505",
-                textShadow: "none",
-              }}
+              className="font-medium text-center relative z-10 flex flex-wrap justify-center items-center gap-x-2.5 gap-y-1"
+              style={{ color: "var(--gold-bright)" }}
             >
-              {primaryText}
+              {sloka.sanskrit && (
+                <span className="font-sanskrit text-xl sm:text-2xl leading-normal">
+                  {sloka.sanskrit.replace(/\n/g, " ").trim()}
+                </span>
+              )}
+              {(sloka.shloka_iast || sloka.transliteration) && (
+                <span className="font-body text-base italic leading-normal">
+                  ({(sloka.shloka_iast || sloka.transliteration || "").replace(/^IAST:\s*/i, "").replace(/\n/g, " ").trim()})
+                </span>
+              )}
             </p>
-            {scriptMode === "devanagari" && (sloka.shloka_iast || sloka.transliteration) && (
-              <p className="text-sm text-[#3B0505]/80 italic mt-4 leading-relaxed font-body whitespace-pre-line relative z-10">
-                {(sloka.shloka_iast || sloka.transliteration || "").replace(/^IAST:\s*/i, "").replace(
-                  / (Chapter|Adhyaya)/g,
-                  "\n\n$1"
-                )}
-              </p>
-            )}
           </motion.div>
         )}
 

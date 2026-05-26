@@ -42,7 +42,7 @@ export function Header({ showBack = false, title }: HeaderProps) {
       {/* Nataraja icon (subtle SVG) */}
       <div className="flex items-center gap-2">
         <span className="font-serif text-sm font-semibold text-stone-600 tracking-wide">
-          {title || "Natya Samhitha"}
+          {title || "Natya Samhita"}
         </span>
       </div>
     </motion.header>

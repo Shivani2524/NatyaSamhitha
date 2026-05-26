@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+html {
+  font-size: 17.5px;
+}
+
 :root {
   /* Deep, almost black void with warm undertone */
   --admin-bg: #0A0404; 
@@ -112,3 +116,10 @@ h1, h2, h3, h4, h5, h6, .font-display {
 .delay-6 { animation-delay: 0.3s; }
 .delay-7 { animation-delay: 0.35s; }
 .delay-8 { animation-delay: 0.4s; }
+
+/* Table cell styling to prevent overlapping text */
+table th, table td {
+  padding: 14px 20px !important;
+  vertical-align: middle;
+}
+

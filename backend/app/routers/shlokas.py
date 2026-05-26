@@ -10,10 +10,11 @@ async def get_shloka(id: str):
     """Fetch a single shloka by its UUID from the database."""
     results = execute_query(
         """
-        SELECT id, shloka_iast, sanskrit, transliteration, translation,
-               explanation, application, chapter, category
-        FROM shlokas
-        WHERE id = %s
+        SELECT s.id, s.shloka_iast, s.sanskrit, s.transliteration, s.translation,
+               s.explanation, s.application, s.chapter, s.category
+        FROM shlokas s
+        JOIN documents d ON s.document_id = d.id
+        WHERE s.id = %s AND LOWER(d.source_type) != 'pdf'
         """,
         (id,)
     )

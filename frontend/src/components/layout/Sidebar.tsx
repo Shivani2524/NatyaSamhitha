@@ -22,7 +22,6 @@ export function Sidebar() {
   } = useAppStore();
   const [savedOpen, setSavedOpen] = useState(true);
   const [isAdminUser, setIsAdminUser] = useState(false);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
 
   // Check if user has an admin role for the admin portal link
   useEffect(() => {
@@ -32,7 +31,6 @@ export function Sidebar() {
     );
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
-        setUserEmail(session.user.email || null);
         const role = session.user.app_metadata?.role;
         if (["super_admin", "admin", "moderator"].includes(role)) {
           setIsAdminUser(true);
@@ -50,11 +48,9 @@ export function Sidebar() {
   };
 
   const sortedSessions = Object.values(sessions)
-    .filter(session => (session.email || null) === userEmail)
     .sort((a, b) => b.updatedAt - a.updatedAt);
 
-  const filteredSavedItems = savedItems
-    .filter(item => (item.email || null) === userEmail);
+  const filteredSavedItems = savedItems;
 
   if (pathname === "/login") {
     return null;
@@ -113,11 +109,11 @@ export function Sidebar() {
             <Link
               href="/"
               className="group"
-              aria-label="Natya Samhitha Home"
+              aria-label="Natya Samhita Home"
               onClick={() => typeof window !== "undefined" && window.innerWidth < 768 && setSidebarOpen(false)}
             >
               <span className="font-nav text-[1rem] tracking-[0.1em] uppercase text-[var(--gold-bright)] font-bold">
-                Natya Samhitha
+                Natya Samhita
               </span>
             </Link>
           </div>
@@ -287,9 +283,6 @@ export function Sidebar() {
               <Settings className="w-4 h-4" />
               <span>Settings</span>
             </button>
-            <p className="font-nav text-[0.7rem] tracking-[0.3em] text-[var(--gold-royal)]/40 uppercase text-center">
-              Natya Samhitha
-            </p>
           </div>
         </div>
       </motion.aside>

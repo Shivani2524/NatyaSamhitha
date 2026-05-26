@@ -5,8 +5,8 @@ import { ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const faqs = [
-  { q: "What is Natya Samhitha?", a: "Natya Samhitha is an AI-powered research tool for exploring the Natya Shastra and related Sanskrit texts. It uses Retrieval-Augmented Generation (RAG) to provide accurate, source-backed responses." },
-  { q: "Is this app free?", a: "Yes, Natya Samhitha is completely free and open-source. There are no subscription plans or paywalls." },
+  { q: "What is Natya Samhita?", a: "Natya Samhita is an AI-powered research tool for exploring the Natya Shastra and related Sanskrit texts. It uses Retrieval-Augmented Generation (RAG) to provide accurate, source-backed responses." },
+  { q: "Is this app free?", a: "Yes, Natya Samhita is completely free and open-source. There are no subscription plans or paywalls." },
   { q: "Can I copy the shlokas?", a: "To protect the integrity of the texts, direct copying is disabled. You can export conversations as watermarked PDFs through the secure export feature." },
   { q: "What scripts are supported?", a: "We support both Devanagari (देवनागरी) and IAST (International Alphabet of Sanskrit Transliteration). You can toggle between them or set a default in Preferences." },
   { q: "How accurate are the translations?", a: "Translations are AI-generated using retrieval-augmented generation from verified source texts. While we strive for accuracy, always cross-reference with a scholar for critical academic research." },

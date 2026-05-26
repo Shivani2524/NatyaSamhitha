@@ -21,29 +21,38 @@ for env_path in _env_candidates:
         break
 
 
+def _clean(val: str | None) -> str:
+    if not val:
+        return ""
+    return val.strip().strip('"\'')
+
+
 class AISettings:
     """Settings for the AI/LLM pipeline — fully independent from backend config."""
 
     # Database (needed for vector search + ingestion)
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "")
+    DATABASE_URL: str = _clean(os.getenv("DATABASE_URL", ""))
 
     # OpenRouter LLM (Generation)
-    OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "")
-    OPENROUTER_BASE_URL: str = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
-    LLM_MODEL: str = os.getenv("LLM_MODEL", "deepseek/deepseek-chat")
+    OPENROUTER_API_KEY: str = _clean(os.getenv("OPENROUTER_API_KEY", ""))
+    OPENROUTER_BASE_URL: str = _clean(os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"))
+    LLM_MODEL: str = _clean(os.getenv("LLM_MODEL", "deepseek/deepseek-chat"))
 
     # OpenRouter LLM (OCR / Vision — used for PDF ingestion only)
-    OCR_MODEL: str = os.getenv("OCR_MODEL", "anthropic/claude-sonnet-4")
+    OCR_MODEL: str = _clean(os.getenv("OCR_MODEL", "anthropic/claude-sonnet-4"))
 
     # Upstash Redis Cache
-    UPSTASH_REDIS_REST_URL: str = os.getenv("UPSTASH_REDIS_REST_URL") or os.getenv("UPSTASH_REDIS_URL") or ""
-    UPSTASH_REDIS_REST_TOKEN: str = os.getenv("UPSTASH_REDIS_REST_TOKEN") or os.getenv("UPSTASH_REDIS_TOKEN") or ""
+    UPSTASH_REDIS_REST_URL: str = _clean(os.getenv("UPSTASH_REDIS_REST_URL") or os.getenv("UPSTASH_REDIS_URL") or "")
+    UPSTASH_REDIS_REST_TOKEN: str = _clean(os.getenv("UPSTASH_REDIS_REST_TOKEN") or os.getenv("UPSTASH_REDIS_TOKEN") or "")
 
     # Cohere API Key for Reranking
-    COHERE_API_KEY: str = os.getenv("COHERE_API_KEY", "")
+    COHERE_API_KEY: str = _clean(os.getenv("COHERE_API_KEY", ""))
+
+    # Hugging Face Token (API mode embeddings)
+    HF_TOKEN: str = _clean(os.getenv("HF_TOKEN", ""))
 
     # Embedding Model
-    EMBEDDING_MODE: str = os.getenv("EMBEDDING_MODE", "local")
+    EMBEDDING_MODE: str = _clean(os.getenv("EMBEDDING_MODE", "local"))
     EMBEDDING_MODEL_NAME: str = "BAAI/bge-base-en-v1.5"
     EMBEDDING_DIMENSION: int = 768
     RERANKER_MODEL_NAME: str = "BAAI/bge-reranker-base"

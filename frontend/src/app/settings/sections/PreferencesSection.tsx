@@ -8,8 +8,8 @@ export function PreferencesSection() {
   return (
     <div className="space-y-8 max-w-xl">
       <div>
-        <h2 className="font-nav text-xl tracking-[0.1em] uppercase text-[var(--gold-bright)] mb-1">Preferences</h2>
-        <p className="text-sm text-[var(--muted-foreground)] font-body">Customize your reading experience</p>
+        <h2 className="font-nav text-2xl tracking-[0.1em] uppercase text-[var(--gold-bright)] mb-1">Preferences</h2>
+        <p className="text-base text-[var(--muted-foreground)] font-body">Customize your reading experience</p>
       </div>
 
       {/* Default Script */}
@@ -17,7 +17,7 @@ export function PreferencesSection() {
         <div className="flex gap-2">
           {(["devanagari", "iast"] as const).map((s) => (
             <button key={s} onClick={() => { updateUserSettings({ defaultScript: s }); setScriptMode(s); }}
-              className={`px-4 py-2 rounded-lg text-sm font-body capitalize transition-all ${
+              className={`px-4 py-2 rounded-lg text-base font-body capitalize transition-all ${
                 userSettings.defaultScript === s
                   ? "bg-[var(--gold-royal)]/25 text-[var(--gold-bright)] border border-[var(--gold-royal)]/40"
                   : "bg-[var(--muted)] text-[var(--muted-foreground)] border border-[var(--border)] hover:bg-[var(--accent)]"
@@ -32,7 +32,7 @@ export function PreferencesSection() {
         <div className="flex gap-2">
           {(["small", "medium", "large"] as const).map((size) => (
             <button key={size} onClick={() => updateUserSettings({ fontSize: size })}
-              className={`px-4 py-2 rounded-lg text-sm font-body capitalize transition-all ${
+              className={`px-4 py-2 rounded-lg text-base font-body capitalize transition-all ${
                 userSettings.fontSize === size
                   ? "bg-[var(--gold-royal)]/25 text-[var(--gold-bright)] border border-[var(--gold-royal)]/40"
                   : "bg-[var(--muted)] text-[var(--muted-foreground)] border border-[var(--border)] hover:bg-[var(--accent)]"
@@ -47,7 +47,7 @@ export function PreferencesSection() {
         <div className="flex gap-2">
           {(["dark", "light", "system"] as const).map((t) => (
             <button key={t} onClick={() => updateUserSettings({ theme: t })}
-              className={`px-4 py-2 rounded-lg text-sm font-body capitalize transition-all ${
+              className={`px-4 py-2 rounded-lg text-base font-body capitalize transition-all ${
                 userSettings.theme === t
                   ? "bg-[var(--gold-royal)]/25 text-[var(--gold-bright)] border border-[var(--gold-royal)]/40"
                   : "bg-[var(--muted)] text-[var(--muted-foreground)] border border-[var(--border)] hover:bg-[var(--accent)]"
@@ -62,7 +62,7 @@ export function PreferencesSection() {
         <div className="flex gap-2">
           {([["always", "Always Show"], ["hover", "Show on Hover"]] as const).map(([val, label]) => (
             <button key={val} onClick={() => updateUserSettings({ inlineTranslation: val })}
-              className={`px-4 py-2 rounded-lg text-sm font-body transition-all ${
+              className={`px-4 py-2 rounded-lg text-base font-body transition-all ${
                 userSettings.inlineTranslation === val
                   ? "bg-[var(--gold-royal)]/25 text-[var(--gold-bright)] border border-[var(--gold-royal)]/40"
                   : "bg-[var(--muted)] text-[var(--muted-foreground)] border border-[var(--border)] hover:bg-[var(--accent)]"
@@ -90,7 +90,7 @@ export function PreferencesSection() {
       <SettingRow label="Audio Pronunciation Speed" description="Coming soon — text-to-speech for chanting">
         <div className="flex gap-2 opacity-40 pointer-events-none">
           {["Slow", "Medium", "Fast"].map((s) => (
-            <span key={s} className="px-4 py-2 rounded-lg text-sm font-body bg-[var(--muted)] text-[var(--muted-foreground)] border border-[var(--border)]">{s}</span>
+            <span key={s} className="px-4 py-2 rounded-lg text-base font-body bg-[var(--muted)] text-[var(--muted-foreground)] border border-[var(--border)]">{s}</span>
           ))}
         </div>
       </SettingRow>
@@ -102,11 +102,10 @@ function SettingRow({ label, description, children }: { label: string; descripti
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-[var(--card)] border border-[var(--border)]">
       <div>
-        <p className="text-sm text-[var(--foreground)] font-body font-medium">{label}</p>
-        <p className="text-xs text-[var(--muted-foreground)] font-body mt-0.5">{description}</p>
+        <p className="text-base text-[var(--foreground)] font-body font-semibold">{label}</p>
+        <p className="text-sm text-[var(--muted-foreground)] font-body mt-0.5">{description}</p>
       </div>
       <div className="shrink-0">{children}</div>
     </div>
   );
 }
-

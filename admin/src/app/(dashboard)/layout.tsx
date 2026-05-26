@@ -63,7 +63,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="admin-sidebar__brand">
           {!collapsed && (
             <>
-              <div className="admin-sidebar__brand-title">नाट्य संहिता</div>
+              <div className="admin-sidebar__brand-title">Natya Samhita</div>
               <div className="admin-sidebar__brand-subtitle">
                 <span className="admin-sidebar__live-dot" />
                 <span>Admin Portal</span>
@@ -159,6 +159,24 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           width: 64px;
         }
 
+        .admin-sidebar--collapsed .admin-sidebar__brand {
+          padding: 20px 0 16px;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+        }
+
+        .admin-sidebar--collapsed .admin-sidebar__collapse-btn {
+          position: relative;
+          right: auto;
+          top: auto;
+        }
+
+        .admin-sidebar--collapsed .admin-sidebar__footer {
+          justify-content: center;
+          padding: 12px 0;
+        }
+
         /* Brand */
         .admin-sidebar__brand {
           padding: 20px 16px 16px;
@@ -170,10 +188,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         }
 
         .admin-sidebar__brand-title {
-          font-size: 22px;
+          font-size: 26px;
           color: var(--admin-gold);
           font-weight: 500;
-          font-family: var(--font-sanskrit), serif;
+          font-family: var(--font-display), serif;
           line-height: 1.3;
         }
 
@@ -181,7 +199,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           display: flex;
           align-items: center;
           gap: 6px;
-          font-size: 11px;
+          font-size: 13px;
           color: var(--admin-text-dim);
           text-transform: uppercase;
           letter-spacing: 0.1em;
@@ -231,7 +249,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         }
 
         .admin-sidebar__section-title {
-          font-size: 10px;
+          font-size: 12px;
           text-transform: uppercase;
           letter-spacing: 0.12em;
           color: var(--admin-text-dim);
@@ -266,7 +284,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 13px;
+          font-size: 15px;
           font-weight: 600;
           flex-shrink: 0;
         }
@@ -276,7 +294,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         }
 
         .admin-sidebar__user-email {
-          font-size: 13px;
+          font-size: 15px;
           font-weight: 500;
           color: var(--admin-text);
           white-space: nowrap;
@@ -285,7 +303,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         }
 
         .admin-sidebar__user-role {
-          font-size: 11px;
+          font-size: 13px;
           color: var(--admin-text-dim);
         }
 
@@ -346,7 +364,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           gap: 10px;
           padding: 8px 12px;
           border-radius: 8px;
-          font-size: 13px;
+          font-size: 15px;
           color: var(--admin-text-dim);
           text-decoration: none;
           transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -363,6 +381,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           color: var(--admin-gold) !important;
           background: var(--admin-gold-dim) !important;
           border-color: rgba(184, 134, 11, 0.25);
+        }
+
+        .admin-sidebar--collapsed .admin-sidebar__nav-item {
+          justify-content: center;
+          padding: 8px 0;
         }
       `}</style>
     </div>

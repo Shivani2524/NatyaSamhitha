@@ -12,7 +12,7 @@ export function AboutSection() {
 
       {/* Project Info */}
       <div className="p-5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3">
-        <h3 className="text-lg font-nav text-[var(--gold-bright)] tracking-wider">Natya Samhitha</h3>
+        <h3 className="text-lg font-nav text-[var(--gold-bright)] tracking-wider">Natya Samhita</h3>
         <p className="text-xs text-[var(--muted-foreground)] font-body">Version 1.0.0-beta</p>
         <p className="text-sm text-[var(--foreground)]/60 font-body leading-relaxed">
           An AI-powered scholarly assistant for exploring the Natya Shastra — the ancient Sanskrit

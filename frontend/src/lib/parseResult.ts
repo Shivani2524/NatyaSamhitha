@@ -90,6 +90,18 @@ export function parseAIResponse(raw: string): string {
       const iastLines: string[] = [];
       
       for (const line of allLines) {
+        // Clean line to check for headings or metadata to render outside the shloka box
+        const cleanLine = line.replace(/^([#*_\s]+)/, "").replace(/([#*_\s]+)$/, "").trim();
+        const isHeader = 
+          line.startsWith("#") ||
+          /^(?:SHLOKA\s+REFERENCE|REFERENCE|SHLOKA|SOURCE|ORIGIN)$/i.test(cleanLine);
+
+        if (isHeader) {
+          const headingText = cleanLine || "SHLOKA REFERENCE";
+          html += `<strong aria-label="${headingText}">${headingText}</strong>`;
+          continue;
+        }
+
         // Sometimes the LLM puts Devanagari and IAST on the same line like:
         // "सस्कृतम् IAST: samskrtam"
         const iastMatch = line.match(/\bIAST\s*:\s*/i);
@@ -111,13 +123,20 @@ export function parseAIResponse(raw: string): string {
         }
       }
       
-      // Render as a consistent shloka block: Devanagari first, then IAST below
-      html += '<div class="sloka-block" lang="sa">';
-      html += `<div class="sloka-devanagari">${devanagariLines.join("<br/>")}</div>`;
-      if (iastLines.length > 0) {
-        html += `<div class="sloka-iast">${iastLines.join("<br/>")}</div>`;
+      // Render as a consistent shloka block: Sanskrit in one line and next to that English sloka
+      if (devanagariLines.length > 0 || iastLines.length > 0) {
+        html += '<div class="sloka-block" lang="sa">';
+        const sanskritOneLine = devanagariLines.join(" ").trim();
+        const englishOneLine = iastLines.join(" ").trim();
+        
+        if (sanskritOneLine) {
+          html += `<span class="sloka-devanagari" style="color: var(--gold-bright); font-size: 1.35rem; font-family: var(--font-sanskrit), serif; font-weight: 500;">${sanskritOneLine}</span>`;
+        }
+        if (englishOneLine) {
+          html += `<span class="sloka-iast" style="color: var(--gold-bright); font-family: var(--font-body), serif; font-size: 1.1rem; font-style: italic; margin-left: 0.5rem;"> (${englishOneLine})</span>`;
+        }
+        html += '</div>';
       }
-      html += '</div>';
       continue;
     }
 
@@ -142,7 +161,8 @@ export function parseAIResponse(raw: string): string {
     };
     const flushSloka = () => {
       if (currentSloka) {
-        html += `<div class="sloka-block" lang="sa">${currentSloka.trim()}</div>`;
+        const cleaned = currentSloka.replace(/<br\s*\/?>/gi, " ").trim();
+        html += `<div class="sloka-block" lang="sa"><span class="sloka-devanagari" style="color: var(--gold-bright); font-size: 1.35rem; font-family: var(--font-sanskrit), serif; font-weight: 500;">${cleaned}</span></div>`;
         currentSloka = "";
       }
     };
@@ -215,6 +235,7 @@ export function parseAIResponse(raw: string): string {
       .filter((line) => line.length > 0);
 
     if (questions.length > 0) {
+      html += '<div class="related-topics-separator"></div>';
       html += '<div class="related-topics">';
       html += '<strong aria-label="Relevant Topics">Relevant Topics</strong>';
       html += '<div class="related-questions">';
@@ -233,28 +254,127 @@ export function parseAIResponse(raw: string): string {
  * and "You might also explore" suggestions.
  */
 function inlineFormat(text: string): string {
-  return (
-    text
-      // Strip out "IAST:" or "**IAST:**" anywhere it appears as a label
-      .replace(/(?:\*+)?IAST:(?:\*+)?\s*/gi, "")
-      // Bold: **text**
-      .replace(/\*\*\s*(.+?)\s*\*\*/g, "<strong>$1</strong>")
-      // Italic: *text* (single asterisks)
-      .replace(/\*([^*]+)\*/g, '<em class="sanskrit-term">$1</em>')
-      // Sanskrit Term: [S|term|brief tag|meaning]
-      .replace(
-        /\[\s*S\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^\]]+?)\s*\]/g,
-        '<span class="term-tooltip sanskrit" tabindex="0" aria-label="$3" role="button">$1<span class="tooltip-content"><strong class="tag">$2</strong><br/>$3</span></span>'
-      )
-      // English Term: [E|term|meaning]
-      .replace(
-        /\[\s*E\s*\|\s*([^|]+?)\s*\|\s*([^\]]+?)\s*\]/g,
-        '<span class="term-tooltip english" tabindex="0" aria-label="$2" role="button">$1<span class="tooltip-content">$2</span></span>'
-      )
-      // "You might also explore" suggestions
-      .replace(
-        /\*+You might also explore: "(.+?)"\*+/gi,
-        '<div class="next-suggestion" role="button" tabindex="0" data-topic="$1">You might also explore: <em>"$1"</em></div>'
-      )
+  // Strip out "IAST:" or "**IAST:**" anywhere it appears as a label
+  let formatted = text.replace(/(?:\*+)?IAST:(?:\*+)?\s*/gi, "");
+  // Bold: **text**
+  formatted = formatted.replace(/\*\*\s*(.+?)\s*\*\*/g, "<strong>$1</strong>");
+  // Italic: *text* (single asterisks)
+  formatted = formatted.replace(/\*([^*]+)\*/g, '<em class="sanskrit-term">$1</em>');
+  
+  // Parse and format nested/regular custom tags [S|...] and [E|...]
+  formatted = parseAndFormatTags(formatted);
+
+  // "You might also explore" suggestions
+  formatted = formatted.replace(
+    /\*+You might also explore: "(.+?)"\*+/gi,
+    '<div class="next-suggestion" role="button" tabindex="0" data-topic="$1">You might also explore: <em>"$1"</em></div>'
   );
+
+  return formatted;
+}
+
+/**
+ * Recursively flattens any nested [S|...] or [E|...] tags into their plain terms.
+ * Used to clean the meanings of nested tags to prevent broken/nested HTML.
+ */
+function flattenTags(str: string): string {
+  let prev = "";
+  let current = str;
+  while (current !== prev) {
+    prev = current;
+    current = current.replace(/\[\s*S\s*\|\s*([^|]+?)\s*\|[^\]]+?\]/g, "$1");
+    current = current.replace(/\[\s*E\s*\|\s*([^|]+?)\s*\|[^\]]+?\]/g, "$1");
+  }
+  return current;
+}
+
+/**
+ * Splits a string by '|' only at the top level (ignoring '|' inside nested brackets).
+ */
+function splitTopLevel(str: string): string[] {
+  const parts: string[] = [];
+  let current = "";
+  let bracketCount = 0;
+  
+  for (let i = 0; i < str.length; i++) {
+    const char = str[i];
+    if (char === "[") {
+      bracketCount++;
+      current += char;
+    } else if (char === "]") {
+      bracketCount--;
+      current += char;
+    } else if (char === "|" && bracketCount === 0) {
+      parts.push(current);
+      current = "";
+    } else {
+      current += char;
+    }
+  }
+  parts.push(current);
+  return parts;
+}
+
+/**
+ * Processes a single top-level custom tag (e.g. S|term|tag|meaning or E|term|meaning)
+ * and turns it into a structured HTML tooltip, flattening any nested tags within its meaning.
+ */
+function processSingleTag(tagContent: string): string {
+  const parts = splitTopLevel(tagContent);
+  const type = parts[0]?.trim();
+  
+  if (type === "S" && parts.length >= 4) {
+    const term = parts[1]?.trim() || "";
+    const tag = parts[2]?.trim() || "";
+    const rawMeaning = parts.slice(3).join("|");
+    const meaning = flattenTags(rawMeaning).trim();
+    const escapedMeaning = meaning.replace(/"/g, "&quot;");
+    
+    return `<span class="term-tooltip sanskrit" tabindex="0" aria-label="${escapedMeaning}" role="button">${term}<span class="tooltip-content"><strong class="tag">${tag}</strong><br/>${meaning}</span></span>`;
+  } else if (type === "E" && parts.length >= 3) {
+    const term = parts[1]?.trim() || "";
+    const rawMeaning = parts.slice(2).join("|");
+    const meaning = flattenTags(rawMeaning).trim();
+    const escapedMeaning = meaning.replace(/"/g, "&quot;");
+    
+    return `<span class="term-tooltip english" tabindex="0" aria-label="${escapedMeaning}" role="button">${term}<span class="tooltip-content">${meaning}</span></span>`;
+  }
+  
+  return `[${tagContent}]`;
+}
+
+/**
+ * Scans the text to parse top-level [S|...] and [E|...] tags, correctly
+ * handling any nested tags within them.
+ */
+function parseAndFormatTags(text: string): string {
+  let result = "";
+  let i = 0;
+  
+  while (i < text.length) {
+    if (text[i] === "[" && (text[i+1] === "S" || text[i+1] === "E") && text[i+2] === "|") {
+      let bracketCount = 1;
+      let j = i + 3;
+      while (j < text.length && bracketCount > 0) {
+        if (text[j] === "[") {
+          bracketCount++;
+        } else if (text[j] === "]") {
+          bracketCount--;
+        }
+        j++;
+      }
+      
+      if (bracketCount === 0) {
+        const tagContent = text.substring(i + 1, j - 1);
+        result += processSingleTag(tagContent);
+        i = j;
+        continue;
+      }
+    }
+    
+    result += text[i];
+    i++;
+  }
+  
+  return result;
 }

@@ -208,7 +208,7 @@ export function ReportBugModal() {
                     </div>
                     <h3 className="font-nav text-xl text-[#FFD700] uppercase tracking-widest">Report Submitted</h3>
                     <p className="text-sm font-body text-[#FFFFFF]">
-                      Thank you for helping us improve Natya Samhitha! We will get back to you soon.
+                      Thank you for helping us improve Natya Samhita! We will get back to you soon.
                     </p>
                   </motion.div>
                 ) : (

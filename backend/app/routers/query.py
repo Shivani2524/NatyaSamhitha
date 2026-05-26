@@ -48,7 +48,7 @@ async def submit_query(request: Request, body: QueryRequest):
 
     # Log to query_logs for admin analytics
     try:
-        shloka_ids = [s.id for s in result["shlokas"] if hasattr(s, 'id')] if result["shlokas"] else []
+        shloka_ids = [s["id"] for s in result["shlokas"] if isinstance(s, dict) and "id" in s] if result["shlokas"] else []
         db_execute(
             """INSERT INTO query_logs (query_text, response_text, latency_ms, model_used)
                VALUES (%s, %s, %s, %s)""",

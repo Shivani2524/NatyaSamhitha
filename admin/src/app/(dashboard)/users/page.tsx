@@ -79,7 +79,7 @@ export default function UsersPage() {
   const totalPages = Math.ceil(total / 20);
 
   return (
-    <motion.div className="space-y-6" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+    <motion.div className="flex flex-col" style={{ gap: "24px" }} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
       <div>
         <h1 className="text-2xl font-bold" style={{ color: "var(--admin-text)" }}>User Management</h1>
         <p className="text-sm mt-1" style={{ color: "var(--admin-text-dim)" }}>{total} registered users</p>
@@ -87,14 +87,14 @@ export default function UsersPage() {
 
       {/* Search */}
       <form onSubmit={handleSearch} className="flex gap-2">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: "var(--admin-text-dim)" }} />
+        <div className="relative flex-1 max-w-xl">
+          <Search className="absolute" style={{ left: "16px", top: "50%", transform: "translateY(-50%)", width: "18px", height: "18px", color: "var(--admin-text-dim)", pointerEvents: "none" }} />
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by email..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm outline-none"
-            style={{ background: "var(--admin-surface)", border: "1px solid var(--admin-border)", color: "var(--admin-text)" }} />
+            className="w-full rounded-xl outline-none"
+            style={{ paddingLeft: "48px", paddingRight: "18px", paddingTop: "12px", paddingBottom: "12px", background: "var(--admin-surface)", border: "1px solid var(--admin-border)", color: "var(--admin-text)", fontSize: "15px" }} />
         </div>
-        <button type="submit" className="px-4 py-2.5 rounded-xl text-sm font-medium"
-          style={{ background: "var(--admin-gold-dim)", color: "var(--admin-gold)", border: "1px solid rgba(212,160,32,0.2)" }}>
+        <button type="submit" className="rounded-xl font-medium"
+          style={{ paddingLeft: "24px", paddingRight: "24px", paddingTop: "12px", paddingBottom: "12px", background: "var(--admin-gold-dim)", color: "var(--admin-gold)", border: "1px solid rgba(212,160,32,0.2)", fontSize: "15px", cursor: "pointer" }}>
           Search
         </button>
       </form>

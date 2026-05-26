@@ -104,23 +104,33 @@ export default function ContentPage() {
   const canEdit = user && hasPermission(user.role, "admin");
 
   return (
-    <motion.div className="space-y-6" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+    <motion.div className="flex flex-col" style={{ gap: "24px" }} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
       <div>
         <h1 className="text-2xl font-bold" style={{ color: "var(--admin-text)" }}>Content Management</h1>
         <p className="text-sm mt-1" style={{ color: "var(--admin-text-dim)" }}>Manage shlokas, documents, and content quality</p>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 rounded-xl w-fit glass-panel" >
+      <div className="flex rounded-xl w-fit glass-panel" style={{ gap: "6px", padding: "4px" }}>
         {([
           { key: "shlokas", label: "Shlokas", icon: BookOpen },
           { key: "documents", label: "Documents", icon: FileText },
           { key: "quality", label: "Quality", icon: Sparkles },
         ] as const).map(t => (
           <button key={t.key} onClick={() => { setTab(t.key as any); setPage(1); }}
-            className="px-4 py-2 rounded-lg text-sm font-medium transition-all"
-            style={{ background: tab === t.key ? "var(--admin-gold-dim)" : "transparent", color: tab === t.key ? "var(--admin-gold)" : "var(--admin-text-dim)" }}>
-            <t.icon className="w-4 h-4 inline mr-2" />
+            className="font-medium transition-all flex items-center cursor-pointer"
+            style={{ 
+              paddingLeft: "16px", 
+              paddingRight: "16px", 
+              paddingTop: "8px", 
+              paddingBottom: "8px", 
+              borderRadius: "8px",
+              gap: "8px",
+              fontSize: "14px",
+              background: tab === t.key ? "var(--admin-gold-dim)" : "transparent", 
+              color: tab === t.key ? "var(--admin-gold)" : "var(--admin-text-dim)" 
+            }}>
+            <t.icon className="flex-shrink-0" style={{ width: "16px", height: "16px" }} />
             {t.label}
           </button>
         ))}
@@ -131,10 +141,10 @@ export default function ContentPage() {
           {/* Filters */}
           <div className="flex gap-2 flex-wrap">
             <form onSubmit={handleSearchSubmit} className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: "var(--admin-text-dim)" }} />
+              <Search className="absolute" style={{ left: "12px", top: "50%", transform: "translateY(-50%)", width: "16px", height: "16px", color: "var(--admin-text-dim)", pointerEvents: "none" }} />
               <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search shlokas..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm outline-none"
-                style={{ background: "var(--admin-surface)", border: "1px solid var(--admin-border)", color: "var(--admin-text)" }} />
+                className="w-full rounded-xl text-sm outline-none"
+                style={{ paddingLeft: "40px", paddingRight: "16px", paddingTop: "10px", paddingBottom: "10px", background: "var(--admin-surface)", border: "1px solid var(--admin-border)", color: "var(--admin-text)" }} />
             </form>
             <select value={chapter} onChange={e => { setChapter(e.target.value); setPage(1); setTimeout(fetchShlokas, 0); }}
               className="px-3 py-2.5 rounded-xl text-sm outline-none"

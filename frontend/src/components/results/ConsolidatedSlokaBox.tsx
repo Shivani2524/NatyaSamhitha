@@ -12,6 +12,51 @@ interface ConsolidatedSlokaBoxProps {
   slokas: Sloka[];
 }
 
+function cleanTranslation(text: string): string {
+  if (!text) return "";
+  
+  let cleaned = text;
+
+  // 1. Remove academic annotations and footnotes
+  // Remove superscripts
+  cleaned = cleaned.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, "");
+
+  // Remove patterns like "K reads 88b differently." or "K reads differently..."
+  cleaned = cleaned.replace(/[A-Z]\s+reads\s+\w+\s+differently\.?/gi, "");
+  cleaned = cleaned.replace(/[A-Z]\s+reads\s+differently\.?/gi, "");
+
+  // Remove patterns like "Cf. Lévi, p.61."
+  cleaned = cleaned.replace(/Cf\.\s+[A-Za-z]+,\s+p\.\d+\.?/g, "");
+  // General "Cf. [Text]"
+  cleaned = cleaned.replace(/Cf\.\s+[A-Z][a-z]+[a-zA-Z\s,.\d]+/g, "");
+
+  // Remove manuscript variations like "savitarkam, C. (savikalpam, K.)"
+  cleaned = cleaned.replace(/[a-z]+,\s+[A-Z]\.\s*\([^)]*\)\.?/gi, "");
+  cleaned = cleaned.replace(/[a-z]+,\s+[A-Z]\s*\([^)]*\)\.?/gi, "");
+  cleaned = cleaned.replace(/[a-z]+\s+[A-Z]\s*\([^)]*\)\.?/gi, "");
+
+  // Remove coordinate ranges/verse references like "88-90 (C.84-85; KXXV.93-94)." or "90-91 (C.86, K.XXV.95)."
+  cleaned = cleaned.replace(/\d+-\d+\s*\([^)]*\)\.?/g, "");
+  cleaned = cleaned.replace(/\d+-\d+\.?/g, "");
+
+  // Remove empty parentheses left over
+  cleaned = cleaned.replace(/\(\s*\)/g, "");
+
+  // 2. Remove specific academic commentary prefixes
+  cleaned = cleaned.replace(/But all this does not seem to fit in well with the examples of the \w+ available in extant dramas\.?/gi, "");
+
+  // 3. Clean up formatting: multiple spaces, dots, dangling punctuation
+  cleaned = cleaned.replace(/\s+/g, " ");
+  cleaned = cleaned.trim();
+
+  // If the result is empty or too short, return the original text but stripped of footnote symbols
+  if (cleaned.length < 10) {
+    return text.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, "").trim();
+  }
+
+  return cleaned;
+}
+
 export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
   const { scriptMode } = useAppStore();
 
@@ -87,36 +132,34 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
                     </div>
                   )}
 
-                  {/* The Sacred Sanskrit Text Frame */}
+                  {/* The Sacred Sanskrit & English Text Frame */}
                   <div className="sacred-content p-6 sm:p-8 rounded-xl bg-black/25 border border-[#5A0606] relative overflow-hidden shadow-inner">
                     <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/5 via-transparent to-transparent pointer-events-none" />
                     <p
-                      className={`
-                        ${isDevanagari ? "font-sanskrit text-2xl sm:text-3xl md:text-4xl leading-[2.2]" : "font-body text-lg sm:text-xl md:text-2xl leading-[1.9] italic"}
-                        text-[#C9A84C] font-medium text-center
-                        whitespace-pre-line tracking-wide relative z-10
-                      `}
-                      lang={isDevanagari ? "sa" : "sa-Latn"}
+                      className="font-medium text-center relative z-10 flex flex-wrap justify-center items-center gap-x-3 gap-y-1.5"
                       style={{
+                        color: "var(--gold-bright)",
                         textShadow: "0 1px 3px rgba(200, 146, 42, 0.1), 0 0 20px rgba(244, 193, 70, 0.15)",
                       }}
                     >
-                      {primaryText}
+                      {sloka.sanskrit && (
+                        <span className="font-sanskrit text-2xl sm:text-3xl md:text-4xl leading-normal">
+                          {sloka.sanskrit.replace(/\n/g, " ").trim()}
+                        </span>
+                      )}
+                      {(sloka.shloka_iast || sloka.transliteration) && (
+                        <span className="font-body text-lg sm:text-xl md:text-2xl leading-normal italic">
+                          ({(sloka.shloka_iast || sloka.transliteration || "").replace(/^IAST:\s*/i, "").replace(/\n/g, " ").trim()})
+                        </span>
+                      )}
                     </p>
                   </div>
-
-                  {/* Secondary transliteration for accessibility */}
-                  {scriptMode === "devanagari" && (sloka.shloka_iast || sloka.transliteration) && (
-                    <p className="text-sm text-[#C9A84C] italic leading-relaxed font-body text-center px-4 whitespace-pre-line">
-                      {sloka.shloka_iast || sloka.transliteration}
-                    </p>
-                  )}
 
                   {/* Combined Verse Translation directly underneath */}
                   {sloka.translation && (
                     <div className="pt-2 pb-1 text-center px-4">
                       <p className="text-[0.95rem] sm:text-base text-[var(--text-cream)]/90 leading-relaxed font-body italic">
-                        &ldquo;{sloka.translation}&rdquo;
+                        &ldquo;{cleanTranslation(sloka.translation)}&rdquo;
                       </p>
                     </div>
                   )}

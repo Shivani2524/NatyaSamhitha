@@ -155,9 +155,9 @@ export default function AdminDashboard() {
 
       <style dangerouslySetInnerHTML={{ __html: `
         .dash-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
-        .dash-title { font-size: 22px; font-weight: 500; color: var(--admin-text); font-family: var(--font-display), serif; }
-        .dash-date { font-size: 13px; color: var(--admin-text-dim); margin-top: 2px; }
-        .dash-live { display: flex; align-items: center; gap: 6px; background: rgba(16,185,129,0.1); color: #10b981; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; border: 1px solid rgba(16,185,129,0.2); }
+        .dash-title { font-size: 26px; font-weight: 500; color: var(--admin-text); font-family: var(--font-display), serif; }
+        .dash-date { font-size: 15px; color: var(--admin-text-dim); margin-top: 2px; }
+        .dash-live { display: flex; align-items: center; gap: 6px; background: rgba(16,185,129,0.1); color: #10b981; padding: 5px 12px; border-radius: 20px; font-size: 14px; font-weight: 500; border: 1px solid rgba(16,185,129,0.2); }
         .dash-live-dot { width: 6px; height: 6px; background: #10b981; border-radius: 50%; animation: dpulse 2s infinite ease-in-out; }
         @keyframes dpulse { 0%,100% { opacity: 0.7; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.2); } }
 
@@ -165,9 +165,9 @@ export default function AdminDashboard() {
         .kpi-card { position: relative; overflow: hidden; padding: 20px; border-radius: 12px; background: var(--admin-surface); border: 1px solid var(--admin-border); transition: all 0.3s; }
         .kpi-card:hover { border-color: var(--admin-border-hover); transform: translateY(-2px); box-shadow: 0 8px 30px -8px rgba(184,134,11,0.12); }
         .kpi-accent { position: absolute; top: 0; left: 0; right: 0; height: 2px; }
-        .kpi-label { text-transform: uppercase; font-size: 10px; color: var(--admin-text-dim); letter-spacing: 0.08em; margin-bottom: 6px; }
-        .kpi-value { font-size: 28px; font-weight: 500; color: var(--admin-text); }
-        .kpi-sub { font-size: 11px; color: var(--admin-text-dim); margin-top: 4px; }
+        .kpi-label { text-transform: uppercase; font-size: 12px; color: var(--admin-text-dim); letter-spacing: 0.08em; margin-bottom: 6px; }
+        .kpi-value { font-size: 34px; font-weight: 500; color: var(--admin-text); }
+        .kpi-sub { font-size: 13px; color: var(--admin-text-dim); margin-top: 4px; }
         .kpi-icon { position: absolute; bottom: -8px; right: -8px; font-size: 64px; opacity: 0.04; color: var(--admin-text); }
 
         .two-col { display: grid; grid-template-columns: 1fr 300px; gap: 16px; margin-bottom: 20px; }
@@ -177,57 +177,57 @@ export default function AdminDashboard() {
         .dcard { background: var(--admin-surface); border: 1px solid var(--admin-border); border-radius: 12px; padding: 18px; transition: border-color 0.2s; }
         .dcard:hover { border-color: var(--admin-border-hover); }
         .dcard-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-        .dcard-title { font-size: 14px; font-weight: 500; color: var(--admin-text); }
+        .dcard-title { font-size: 17px; font-weight: 500; color: var(--admin-text); }
 
         .tab-sw { display: flex; background: var(--admin-surface-2); border-radius: 8px; padding: 2px; }
-        .tab-btn { border: none; background: transparent; padding: 5px 12px; font-size: 11px; color: var(--admin-text-dim); border-radius: 6px; cursor: pointer; border: 1px solid transparent; transition: all 0.2s; }
+        .tab-btn { border: none; background: transparent; padding: 5px 12px; font-size: 13px; color: var(--admin-text-dim); border-radius: 6px; cursor: pointer; border: 1px solid transparent; transition: all 0.2s; }
         .tab-btn.active { background: var(--admin-surface); color: var(--admin-text); border-color: var(--admin-border); }
 
         .chart-wrap { height: 140px; width: 100%; position: relative; }
 
         .activity-list { display: flex; flex-direction: column; gap: 10px; }
-        .activity-item { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+        .activity-item { display: flex; align-items: center; gap: 10px; font-size: 15px; }
         .activity-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
         .activity-text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--admin-text-dim); }
-        .activity-tag { padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 500; }
+        .activity-tag { padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 500; }
         .tag-gold { background: rgba(184,134,11,0.12); color: #B8860B; }
         .tag-teal { background: rgba(16,185,129,0.12); color: #10b981; }
-        .activity-time { font-size: 11px; color: var(--admin-text-dim); width: 32px; text-align: right; flex-shrink: 0; }
+        .activity-time { font-size: 12px; color: var(--admin-text-dim); width: 32px; text-align: right; flex-shrink: 0; }
 
         .sentiment-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
         .sentiment-row:last-child { margin-bottom: 0; }
-        .sentiment-label { width: 32px; font-size: 12px; color: var(--admin-text-dim); }
+        .sentiment-label { width: 38px; font-size: 14px; color: var(--admin-text-dim); }
         .sentiment-track { flex: 1; height: 6px; background: var(--admin-surface-2); border-radius: 4px; overflow: hidden; }
         .sentiment-fill { height: 100%; border-radius: 4px; }
-        .sentiment-pct { width: 32px; font-size: 12px; text-align: right; font-weight: 500; }
+        .sentiment-pct { width: 38px; font-size: 14px; text-align: right; font-weight: 500; }
 
         .topics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .topic-chip { display: flex; align-items: center; gap: 6px; padding: 7px 10px; background: var(--admin-surface-2); border: 1px solid var(--admin-border); border-radius: 8px; font-size: 12px; color: var(--admin-text-dim); }
-        .topic-pct { font-size: 10px; color: var(--admin-text-dim); margin-left: auto; }
+        .topic-chip { display: flex; align-items: center; gap: 6px; padding: 7px 10px; background: var(--admin-surface-2); border: 1px solid var(--admin-border); border-radius: 8px; font-size: 14px; color: var(--admin-text-dim); }
+        .topic-pct { font-size: 11px; color: var(--admin-text-dim); margin-left: auto; }
 
         .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .action-btn { display: flex; align-items: center; gap: 6px; padding: 9px 12px; background: var(--admin-surface-2); border: 1px solid var(--admin-border); border-radius: 8px; font-size: 12px; color: var(--admin-text); cursor: pointer; transition: all 0.2s; text-decoration: none; }
-        .action-btn i { font-size: 14px; color: var(--admin-text-dim); }
+        .action-btn { display: flex; align-items: center; gap: 6px; padding: 9px 12px; background: var(--admin-surface-2); border: 1px solid var(--admin-border); border-radius: 8px; font-size: 14px; color: var(--admin-text); cursor: pointer; transition: all 0.2s; text-decoration: none; }
+        .action-btn i { font-size: 16px; color: var(--admin-text-dim); }
         .action-btn:hover { border-color: var(--admin-gold); color: var(--admin-gold); }
         .action-btn:hover i { color: var(--admin-gold); }
 
         .bottom-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
         .query-table { width: 100%; border-collapse: collapse; }
-        .query-table th { text-align: left; font-size: 10px; text-transform: uppercase; color: var(--admin-text-dim); padding-bottom: 10px; border-bottom: 1px solid var(--admin-border); font-weight: 400; letter-spacing: 0.06em; }
-        .query-table td { padding: 9px 0; font-size: 13px; border-bottom: 1px solid var(--admin-border); color: var(--admin-text-dim); }
+        .query-table th { text-align: left; font-size: 12px; text-transform: uppercase; color: var(--admin-text-dim); padding-bottom: 10px; border-bottom: 1px solid var(--admin-border); font-weight: 400; letter-spacing: 0.06em; }
+        .query-table td { padding: 9px 0; font-size: 15px; border-bottom: 1px solid var(--admin-border); color: var(--admin-text-dim); }
         .query-table tr:last-child td { border-bottom: none; }
         .col-rank { width: 30px; color: var(--admin-text-dim); }
         .col-count { width: 40px; text-align: right; font-weight: 500; }
         .query-text { color: var(--admin-text); }
-        .query-tag { background: rgba(184,134,11,0.1); color: #8A6525; font-size: 9px; padding: 2px 5px; border-radius: 4px; margin-left: 6px; }
+        .query-tag { background: rgba(184,134,11,0.1); color: #8A6525; font-size: 10px; padding: 2px 5px; border-radius: 4px; margin-left: 6px; }
 
         .donut-container { width: 80px; height: 80px; position: relative; }
         .donut-svg { transform: rotate(-90deg); }
         .donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
         .donut-legend { display: flex; flex-direction: column; gap: 6px; }
-        .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--admin-text-dim); }
+        .legend-item { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--admin-text-dim); }
         .legend-color { width: 8px; height: 8px; border-radius: 2px; }
-        .content-footer { margin-top: auto; font-size: 10px; color: var(--admin-text-dim); padding-top: 12px; }
+        .content-footer { margin-top: auto; font-size: 12px; color: var(--admin-text-dim); padding-top: 12px; }
 
         @media (max-width: 900px) {
           .kpi-strip { grid-template-columns: repeat(2, 1fr); }
@@ -302,7 +302,7 @@ export default function AdminDashboard() {
           <div className="dcard">
             <div className="dcard-header">
               <div className="dcard-title">Recent activity</div>
-              <Link href="/queries" className="action-btn" style={{padding: '4px 10px', fontSize: '11px'}}>View all</Link>
+              <Link href="/queries" className="action-btn" style={{padding: '4px 10px', fontSize: '13px'}}>View all</Link>
             </div>
             <div className="activity-list">
               {recentQueries.length > 0 ? recentQueries.map((q: any, i: number) => (
@@ -442,8 +442,8 @@ export default function AdminDashboard() {
                 <path stroke="var(--admin-gold)" strokeWidth="4" strokeDasharray="62.5, 100" strokeDashoffset="-25" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
               </svg>
               <div className="donut-center">
-                <span style={{fontSize: '13px', fontWeight: 500, color: 'var(--admin-text)'}}>{statsLoading ? "—" : stats.documents}</span>
-                <span style={{fontSize: '9px', color: 'var(--admin-text-dim)'}}>docs</span>
+                <span style={{fontSize: '15px', fontWeight: 500, color: 'var(--admin-text)'}}>{statsLoading ? "—" : stats.documents}</span>
+                <span style={{fontSize: '11px', color: 'var(--admin-text-dim)'}}>docs</span>
               </div>
             </div>
             <div className="donut-legend">

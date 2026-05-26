@@ -38,7 +38,7 @@ export function HeroSection({ children, chips }: HeroSectionProps) {
         <img
           src="/nataraja-bg.png"
           alt=""
-          className="w-[500px] h-[500px] sm:w-[700px] sm:h-[700px] md:w-[850px] md:h-[850px] lg:w-[1000px] lg:h-[1000px] object-contain opacity-[0.04]"
+          className="w-[580px] h-[580px] sm:w-[780px] sm:h-[780px] md:w-[930px] md:h-[930px] lg:w-[1080px] lg:h-[1080px] object-contain opacity-[0.09]"
           draggable={false}
         />
       </div>
@@ -69,15 +69,14 @@ export function HeroSection({ children, chips }: HeroSectionProps) {
               fontSize: "clamp(2.5rem, 5vw, 4.5rem)"
             }}
           >
-            NATYA SAMHITHA
+            NATYA SAMHITA
           </motion.h1>
 
-        {/* Tagline */}
         <motion.p
           variants={heroSubtitle}
           initial="hidden"
           animate="visible"
-          className="font-body text-sm sm:text-base md:text-lg text-[var(--text-cream)]/60 mb-6 italic"
+          className="font-body text-sm sm:text-base md:text-lg text-[var(--text-cream)] mb-6 italic"
         >
           &ldquo;Explore the Wisdom of Natyam Through AI&rdquo;
         </motion.p>

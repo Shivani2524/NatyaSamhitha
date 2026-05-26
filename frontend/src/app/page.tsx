@@ -6,6 +6,7 @@ import { SearchBar } from "@/components/search/SearchBar";
 import { TopicChips } from "@/components/search/TopicChips";
 import { DailyShloka } from "@/components/daily-shloka";
 import { useAppStore } from "@/lib/store";
+import { FallingLotuses } from "@/components/falling-lotuses";
 
 export default function HomePage() {
   const router = useRouter();
@@ -21,11 +22,14 @@ export default function HomePage() {
   };
 
   return (
-    <HeroSection
-      chips={<TopicChips onSuggestionTap={handleSearchNavigation} />}
-    >
-      <SearchBar autoFocus onSearch={handleSearchNavigation} onVoiceResult={handleSearchNavigation} />
-      <DailyShloka onShlokaClick={handleSearchNavigation} />
-    </HeroSection>
+    <>
+      <FallingLotuses />
+      <HeroSection
+        chips={<TopicChips onSuggestionTap={handleSearchNavigation} />}
+      >
+        <SearchBar autoFocus onSearch={handleSearchNavigation} onVoiceResult={handleSearchNavigation} />
+        <DailyShloka onShlokaClick={handleSearchNavigation} />
+      </HeroSection>
+    </>
   );
 }

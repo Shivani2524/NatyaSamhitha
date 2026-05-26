@@ -23,6 +23,9 @@ export function useSupabaseSync() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
         useAppStore.getState().setCurrentUser(null);
+        isInitialLoad.current = false;
+        prevSettingsStr.current = JSON.stringify(useAppStore.getState().userSettings);
+        prevSavedItemsStr.current = JSON.stringify(useAppStore.getState().savedItems);
         return; // Anonymous user, rely on localStorage
       }
       

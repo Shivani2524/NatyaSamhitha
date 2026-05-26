@@ -37,7 +37,7 @@ export default function QueriesPage() {
   const totalPages = Math.ceil(total / 20);
 
   return (
-    <motion.div className="space-y-6" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+    <motion.div className="flex flex-col" style={{ gap: "24px" }} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
       <h1 className="text-2xl font-bold" style={{ color: "var(--admin-text)" }}>Query Monitor</h1>
 
       {/* Flag cards */}
@@ -48,28 +48,33 @@ export default function QueriesPage() {
           { label: "Empty Responses", value: flagged.empty_responses, icon: AlertTriangle, color: "#f97316", filterKey: "" },
         ].map(c => (
           <button key={c.label} onClick={() => { setFilter(f => f === c.filterKey ? "" : c.filterKey); setPage(1); }}
-            className="rounded-xl p-4 text-left transition-all gold-glow-hover"
-            style={{ background: filter === c.filterKey ? `${c.color}15` : "var(--admin-surface)", border: `1px solid ${filter === c.filterKey ? c.color + "40" : "var(--admin-border)"}` }}>
-            <div className="flex items-center gap-2 mb-2">
-              <c.icon className="w-4 h-4" style={{ color: c.color }} />
-              <span className="text-xs" style={{ color: "var(--admin-text-dim)" }}>{c.label}</span>
+            className="rounded-xl text-left transition-all gold-glow-hover flex flex-col cursor-pointer"
+            style={{ 
+              padding: "20px", 
+              gap: "12px", 
+              background: filter === c.filterKey ? `${c.color}15` : "var(--admin-surface)", 
+              border: `1px solid ${filter === c.filterKey ? c.color + "40" : "var(--admin-border)"}` 
+            }}>
+            <div className="flex items-center" style={{ gap: "8px" }}>
+              <c.icon style={{ width: "16px", height: "16px", color: c.color }} />
+              <span style={{ color: "var(--admin-text-dim)", fontSize: "13px", fontWeight: "500" }}>{c.label}</span>
             </div>
-            <p className="text-2xl font-bold" style={{ color: "var(--admin-text)" }}>{c.value}</p>
+            <p style={{ color: "var(--admin-text)", fontSize: "28px", fontWeight: "700", lineHeight: 1 }}>{c.value}</p>
           </button>
         ))}
       </div>
 
       {/* Search + Filters */}
       <div className="flex gap-2 flex-wrap">
-        <form onSubmit={e => { e.preventDefault(); setPage(1); fetchAll(); }} className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: "var(--admin-text-dim)" }} />
+        <form onSubmit={e => { e.preventDefault(); setPage(1); fetchAll(); }} className="relative flex-1 max-w-xl">
+          <Search className="absolute" style={{ left: "16px", top: "50%", transform: "translateY(-50%)", width: "18px", height: "18px", color: "var(--admin-text-dim)", pointerEvents: "none" }} />
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search queries..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm outline-none"
-            style={{ background: "var(--admin-surface)", border: "1px solid var(--admin-border)", color: "var(--admin-text)" }} />
+            className="w-full rounded-xl outline-none"
+            style={{ paddingLeft: "48px", paddingRight: "18px", paddingTop: "12px", paddingBottom: "12px", background: "var(--admin-surface)", border: "1px solid var(--admin-border)", color: "var(--admin-text)", fontSize: "15px" }} />
         </form>
         <button onClick={() => { setFilter(f => f === "today" ? "" : "today"); setPage(1); }}
-          className="px-3 py-2.5 rounded-xl text-xs font-medium"
-          style={{ background: filter === "today" ? "var(--admin-gold-dim)" : "var(--admin-surface)", color: filter === "today" ? "var(--admin-gold)" : "var(--admin-text-dim)", border: "1px solid var(--admin-border)" }}>
+          className="font-medium"
+          style={{ paddingLeft: "18px", paddingRight: "18px", paddingTop: "12px", paddingBottom: "12px", borderRadius: "12px", fontSize: "14px", cursor: "pointer", background: filter === "today" ? "var(--admin-gold-dim)" : "var(--admin-surface)", color: filter === "today" ? "var(--admin-gold)" : "var(--admin-text-dim)", border: "1px solid var(--admin-border)" }}>
           Today Only
         </button>
       </div>

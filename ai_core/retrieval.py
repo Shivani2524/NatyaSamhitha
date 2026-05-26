@@ -88,7 +88,7 @@ def search_shlokas(query_str: str, query_embedding: list[float], top_k: int = 3)
            1 - (s.embedding <=> %s::vector) as similarity
     FROM shlokas s
     JOIN documents d ON s.document_id = d.id
-    WHERE d.title = 'San-Eng'
+    WHERE LOWER(d.source_type) != 'pdf'
     ORDER BY s.embedding <=> %s::vector
     LIMIT %s;
     """

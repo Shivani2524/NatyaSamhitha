@@ -37,42 +37,42 @@ export default function AuditLogPage() {
   const actions = ["role_change", "ban", "unban", "delete_user", "edit_shloka", "cache_clear", "export_shlokas", "export_feedback"];
 
   return (
-    <motion.div className="space-y-6" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+    <motion.div className="flex flex-col" style={{ gap: "24px" }} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
       <div>
         <h1 className="text-2xl font-bold" style={{ color: "var(--admin-text)" }}>Audit Log</h1>
         <p className="text-sm mt-1" style={{ color: "var(--admin-text-dim)" }}>Complete audit trail of all administrative actions</p>
       </div>
 
       {/* Filter chips */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <Filter className="w-4 h-4" style={{ color: "var(--admin-text-dim)" }} />
+      <div className="flex flex-wrap items-center" style={{ gap: "8px" }}>
+        <Filter style={{ width: "16px", height: "16px", color: "var(--admin-text-dim)", marginRight: "4px" }} />
         <button onClick={() => { setActionFilter(""); setPage(1); }}
-          className="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
-          style={{ background: !actionFilter ? "var(--admin-gold-dim)" : "var(--admin-surface)", color: !actionFilter ? "var(--admin-gold)" : "var(--admin-text-dim)", border: "1px solid var(--admin-border)" }}>
+          className="rounded-full font-medium transition-all cursor-pointer"
+          style={{ paddingLeft: "14px", paddingRight: "14px", paddingTop: "6px", paddingBottom: "6px", fontSize: "13px", background: !actionFilter ? "var(--admin-gold-dim)" : "var(--admin-surface)", color: !actionFilter ? "var(--admin-gold)" : "var(--admin-text-dim)", border: "1px solid var(--admin-border)" }}>
           All
         </button>
         {actions.map(a => (
           <button key={a} onClick={() => { setActionFilter(af => af === a ? "" : a); setPage(1); }}
-            className="px-3 py-1.5 rounded-full text-xs font-medium capitalize transition-all"
-            style={{ background: actionFilter === a ? (ACTION_COLORS[a] || "#64748b") + "20" : "var(--admin-surface)", color: actionFilter === a ? ACTION_COLORS[a] || "#94a3b8" : "var(--admin-text-dim)", border: "1px solid var(--admin-border)" }}>
+            className="rounded-full font-medium capitalize transition-all cursor-pointer"
+            style={{ paddingLeft: "14px", paddingRight: "14px", paddingTop: "6px", paddingBottom: "6px", fontSize: "13px", background: actionFilter === a ? (ACTION_COLORS[a] || "#64748b") + "20" : "var(--admin-surface)", color: actionFilter === a ? ACTION_COLORS[a] || "#94a3b8" : "var(--admin-text-dim)", border: "1px solid var(--admin-border)" }}>
             {a.replace("_", " ")}
           </button>
         ))}
       </div>
 
       {/* Log entries */}
-      <div className="rounded-xl overflow-hidden glass-panel" >
+      <div className="rounded-xl overflow-hidden glass-panel" style={{ border: "1px solid var(--admin-border)" }}>
         <div className="space-y-0">
           {loading ? Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="px-5 py-4" style={{ borderBottom: "1px solid var(--admin-border)" }}><div className="skeleton h-12" /></div>
+            <div key={i} style={{ padding: "16px 20px", borderBottom: "1px solid var(--admin-border)" }}><div className="skeleton h-12" /></div>
           )) : logs.length === 0 ? (
-            <div className="px-5 py-12 text-center">
-              <ScrollText className="w-8 h-8 mx-auto mb-3" style={{ color: "var(--admin-text-dim)" }} />
-              <p className="text-sm" style={{ color: "var(--admin-text-dim)" }}>No audit log entries found</p>
+            <div className="text-center flex flex-col items-center justify-center" style={{ padding: "48px 20px" }}>
+              <ScrollText style={{ width: "32px", height: "32px", color: "var(--admin-text-dim)", marginBottom: "12px" }} />
+              <p style={{ color: "var(--admin-text-dim)", fontSize: "14px" }}>No audit log entries found</p>
             </div>
           ) : logs.map(entry => (
-            <div key={entry.id} className="px-5 py-4 table-row-hover flex items-start gap-4"
-              style={{ borderBottom: "1px solid var(--admin-border)" }}>
+            <div key={entry.id} className="table-row-hover"
+              style={{ padding: "16px 20px", display: "flex", alignItems: "start", gap: "16px", borderBottom: "1px solid var(--admin-border)" }}>
               <div className="w-2.5 h-2.5 rounded-full mt-1.5 flex-shrink-0" style={{ background: ACTION_COLORS[entry.action] || "#64748b" }} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">

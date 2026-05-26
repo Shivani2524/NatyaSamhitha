@@ -39,7 +39,7 @@ export default function FeedbackPage() {
   if (loading) return <div className="space-y-4">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton h-28 rounded-xl" />)}</div>;
 
   return (
-    <motion.div className="space-y-6" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+    <motion.div className="flex flex-col" style={{ gap: "24px" }} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold" style={{ color: "var(--admin-text)" }}>Feedback Analytics</h1>
@@ -59,12 +59,13 @@ export default function FeedbackPage() {
           { label: "Negative", value: summary.negative, icon: ThumbsDown, color: "#ef4444" },
           { label: "Net Satisfaction", value: `${summary.net_satisfaction}%`, icon: TrendingUp, color: summary.net_satisfaction >= 0 ? "#22c55e" : "#ef4444" },
         ].map(c => (
-          <div key={c.label} className="rounded-xl p-5 animate-fade-in glass-panel" >
-            <div className="flex items-center gap-2 mb-2">
-              <c.icon className="w-4 h-4" style={{ color: c.color }} />
-              <span className="text-xs uppercase tracking-wider" style={{ color: "var(--admin-text-dim)" }}>{c.label}</span>
+          <div key={c.label} className="rounded-xl animate-fade-in glass-panel flex flex-col"
+            style={{ padding: "20px", gap: "12px" }}>
+            <div className="flex items-center" style={{ gap: "8px" }}>
+              <c.icon style={{ width: "16px", height: "16px", color: c.color }} />
+              <span style={{ color: "var(--admin-text-dim)", fontSize: "11px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.05em" }}>{c.label}</span>
             </div>
-            <p className="text-3xl font-bold" style={{ color: "var(--admin-text)" }}>{typeof c.value === "number" ? c.value.toLocaleString() : c.value}</p>
+            <p style={{ color: "var(--admin-text)", fontSize: "28px", fontWeight: "700", lineHeight: 1 }}>{typeof c.value === "number" ? c.value.toLocaleString() : c.value}</p>
           </div>
         ))}
       </div>
