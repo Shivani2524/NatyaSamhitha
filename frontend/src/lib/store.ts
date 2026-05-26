@@ -270,7 +270,7 @@ export const useAppStore = create<AppState>()(
       }),
     }),
     {
-      name: "natya-samhitha-store",
+      name: "natya-samhita-store",
       partialize: (state) => ({
         recentSearches: state.recentSearches,
         soundEnabled: state.soundEnabled,

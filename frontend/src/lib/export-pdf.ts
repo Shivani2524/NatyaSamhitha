@@ -71,7 +71,7 @@ export async function exportChatAsPDF(
       const watermark = document.createElement("div");
       watermark.innerHTML = `
         <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none; z-index: 10; opacity: 0.15; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 40px; padding: 20px;">
-          ${Array(150).fill(0).map(() => `<div style="transform: rotate(-35deg); font-size: 20px; font-weight: 800; color: #b8860b; white-space: nowrap;">NATYA SAMHITHA | ${escapeHtml(options.email)}</div>`).join('')}
+          ${Array(150).fill(0).map(() => `<div style="transform: rotate(-35deg); font-size: 20px; font-weight: 800; color: #b8860b; white-space: nowrap;">NATYA SAMHITA | ${escapeHtml(options.email)}</div>`).join('')}
         </div>
         <svg style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; opacity: 0.08;" xmlns="http://www.w3.org/2000/svg">
           ${Array(Math.ceil(A4_HEIGHT/15)).fill(0).map((_, i) => `<line x1="0" y1="${i*15}" x2="100%" y2="${i*15}" stroke="#8b1a1a" stroke-width="1"/>`).join('')}
@@ -95,7 +95,7 @@ export async function exportChatAsPDF(
     footer.style.fontSize = "10px";
     footer.style.color = "#999";
     footer.style.zIndex = "20";
-    footer.innerHTML = `This document is a protected export from Natya Samhitha. Unauthorized reproduction or extraction is prohibited.`;
+    footer.innerHTML = `This document is a protected export from Natya Samhita. Unauthorized reproduction or extraction is prohibited.`;
     page.appendChild(footer);
 
     wrapper.appendChild(page);
@@ -129,7 +129,7 @@ export async function exportChatAsPDF(
   
   appendElement(`
     <div style="margin-bottom: 20px; border-bottom: 2px solid #b8860b; padding-bottom: 10px;">
-      <h1 style="color: #8b1a1a; font-size: 24px; margin: 0 0 10px 0; font-family: serif;">Natya Samhitha — Chat Export</h1>
+      <h1 style="color: #8b1a1a; font-size: 24px; margin: 0 0 10px 0; font-family: serif;">Natya Samhita — Chat Export</h1>
       <h2 style="color: #8b6914; font-size: 16px; margin: 0 0 5px 0;">${escapeHtml(sessionTitle)}</h2>
       <p style="color: #777; font-size: 12px; margin: 0;">Exported: ${exportTimestamp} | User: ${escapeHtml(options.email)}</p>
     </div>
@@ -138,7 +138,7 @@ export async function exportChatAsPDF(
   // 2. Messages Loop
   for (const msg of messages) {
     const isUser = msg.role === "user";
-    const roleLabel = isUser ? "You" : "Natya Samhitha AI";
+    const roleLabel = isUser ? "You" : "Natya Samhita AI";
     const roleColor = isUser ? "#5a4a42" : "#8b1a1a";
     
     appendElement(`<div style="font-size: 13px; font-weight: bold; color: ${roleColor}; margin-bottom: 6px; margin-top: 10px; text-transform: uppercase; letter-spacing: 0.05em;">${roleLabel}</div>`);
@@ -197,7 +197,7 @@ export async function exportChatAsPDF(
     }
 
     const safeTitle = sessionTitle.replace(/[^a-zA-Z0-9-_ ]/g, "").trim().replace(/\s+/g, "_");
-    pdf.save(`NatyaSamhitha_${safeTitle}_${Date.now()}.pdf`);
+    pdf.save(`NatyaSamhita_${safeTitle}_${Date.now()}.pdf`);
   } finally {
     document.body.removeChild(wrapper);
   }

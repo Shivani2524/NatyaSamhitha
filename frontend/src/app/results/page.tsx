@@ -16,6 +16,7 @@ import { submitFeedback } from "@/lib/api";
 import { parseAIResponse } from "@/lib/parseResult";
 import type { ChatMessage } from "@/types";
 
+
 function ThumbsFeedback({
   queryId,
   onSubmit,
@@ -86,84 +87,110 @@ function ThumbsFeedback({
   );
 }
 
-const ALL_HASTAS = [
-  "/hastas/Screenshot From 2026-05-20 12-44-10.png",
-  "/hastas/Screenshot From 2026-05-20 12-44-17.png",
-  "/hastas/Screenshot From 2026-05-20 12-44-24.png",
-  "/hastas/Screenshot From 2026-05-20 12-44-29.png",
-  "/hastas/Screenshot From 2026-05-20 12-44-34.png",
-  "/hastas/Screenshot From 2026-05-20 12-44-40.png",
-  "/hastas/Screenshot From 2026-05-20 12-44-49.png",
-  "/hastas/Screenshot From 2026-05-20 12-44-56.png",
-  "/hastas/Screenshot From 2026-05-20 12-45-01.png",
-  "/hastas/Screenshot From 2026-05-20 12-45-07.png",
-  "/hastas/Screenshot From 2026-05-20 12-45-15.png",
-  "/hastas/Screenshot From 2026-05-20 12-45-20.png",
-  "/hastas/Screenshot From 2026-05-20 12-45-26.png",
-  "/hastas/Screenshot From 2026-05-20 12-45-30.png",
-  "/hastas/Screenshot From 2026-05-20 12-45-36.png",
-  "/hastas/Screenshot From 2026-05-20 12-45-39.png",
-  "/hastas/Screenshot From 2026-05-20 12-45-45.png",
-  "/hastas/Screenshot From 2026-05-20 12-45-51.png",
-  "/hastas/Screenshot From 2026-05-20 12-45-54.png",
-  "/hastas/Screenshot From 2026-05-20 12-46-25.png",
-  "/hastas/Screenshot From 2026-05-20 12-46-32.png",
-  "/hastas/Screenshot From 2026-05-20 12-46-36.png",
-  "/hastas/Screenshot From 2026-05-20 12-46-42.png"
+const VALID_HASTAS_INDICES = [
+  0, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28
 ];
 
-function HastaBorderStrip({ allImages, className = "" }: { allImages: string[], className?: string }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  // Start with 1 tile so the strip has minimal intrinsic height on first render.
-  // The ResizeObserver will compute the real count once the box is sized by the content.
-  const [tileCount, setTileCount] = useState(1);
+// Pad to an even length (28 items) by repeating the first item at the end.
+// This ensures that the alternate skipping pattern (idx % 2 === 0) remains mathematically 
+// synchronized and loops seamlessly across the infinite scroll seam.
+const ALL_HASTAS = [...VALID_HASTAS_INDICES, VALID_HASTAS_INDICES[0]].map(
+  idx => `/hastas/real_hasta_${idx}.png`
+);
 
-  // Each tile is ~48px (h-12) + 24px gap = ~72px per tile
-  const TILE_HEIGHT = 72;
-
-  const updateTileCount = useCallback(() => {
-    if (containerRef.current) {
-      const h = containerRef.current.clientHeight;
-      const count = Math.max(2, Math.ceil(h / TILE_HEIGHT));
-      setTileCount(count);
-    }
-  }, []);
-
-  useEffect(() => {
-    updateTileCount();
-    const obs = new ResizeObserver(updateTileCount);
-    if (containerRef.current) obs.observe(containerRef.current);
-    return () => obs.disconnect();
-  }, [updateTileCount]);
-
-  // Cycle through allImages to fill tileCount slots
-  const tiles = Array.from({ length: tileCount }, (_, i) => allImages[i % allImages.length]);
-
+function HastaBorderStrip({ 
+  allImages, 
+  className = "",
+  direction = "down"
+}: { 
+  allImages: string[], 
+  className?: string,
+  direction?: "down" | "up"
+}) {
   return (
     <div
-      ref={containerRef}
       className={`w-16 md:w-20 relative overflow-hidden shrink-0 self-stretch ${className}`}
     >
-      {/* Absolutely positioned so tiles never contribute to the strip's intrinsic height.
-          This ensures the response box height is driven purely by the central content. */}
-      <div className="absolute inset-0 flex flex-col items-center py-4 z-10 gap-6 justify-evenly">
-        {tiles.map((img, idx) => (
-          <div key={idx} className="flex flex-col items-center w-full relative">
-            {idx > 0 && (
-              <div className="absolute -top-4 w-1.5 h-1.5 bg-[#c9a84c] rotate-45 transform ring-1 ring-[#c9a84c]/50 ring-offset-1 ring-offset-[#1A0505]"></div>
-            )}
+      <style>{`
+        @keyframes scrollMudraStripDown {
+          0% {
+            transform: translateY(-50%);
+          }
+          100% {
+            transform: translateY(0%);
+          }
+        }
+        @keyframes scrollMudraStripUp {
+          0% {
+            transform: translateY(0%);
+          }
+          100% {
+            transform: translateY(-50%);
+          }
+        }
+        .animate-mudra-scroll-down {
+          animation: scrollMudraStripDown 25s linear infinite;
+        }
+        .animate-mudra-scroll-up {
+          animation: scrollMudraStripUp 25s linear infinite;
+        }
+        .animate-mudra-scroll-down:hover,
+        .animate-mudra-scroll-up:hover {
+          animation-play-state: paused;
+        }
+      `}</style>
 
-            <div className="relative z-10 cursor-default">
-              <div className="w-10 h-10 md:w-12 md:h-12 rounded-none border border-[#c9a84c]/50 bg-[#3B0505] shadow-sm flex items-center justify-center overflow-hidden p-1">
-                <img
-                  src={img}
-                  alt={`Hasta ${idx}`}
-                  className="w-full h-full object-contain mix-blend-screen opacity-90"
-                />
+      {/* Absolutely positioned container so it doesn't affect page height */}
+      <div className="absolute inset-0 z-10 overflow-hidden">
+        <div className={`flex flex-col items-center ${direction === "down" ? "animate-mudra-scroll-down" : "animate-mudra-scroll-up"}`}>
+          {/* Copy 1 */}
+          <div className="flex flex-col items-center gap-6 py-3 w-full shrink-0">
+            {allImages.map((img, idx) => (
+              <div key={`copy1-${idx}`} className="flex flex-col items-center w-full relative shrink-0">
+                <div className="relative z-10 cursor-default group/hasta">
+                  {/* Clean, borderless floating outline frame */}
+                  <div className="w-10 h-10 md:w-12 md:h-12 flex items-center justify-center transition-all duration-300 ease-out group-hover/hasta:scale-125 group-hover/hasta:filter group-hover/hasta:drop-shadow-[0_0_8px_rgba(255,208,128,0.85)]">
+                    {idx % 2 === 0 ? (
+                      <img
+                        src={img}
+                        alt={`Hasta ${idx}`}
+                        className="w-full h-full object-contain mix-blend-screen opacity-85 transition-opacity duration-300 group-hover/hasta:opacity-100"
+                        draggable={false}
+                      />
+                    ) : (
+                      // Glowing/Shining golden connecting line
+                      <div className="w-[2px] h-12 md:h-16 bg-[#ffd080] rounded-full shadow-[0_0_10px_rgba(255,208,128,0.9)] animate-pulse" style={{ animationDuration: '2.5s' }} />
+                    )}
+                  </div>
+                </div>
               </div>
-            </div>
+            ))}
           </div>
-        ))}
+
+          {/* Copy 2 (identical to copy 1 for seamless scroll looping) */}
+          <div className="flex flex-col items-center gap-6 py-3 w-full shrink-0">
+            {allImages.map((img, idx) => (
+              <div key={`copy2-${idx}`} className="flex flex-col items-center w-full relative shrink-0">
+                <div className="relative z-10 cursor-default group/hasta">
+                  {/* Clean, borderless floating outline frame */}
+                  <div className="w-10 h-10 md:w-12 md:h-12 flex items-center justify-center transition-all duration-300 ease-out group-hover/hasta:scale-125 group-hover/hasta:filter group-hover/hasta:drop-shadow-[0_0_8px_rgba(255,208,128,0.85)]">
+                    {idx % 2 === 0 ? (
+                      <img
+                        src={img}
+                        alt={`Hasta ${idx}`}
+                        className="w-full h-full object-contain mix-blend-screen opacity-85 transition-opacity duration-300 group-hover/hasta:opacity-100"
+                        draggable={false}
+                      />
+                    ) : (
+                      // Glowing/Shining golden connecting line
+                      <div className="w-[2px] h-12 md:h-16 bg-[#ffd080] rounded-full shadow-[0_0_10px_rgba(255,208,128,0.9)] animate-pulse" style={{ animationDuration: '2.5s' }} />
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -220,15 +247,14 @@ function ChatMessageBubble({
           className="
             w-full flex
             rounded-2xl overflow-hidden
-            border border-[var(--gold-royal)]/50
             shadow-[0_20px_50px_-10px_rgba(0,0,0,0.5)]
           "
         >
-          {/* Left Hasta Border Strip */}
-          <HastaBorderStrip allImages={leftImages} className="bg-[#3B0505]" />
+          {/* Left Hasta Border Strip (scrolls down) */}
+          <HastaBorderStrip allImages={leftImages} direction="down" className="bg-[var(--card)]" />
 
           {/* Central Explanation Panel */}
-          <div className="flex-1 bg-[var(--sidebar)] relative z-20 shadow-[0_0_20px_rgba(0,0,0,0.3)]">
+          <div className="flex-1 bg-[var(--card)] relative z-20 shadow-[0_0_20px_rgba(0,0,0,0.3)]">
             <div className="px-6 pt-6 pb-3 sm:px-8 sm:pt-8 sm:pb-3 flex flex-col relative">
               <div className="relative z-30">
               {/* 2. AI Explanation */}
@@ -271,8 +297,8 @@ function ChatMessageBubble({
             </div>
           </div>
 
-          {/* Right Hasta Border Strip */}
-          <HastaBorderStrip allImages={rightImages} className="bg-[#3B0505]" />
+          {/* Right Hasta Border Strip (scrolls up) */}
+          <HastaBorderStrip allImages={rightImages} direction="up" className="bg-[var(--card)]" />
         </div>
       </div>
     </motion.div>
@@ -364,7 +390,8 @@ function ChatUI() {
   }, [messages.length, isTyping]);
 
   return (
-    <div className="relative flex-1 flex h-full overflow-hidden bg-[#5C0000]">
+    <div className="relative flex-1 flex h-full overflow-hidden bg-[var(--background)]">
+
       {/* Nataraja background watermark */}
       <div
         className="fixed inset-0 flex items-center justify-center pointer-events-none select-none z-0"

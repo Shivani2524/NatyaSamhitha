@@ -3,11 +3,11 @@
 import { Scale } from "lucide-react";
 
 const sections = [
-  { title: "Acceptance of Terms", content: "By accessing and using Natya Samhitha, you acknowledge that you have read, understood, and agree to be bound by these Terms and Conditions. If you do not agree, please discontinue use of the application." },
+  { title: "Acceptance of Terms", content: "By accessing and using Natya Samhita, you acknowledge that you have read, understood, and agree to be bound by these Terms and Conditions. If you do not agree, please discontinue use of the application." },
   { title: "Intellectual Property", content: "All source texts, translations, curated content, and the underlying AI models are protected by intellectual property laws. Unauthorized reproduction, distribution, or commercial use of any content from this platform is strictly prohibited." },
   { title: "User Conduct", content: "Users agree not to attempt to bypass copy protection mechanisms, scrape content through automated tools, redistribute exported PDFs without watermarks, or engage in any activity that undermines the platform's data protection measures." },
   { title: "Data Privacy", content: "We collect minimal data necessary for the service (email address, preferences). We do not sell, share, or distribute your personal data to third parties. Session data is stored locally on your device." },
-  { title: "Disclaimer", content: "AI-generated translations and interpretations are provided for educational and research purposes only. Natya Samhitha is not liable for inaccuracies in translations. Users are advised to cross-reference with qualified scholars for critical academic work." },
+  { title: "Disclaimer", content: "AI-generated translations and interpretations are provided for educational and research purposes only. Natya Samhita is not liable for inaccuracies in translations. Users are advised to cross-reference with qualified scholars for critical academic work." },
   { title: "Modifications", content: "We reserve the right to update these Terms and Conditions at any time without prior notice. Continued use of the application after modifications constitutes acceptance of the updated terms." },
 ];
 

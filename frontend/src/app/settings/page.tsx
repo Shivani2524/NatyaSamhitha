@@ -58,7 +58,7 @@ export default function SettingsPage() {
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <h1 className="font-nav text-lg tracking-[0.15em] uppercase text-[var(--gold-bright)] font-bold">
+        <h1 className="font-nav text-xl tracking-[0.15em] uppercase text-[var(--gold-bright)] font-bold">
           Settings
         </h1>
       </div>
@@ -74,15 +74,15 @@ export default function SettingsPage() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`
-                  flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-body transition-all duration-200 w-full text-left
+                  flex items-center gap-3 px-4 py-3 rounded-xl text-base font-body transition-all duration-200 w-full text-left
                   ${isActive
                     ? "bg-[var(--gold-royal)]/15 text-[var(--gold-bright)] border border-[var(--gold-royal)]/25"
                     : "text-[var(--foreground)]/60 hover:text-[var(--foreground)]/90 hover:bg-[var(--accent)] border border-transparent"
                   }
                 `}
               >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span className="tracking-wide">{tab.label}</span>
+                <Icon className="w-5 h-5 shrink-0" />
+                <span className="tracking-wide font-semibold">{tab.label}</span>
               </button>
             );
           })}
@@ -106,10 +106,10 @@ export default function SettingsPage() {
                       className="flex items-center justify-between w-full px-4 py-4 rounded-xl bg-[var(--card)] border border-[var(--gold-royal)]/10 text-[var(--foreground)]/80 hover:bg-[var(--accent)] transition-all"
                     >
                       <div className="flex items-center gap-3">
-                        <Icon className="w-5 h-5 text-[var(--gold-bright)]" />
-                        <span className="text-sm font-body">{tab.label}</span>
+                        <Icon className="w-6 h-6 text-[var(--gold-bright)]" />
+                        <span className="text-base font-body font-semibold">{tab.label}</span>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-[var(--foreground)]/30" />
+                      <ChevronRight className="w-5 h-5 text-[var(--foreground)]/30" />
                     </button>
                   );
                 })}
@@ -122,9 +122,9 @@ export default function SettingsPage() {
               >
                 <button
                   onClick={() => setMobileMenuOpen(true)}
-                  className="flex items-center gap-2 px-4 py-3 text-[var(--gold-bright)] text-sm"
+                  className="flex items-center gap-2 px-4 py-3 text-[var(--gold-bright)] text-base font-semibold"
                 >
-                  <ArrowLeft className="w-4 h-4" /> Back to sections
+                  <ArrowLeft className="w-5 h-5" /> Back to sections
                 </button>
                 <div className="px-4 pb-8">{renderSection()}</div>
               </motion.div>

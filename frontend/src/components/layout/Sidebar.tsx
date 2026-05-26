@@ -113,11 +113,11 @@ export function Sidebar() {
             <Link
               href="/"
               className="group"
-              aria-label="Natya Samhitha Home"
+              aria-label="Natya Samhita Home"
               onClick={() => typeof window !== "undefined" && window.innerWidth < 768 && setSidebarOpen(false)}
             >
               <span className="font-nav text-[1rem] tracking-[0.1em] uppercase text-[var(--gold-bright)] font-bold">
-                Natya Samhitha
+                Natya Samhita
               </span>
             </Link>
           </div>
@@ -287,9 +287,6 @@ export function Sidebar() {
               <Settings className="w-4 h-4" />
               <span>Settings</span>
             </button>
-            <p className="font-nav text-[0.7rem] tracking-[0.3em] text-[var(--gold-royal)]/40 uppercase text-center">
-              Natya Samhitha
-            </p>
           </div>
         </div>
       </motion.aside>

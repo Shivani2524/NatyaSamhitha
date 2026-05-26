@@ -18,6 +18,14 @@ const FONT_SCALE_MAP: Record<string, string> = {
 export function useThemeSync() {
   const theme = useAppStore((s) => s.userSettings.theme);
   const fontSize = useAppStore((s) => s.userSettings.fontSize);
+  const updateUserSettings = useAppStore((s) => s.updateUserSettings);
+
+  // Default font size migration: automatically set to medium if small is loaded
+  useEffect(() => {
+    if (fontSize === "small") {
+      updateUserSettings({ fontSize: "medium" });
+    }
+  }, []);
 
   // Theme sync
   useEffect(() => {

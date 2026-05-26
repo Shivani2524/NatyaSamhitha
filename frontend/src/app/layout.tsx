@@ -65,7 +65,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Natya Samhitha | Explore the Wisdom of Natyam",
+  title: "Natya Samhita | Explore the Wisdom of Natyam",
   description:
     "A premium AI-powered scholarly assistant for exploring the Natya Shastra — the ancient Sanskrit treatise on classical Indian performing arts by Bharata Muni. Search slokas, rasas, mudras, and abhinaya techniques.",
   keywords: [
@@ -81,7 +81,7 @@ export const metadata: Metadata = {
     "Sanskrit",
     "tandava",
     "lasya",
-    "Natya Samhitha",
+    "Natya Samhita",
   ],
 };
 

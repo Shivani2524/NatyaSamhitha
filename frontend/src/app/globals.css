@@ -53,11 +53,11 @@
 /* ─── Sacred Design Tokens ─── */
 :root {
   /* Core maroon-gold palette (Updated to Deep Dark Crimson Maroon) */
-  --maroon-black:   #3B0505;
-  --maroon-deep:    #6B0F0F;
-  --maroon-rich:    #8B1A1A;
-  --burgundy:       #8B1A1A;
-  --wine:           #6B0F0F;
+  --maroon-black:   #120202;
+  --maroon-deep:    #1C0404;
+  --maroon-rich:    #2A0505;
+  --burgundy:       #2A0505;
+  --wine:           #1C0404;
 
   /* Rich Accents */
   --peacock-blue:   #095C73;
@@ -76,8 +76,8 @@
 
   /* Glass effects */
   --glass-gold:     rgba(184, 134, 11, 0.08);
-  --glass-maroon:   rgba(36, 48, 32, 0.85);
-  --glass-maroon-65: rgba(123, 18, 48, 0.65);
+  --glass-maroon:   rgba(18, 2, 2, 0.85);
+  --glass-maroon-65: rgba(28, 4, 4, 0.65);
   --glass-peacock:  rgba(9, 92, 115, 0.15);
 
   /* Glow effects */
@@ -101,23 +101,23 @@
   --text-muted-gold: #B8860B;
 
   /* shadcn/ui tokens */
-  --background: #3B0505;
+  --background: #120202;
   --foreground: #FBF3E4;
-  --card: #6B0F0F;
+  --card: #1C0404;
   --card-foreground: #FBF3E4;
-  --popover: #6B0F0F;
+  --popover: #1C0404;
   --popover-foreground: #FBF3E4;
   --primary: #B8860B;
-  --primary-foreground: #3B0505;
-  --secondary: #1A0505;
+  --primary-foreground: #120202;
+  --secondary: #0D0101;
   --secondary-foreground: #FBF3E4;
-  --muted: #1A0505;
+  --muted: #0D0101;
   --muted-foreground: #B8860B;
-  --accent: #1A0505;
+  --accent: #0D0101;
   --accent-foreground: #FBF3E4;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #4B0A0A;
-  --input: #4B0A0A;
+  --border: #2D0505;
+  --input: #2D0505;
   --ring: #B8860B;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -125,25 +125,25 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.75rem;
-  --sidebar: #4A0505;
+  --sidebar: #180303;
   --sidebar-foreground: #D4B896;
   --sidebar-primary: #B8860B;
-  --sidebar-primary-foreground: #1A0202;
-  --sidebar-accent: #5A0606;
+  --sidebar-primary-foreground: #0D0101;
+  --sidebar-accent: #2A0505;
   --sidebar-accent-foreground: #F0DFC0;
   --sidebar-border: transparent;
   --sidebar-ring: #B8860B;
   --text-cream: #F0DFC0;
   --gold-royal: #DAA520;
   --gold-bright: #FFD700;
-  --divider-color: #6B1A1A;
+  --divider-color: #3D0808;
   --link-color: #D4956A;
-  --highlight-bg: #4A0505;
-  --response-surface: #A8151A;
+  --highlight-bg: #1C0404;
+  --response-surface: #3D0808;
   --shloka-box-bg: #FDF6E3; /* Cream for dark theme */
   --shloka-box-text: #120F01; /* Dark text for dark theme */
   --inverted-bg: #F0DFC0;
-  --inverted-text: #3B0505;
+  --inverted-text: #120202;
 }
 
 /* ─── Light Theme Override ─── */
@@ -219,7 +219,7 @@ html.light {
     @apply border-border outline-ring/50;
   }
   body {
-    background: #5C0000;
+    background: var(--background);
     color: #F0DFC0;
     font-family: var(--font-body), serif;
     text-rendering: optimizeLegibility;
@@ -516,6 +516,7 @@ html.light .ai-response .sloka-block {
   display: inline-block;
   cursor: pointer;
   transition: all 0.2s ease;
+  margin: 0 0.25em; /* Add elegant horizontal breathing room around terms */
 }
 
 .term-tooltip.sanskrit {
@@ -534,7 +535,7 @@ html.light .ai-response .sloka-block {
 
 .term-tooltip .tooltip-content {
   position: absolute;
-  bottom: calc(100% + 8px);
+  bottom: calc(100% + 12px); /* Increased spacing from 8px to 12px for breathing room */
   left: 50%;
   transform: translateX(-50%) translateY(10px);
   background: var(--maroon-black);
@@ -543,7 +544,8 @@ html.light .ai-response .sloka-block {
   border-radius: 0.5rem;
   border: 1px solid var(--gold-royal);
   font-size: 0.85rem;
-  line-height: 1.4;
+  line-height: 1.5; /* Improved readability line-height */
+  letter-spacing: 0.05em; /* Increased letter-spacing for elegant breathing room */
   width: max-content;
   max-width: 250px;
   white-space: normal;
@@ -555,14 +557,28 @@ html.light .ai-response .sloka-block {
   text-align: left;
 }
 
+/* Elegant downward triangular arrow to anchor the tooltip to the hovered term */
+.term-tooltip .tooltip-content::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(45deg);
+  width: 8px;
+  height: 8px;
+  background: var(--maroon-black);
+  border-right: 1px solid var(--gold-royal);
+  border-bottom: 1px solid var(--gold-royal);
+}
+
 .term-tooltip .tooltip-content .tag {
   color: var(--gold-bright);
   font-family: var(--font-nav), serif;
   font-size: 0.7rem;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.2em; /* Increased from 0.1em to 0.2em for a classical, spaced spread */
   text-transform: uppercase;
   display: inline-block;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.35rem; /* Increased vertical separation */
 }
 
 /* Show tooltip on hover or when clicked (focus) */
@@ -570,7 +586,7 @@ html.light .ai-response .sloka-block {
 .term-tooltip:focus .tooltip-content {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
-  transition-delay: 2s;
+  transition-delay: 1s;
 }
 
 /* ─── Bob animation for topic chips ─── */
