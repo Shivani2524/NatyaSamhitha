@@ -7,6 +7,7 @@ import { RangoliBorder } from "@/components/ornaments/RangoliBorder";
 import { cardRevealEnhanced } from "@/lib/animations";
 import { BookOpen, AlertCircle } from "lucide-react";
 import type { Sloka } from "@/types";
+import { devanagariToIast, isMismatchedIast } from "@/lib/transliterate";
 
 interface ConsolidatedSlokaBoxProps {
   slokas: Sloka[];
@@ -189,11 +190,19 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
                   </div>
 
                   {/* Secondary transliteration for accessibility */}
-                  {scriptMode === "devanagari" && (sloka.shloka_iast || sloka.transliteration) && (
-                    <p className="text-sm text-[#C9A84C] italic leading-relaxed font-body text-center px-4 whitespace-pre-line">
-                      {sloka.shloka_iast || sloka.transliteration}
-                    </p>
-                  )}
+                  {scriptMode === "devanagari" && (() => {
+                    const devanagariText = sloka.sanskrit || "";
+                    let translitText = sloka.shloka_iast || sloka.transliteration || "";
+                    if (!translitText || isMismatchedIast(translitText, devanagariText)) {
+                      translitText = devanagariToIast(devanagariText);
+                    }
+                    if (!translitText) return null;
+                    return (
+                      <p className="text-sm text-[#C9A84C] italic leading-relaxed font-body text-center px-4 whitespace-pre-line">
+                        {translitText}
+                      </p>
+                    );
+                  })()}
 
                   {/* Combined Verse Translation directly underneath */}
                   {sloka.translation && !isAcademicCommentary(sloka.translation) && (

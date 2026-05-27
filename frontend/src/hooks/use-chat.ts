@@ -8,7 +8,7 @@ import { useAppStore } from "@/lib/store";
  * Direct backend URL for streaming — bypasses Next.js rewrite proxy
  * to avoid response buffering in development.
  */
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_BASE = typeof window !== "undefined" ? "" : (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000");
 
 export function useChat() {
   const { activeSessionId, sessions, addMessageToSession, updateMessageInSession } = useAppStore();

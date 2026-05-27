@@ -6,6 +6,7 @@ import { useAppStore } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
 import { createPortal } from "react-dom";
+import { devanagariToIast, isMismatchedIast } from "@/lib/transliterate";
 
 /**
  * A curated set of Sanskrit shlokas with translations.
@@ -62,7 +63,7 @@ const SHLOKA_POOL = [
   },
 ];
 
-const CACHE_KEY = "natya_samhita_daily_shloka_v2";
+const CACHE_KEY = "natya_samhita_daily_shloka_v3";
 
 function getWindowIndex() {
   const sixHoursMs = 6 * 60 * 60 * 1000;
@@ -74,79 +75,7 @@ function getDefaultShlokas(windowIndex: number) {
   return [SHLOKA_POOL[idx]];
 }
 
-function devanagariToIast(text: string): string {
-  if (!text) return "";
-  
-  const vowels: Record<string, string> = {
-    'अ': 'a', 'आ': 'ā', 'इ': 'i', 'ई': 'ī', 'उ': 'u', 'ऊ': 'ū',
-    'ऋ': 'ṛ', 'ॠ': 'ṝ', 'ऌ': 'ḷ', 'ॡ': 'ḹ', 'ए': 'e', 'ऐ': 'ai',
-    'ओ': 'o', 'औ': 'au'
-  };
-  
-  const matras: Record<string, string> = {
-    'ा': 'ā', 'ि': 'i', 'ी': 'ī', 'ु': 'u', 'ू': 'ū',
-    'ृ': 'ṛ', 'ॄ': 'ṝ', 'ॢ': 'ḷ', 'ॣ': 'ḹ', 'े': 'e', 'ै': 'ai',
-    'ो': 'o', 'ौ': 'au'
-  };
-  
-  const consonants: Record<string, string> = {
-    'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'ṅ',
-    'च': 'c', 'छ': 'ch', 'ज': 'j', 'झ': 'jh', 'ञ': 'ñ',
-    'ट': 'ṭ', 'ठ': 'ṭh', 'ड': 'ḍ', 'ढ': 'ḍh', 'ण': 'ṇ',
-    'त': 't', 'थ': 'th', 'द': 'd', 'ध': 'dh', 'न': 'n',
-    'प': 'p', 'फ': 'ph', 'ब': 'b', 'भ': 'bh', 'म': 'm',
-    'य': 'y', 'र': 'r', 'ल': 'l', 'व': 'v',
-    'श': 'ś', 'ष': 'ṣ', 'स': 's', 'ह': 'h',
-    'ळ': 'ḷ', 'क्ष': 'kṣ', 'त्र': 'tr', 'ज्ञ': 'jñ'
-  };
-
-  const specials: Record<string, string> = {
-    'ं': 'ṃ',
-    'ः': 'ḥ',
-    'ँ': 'm̐',
-    'ऽ': '\''
-  };
-
-  let result = "";
-  let i = 0;
-  
-  while (i < text.length) {
-    const char = text[i];
-    
-    if (consonants[char] !== undefined) {
-      const consonant = consonants[char];
-      const nextChar = text[i + 1];
-      
-      if (nextChar === '्') {
-        result += consonant;
-        i += 2;
-      } else if (nextChar !== undefined && matras[nextChar] !== undefined) {
-        result += consonant + matras[nextChar];
-        i += 2;
-      } else {
-        result += consonant + 'a';
-        i += 1;
-      }
-    } 
-    else if (vowels[char] !== undefined) {
-      result += vowels[char];
-      i += 1;
-    }
-    else if (specials[char] !== undefined) {
-      result += specials[char];
-      i += 1;
-    }
-    else if (char === '्') {
-      i += 1;
-    }
-    else {
-      result += char;
-      i += 1;
-    }
-  }
-  
-  return result;
-}
+// Local devanagariToIast function removed in favor of importing from @/lib/transliterate
 
 export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string) => void }) {
   const { userSettings, scriptMode } = useAppStore();
@@ -182,12 +111,21 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
         if (error) throw error;
 
         if (data && data.length > 0 && mounted) {
-          const mappedShlokas = data.slice(0, 1).map((d: any) => ({
-            devanagari: d.sanskrit || "",
-            iast: d.shloka_iast || d.transliteration || "",
-            translation: d.translation || "",
-            source: `Nāṭyaśāstra${d.chapter ? `, Chapter ${d.chapter}` : ''}`
-          }));
+          const mappedShlokas = data.slice(0, 1).map((d: any) => {
+            const devanagariText = d.sanskrit || "";
+            let iastText = d.shloka_iast || d.transliteration || "";
+            
+            if (!iastText || isMismatchedIast(iastText, devanagariText)) {
+              iastText = devanagariToIast(devanagariText);
+            }
+
+            return {
+              devanagari: devanagariText,
+              iast: iastText,
+              translation: d.translation || "",
+              source: `Nāṭyaśāstra${d.chapter ? `, Chapter ${d.chapter}` : ''}`
+            };
+          });
           setShlokas(mappedShlokas);
           localStorage.setItem(CACHE_KEY, JSON.stringify({ windowIndex, shlokas: mappedShlokas }));
         } else {

@@ -18,7 +18,7 @@ interface FeedbackEntry {
   created_at: string;
 }
 
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API = typeof window !== "undefined" ? "" : (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000");
 
 export default function AdminPage() {
   const [stats, setStats] = useState<Stats | null>(null);
