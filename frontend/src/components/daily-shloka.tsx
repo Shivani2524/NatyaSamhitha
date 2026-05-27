@@ -221,7 +221,7 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
 
                 {/* Transliteration Block */}
                 <div className="space-y-2 w-full bg-[var(--gold-royal)]/5 py-4 px-5 rounded-xl border border-[var(--gold-royal)]/15 text-center">
-                  <span className="block font-nav uppercase tracking-[0.2em] text-[10px] text-[var(--gold-bright)]/80 font-bold">Transliteration</span>
+                  <span className="block font-nav uppercase tracking-[0.2em] text-[11px] text-[var(--gold-bright)]/80 font-bold">Transliteration</span>
                   <p className="font-['var(--font-eb-garamond)'] text-lg sm:text-xl md:text-2xl text-[var(--gold-pale)]/85 leading-relaxed italic select-all">
                     {selectedShloka.iast || devanagariToIast(selectedShloka.devanagari)}
                   </p>
