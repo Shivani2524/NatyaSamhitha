@@ -1,5 +1,5 @@
 """
-Database Migration Script for Natya Samhitha
+Database Migration Script for Natya Samhita
 Creates all required tables in Supabase PostgreSQL.
 
 Usage:

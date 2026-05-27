@@ -7,9 +7,48 @@ import { RangoliBorder } from "@/components/ornaments/RangoliBorder";
 import { cardRevealEnhanced } from "@/lib/animations";
 import { BookOpen, AlertCircle } from "lucide-react";
 import type { Sloka } from "@/types";
+import { devanagariToIast, isMismatchedIast } from "@/lib/transliterate";
 
 interface ConsolidatedSlokaBoxProps {
   slokas: Sloka[];
+}
+
+function isAcademicCommentary(text: string): boolean {
+  if (!text) return false;
+  const lowercase = text.toLowerCase();
+  
+  const indicators = [
+    "reads differently",
+    "reads as",
+    "not clear",
+    "explains these",
+    "explains this",
+    "explains as follows",
+    "connected with this word",
+    "variant reading",
+    "manuscript",
+    "footnote",
+    "ed. p.",
+    "see oka",
+    "jivananda",
+    "sivarama",
+    "tripathi",
+    "subandhu",
+    "vāsavadattā",
+  ];
+  
+  let matchCount = 0;
+  for (const indicator of indicators) {
+    if (lowercase.includes(indicator)) {
+      matchCount++;
+    }
+  }
+  
+  if (/\([^)]*\b(?:ed|p|pp)\b[^)]*\)/i.test(lowercase)) {
+    matchCount++;
+  }
+  
+  return matchCount >= 1;
 }
 
 function cleanTranslation(text: string): string {
@@ -132,31 +171,41 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
                     </div>
                   )}
 
-                  {/* The Sacred Sanskrit & English Text Frame */}
+                  {/* The Sacred Sanskrit Text Frame */}
                   <div className="sacred-content p-6 sm:p-8 rounded-xl bg-black/25 border border-[#5A0606] relative overflow-hidden shadow-inner">
                     <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/5 via-transparent to-transparent pointer-events-none" />
                     <p
-                      className="font-medium text-center relative z-10 flex flex-wrap justify-center items-center gap-x-3 gap-y-1.5"
+                      className={`
+                        ${isDevanagari ? "font-sanskrit text-2xl sm:text-3xl md:text-4xl leading-[2.2]" : "font-body text-lg sm:text-xl md:text-2xl leading-[1.9] italic"}
+                        text-[#C9A84C] font-medium text-center
+                        whitespace-pre-line tracking-wide relative z-10
+                      `}
+                      lang={isDevanagari ? "sa" : "sa-Latn"}
                       style={{
-                        color: "var(--gold-bright)",
                         textShadow: "0 1px 3px rgba(200, 146, 42, 0.1), 0 0 20px rgba(244, 193, 70, 0.15)",
                       }}
                     >
-                      {sloka.sanskrit && (
-                        <span className="font-sanskrit text-2xl sm:text-3xl md:text-4xl leading-normal">
-                          {sloka.sanskrit.replace(/\n/g, " ").trim()}
-                        </span>
-                      )}
-                      {(sloka.shloka_iast || sloka.transliteration) && (
-                        <span className="font-body text-lg sm:text-xl md:text-2xl leading-normal italic">
-                          ({(sloka.shloka_iast || sloka.transliteration || "").replace(/^IAST:\s*/i, "").replace(/\n/g, " ").trim()})
-                        </span>
-                      )}
+                      {primaryText}
                     </p>
                   </div>
 
+                  {/* Secondary transliteration for accessibility */}
+                  {scriptMode === "devanagari" && (() => {
+                    const devanagariText = sloka.sanskrit || "";
+                    let translitText = sloka.shloka_iast || sloka.transliteration || "";
+                    if (!translitText || isMismatchedIast(translitText, devanagariText)) {
+                      translitText = devanagariToIast(devanagariText);
+                    }
+                    if (!translitText) return null;
+                    return (
+                      <p className="text-sm text-[#C9A84C] italic leading-relaxed font-body text-center px-4 whitespace-pre-line">
+                        {translitText}
+                      </p>
+                    );
+                  })()}
+
                   {/* Combined Verse Translation directly underneath */}
-                  {sloka.translation && (
+                  {sloka.translation && !isAcademicCommentary(sloka.translation) && (
                     <div className="pt-2 pb-1 text-center px-4">
                       <p className="text-[0.95rem] sm:text-base text-[var(--text-cream)]/90 leading-relaxed font-body italic">
                         &ldquo;{cleanTranslation(sloka.translation)}&rdquo;

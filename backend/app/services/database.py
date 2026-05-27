@@ -10,12 +10,12 @@ logger = structlog.get_logger("database")
 # Initialize the pool lazily or on import
 try:
     db_pool = ThreadedConnectionPool(
-        minconn=2,
-        maxconn=15,
+        minconn=1,
+        maxconn=5,
         dsn=settings.DATABASE_URL,
         cursor_factory=RealDictCursor
     )
-    logger.info("db_pool_initialized", minconn=2, maxconn=15)
+    logger.info("db_pool_initialized", minconn=1, maxconn=5)
 except Exception as e:
     logger.error("db_pool_init_failed", error=str(e))
     db_pool = None

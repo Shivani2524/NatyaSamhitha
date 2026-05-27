@@ -86,6 +86,7 @@ function ThumbsFeedback({
     </div>
   );
 }
+
 const VALID_HASTAS_INDICES = [
   0, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28
 ];
@@ -127,6 +128,22 @@ function HastaBorderStrip({
             transform: translateY(-50%);
           }
         }
+        @keyframes lineMovingDown {
+          0% {
+            background-position: 0 -150px;
+          }
+          100% {
+            background-position: 0 150px;
+          }
+        }
+        @keyframes lineMovingUp {
+          0% {
+            background-position: 0 150px;
+          }
+          100% {
+            background-position: 0 -150px;
+          }
+        }
         .animate-mudra-scroll-down {
           animation: scrollMudraStripDown 25s linear infinite;
         }
@@ -137,29 +154,51 @@ function HastaBorderStrip({
         .animate-mudra-scroll-up:hover {
           animation-play-state: paused;
         }
+        .mudra-continuous-line {
+          position: absolute;
+          top: 0;
+          bottom: 0;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 1.5px;
+          background: linear-gradient(to bottom, 
+            rgba(218, 165, 32, 0.15) 0%, 
+            rgba(218, 165, 32, 0.2) 30%, 
+            #ffd080 46%, 
+            #ffffff 50%, 
+            #ffd080 54%, 
+            rgba(218, 165, 32, 0.2) 70%, 
+            rgba(218, 165, 32, 0.15) 100%
+          );
+          background-size: 100% 300px;
+          opacity: 0.85;
+          z-index: 0;
+        }
+        .line-move-down {
+          animation: lineMovingDown 2.2s linear infinite;
+        }
+        .line-move-up {
+          animation: lineMovingUp 2.2s linear infinite;
+        }
       `}</style>
 
       {/* Absolutely positioned container so it doesn't affect page height */}
       <div className="absolute inset-0 z-10 overflow-hidden">
         <div className={`flex flex-col items-center ${direction === "down" ? "animate-mudra-scroll-down" : "animate-mudra-scroll-up"}`}>
           {/* Copy 1 */}
-          <div className="flex flex-col items-center gap-6 py-3 w-full shrink-0">
+          <div className="flex flex-col items-center gap-12 py-6 w-full shrink-0 relative">
+            <div className={`mudra-continuous-line ${direction === "down" ? "line-move-down" : "line-move-up"}`} />
             {allImages.map((img, idx) => (
-              <div key={`copy1-${idx}`} className="flex flex-col items-center w-full relative shrink-0">
-                <div className="relative z-10 cursor-default group/hasta">
+              <div key={`copy1-${idx}`} className="flex flex-col items-center w-full relative shrink-0 z-10">
+                <div className="relative cursor-default group/hasta p-2.5 rounded-full bg-[var(--background)] transition-transform duration-300 hover:scale-110">
                   {/* Clean, borderless floating outline frame */}
                   <div className="w-10 h-10 md:w-12 md:h-12 flex items-center justify-center transition-all duration-300 ease-out group-hover/hasta:scale-125 group-hover/hasta:filter group-hover/hasta:drop-shadow-[0_0_8px_rgba(255,208,128,0.85)]">
-                    {idx % 2 === 0 ? (
-                      <img
-                        src={img}
-                        alt={`Hasta ${idx}`}
-                        className="w-full h-full object-contain mix-blend-screen opacity-85 transition-opacity duration-300 group-hover/hasta:opacity-100"
-                        draggable={false}
-                      />
-                    ) : (
-                      // Glowing/Shining golden connecting line
-                      <div className="w-[2px] h-12 md:h-16 bg-[#ffd080] rounded-full shadow-[0_0_10px_rgba(255,208,128,0.9)] animate-pulse" style={{ animationDuration: '2.5s' }} />
-                    )}
+                    <img
+                      src={img}
+                      alt={`Hasta ${idx}`}
+                      className="w-full h-full object-contain mix-blend-screen opacity-85 transition-opacity duration-300 group-hover/hasta:opacity-100"
+                      draggable={false}
+                    />
                   </div>
                 </div>
               </div>
@@ -167,23 +206,19 @@ function HastaBorderStrip({
           </div>
 
           {/* Copy 2 (identical to copy 1 for seamless scroll looping) */}
-          <div className="flex flex-col items-center gap-6 py-3 w-full shrink-0">
+          <div className="flex flex-col items-center gap-12 py-6 w-full shrink-0 relative">
+            <div className={`mudra-continuous-line ${direction === "down" ? "line-move-down" : "line-move-up"}`} />
             {allImages.map((img, idx) => (
-              <div key={`copy2-${idx}`} className="flex flex-col items-center w-full relative shrink-0">
-                <div className="relative z-10 cursor-default group/hasta">
+              <div key={`copy2-${idx}`} className="flex flex-col items-center w-full relative shrink-0 z-10">
+                <div className="relative cursor-default group/hasta p-2.5 rounded-full bg-[var(--background)] transition-transform duration-300 hover:scale-110">
                   {/* Clean, borderless floating outline frame */}
                   <div className="w-10 h-10 md:w-12 md:h-12 flex items-center justify-center transition-all duration-300 ease-out group-hover/hasta:scale-125 group-hover/hasta:filter group-hover/hasta:drop-shadow-[0_0_8px_rgba(255,208,128,0.85)]">
-                    {idx % 2 === 0 ? (
-                      <img
-                        src={img}
-                        alt={`Hasta ${idx}`}
-                        className="w-full h-full object-contain mix-blend-screen opacity-85 transition-opacity duration-300 group-hover/hasta:opacity-100"
-                        draggable={false}
-                      />
-                    ) : (
-                      // Glowing/Shining golden connecting line
-                      <div className="w-[2px] h-12 md:h-16 bg-[#ffd080] rounded-full shadow-[0_0_10px_rgba(255,208,128,0.9)] animate-pulse" style={{ animationDuration: '2.5s' }} />
-                    )}
+                    <img
+                      src={img}
+                      alt={`Hasta ${idx}`}
+                      className="w-full h-full object-contain mix-blend-screen opacity-85 transition-opacity duration-300 group-hover/hasta:opacity-100"
+                      draggable={false}
+                    />
                   </div>
                 </div>
               </div>
@@ -194,6 +229,9 @@ function HastaBorderStrip({
     </div>
   );
 }
+
+
+
 function ChatMessageBubble({ 
   msg, 
   sessionId, 
@@ -228,73 +266,57 @@ function ChatMessageBubble({
     );
   }
 
-  // Use all hastas for both strips — the strip will cycle through them dynamically
-  const leftImages = ALL_HASTAS;
-  const rightImages = [...ALL_HASTAS].reverse();
-
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       className="flex justify-center mb-8 w-full"
     >
-      <div className="relative w-full max-w-5xl group">
+      <div className="relative w-full max-w-4xl group">
         <div
           className="
-            w-full flex
-            rounded-2xl overflow-hidden
+            w-full flex flex-col
+            rounded-2xl overflow-visible
+            bg-[var(--card)]
+            border border-[var(--gold-royal)]/20
             shadow-[0_20px_50px_-10px_rgba(0,0,0,0.5)]
+            px-6 py-6 sm:px-8 sm:py-8
+            relative z-20
           "
         >
-          {/* Left Hasta Border Strip (scrolls down) */}
-          <HastaBorderStrip allImages={leftImages} direction="down" className="bg-[var(--card)]" />
-
-          {/* Central Explanation Panel */}
-          <div className="flex-1 bg-[var(--card)] relative z-20 shadow-[0_0_20px_rgba(0,0,0,0.3)]">
-            <div className="px-6 pt-6 pb-3 sm:px-8 sm:pt-8 sm:pb-3 flex flex-col relative">
-              <div className="relative z-30">
-              {/* 2. AI Explanation */}
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-nav text-[0.9rem] tracking-[0.15em] uppercase text-[#B8860B] font-semibold">
-                    Explanation
-                  </h3>
-                  <BookmarkButton 
-                    item={{
-                      id: `${sessionId}-explanation`,
-                      sessionId,
-                      topic,
-                      blockType: "Explanation",
-                      content: msg.content
-                    }}
-                  />
-                </div>
-                <div
-                  className="ai-response sacred-content chat-content font-body leading-relaxed text-[var(--text-primary)]"
-                  dangerouslySetInnerHTML={{ __html: parseAIResponse(msg.content) }}
-                />
-                {msg.isLoading && (
-                  <motion.span
-                    animate={{ opacity: [0, 1, 0] }}
-                    transition={{ repeat: Infinity, duration: 1.5 }}
-                    className="inline-block mt-2 w-2 h-5 bg-[var(--gold-bright)] align-middle rounded-sm"
-                  />
-                )}
-              </div>
-
-              {/* 3. Feedback at the bottom-left */}
-              {!msg.isLoading && msg.queryId && (
-                <ThumbsFeedback
-                  queryId={msg.queryId}
-                  onSubmit={(qid, fb) => submitFeedback(qid, fb)}
-                />
-              )}
-              </div>
-            </div>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-nav text-[0.9rem] tracking-[0.15em] uppercase text-[#B8860B] font-semibold">
+              Explanation
+            </h3>
+            <BookmarkButton 
+              item={{
+                id: `${sessionId}-explanation`,
+                sessionId,
+                topic,
+                blockType: "Explanation",
+                content: msg.content
+              }}
+            />
           </div>
+          <div
+            className="ai-response sacred-content chat-content font-body leading-relaxed text-[var(--text-primary)]"
+            dangerouslySetInnerHTML={{ __html: parseAIResponse(msg.content) }}
+          />
+          {msg.isLoading && (
+            <motion.span
+              animate={{ opacity: [0, 1, 0] }}
+              transition={{ repeat: Infinity, duration: 1.5 }}
+              className="inline-block mt-2 w-2 h-5 bg-[var(--gold-bright)] align-middle rounded-sm"
+            />
+          )}
 
-          {/* Right Hasta Border Strip (scrolls up) */}
-          <HastaBorderStrip allImages={rightImages} direction="up" className="bg-[var(--card)]" />
+          {/* Feedback at the bottom-left */}
+          {!msg.isLoading && msg.queryId && (
+            <ThumbsFeedback
+              queryId={msg.queryId}
+              onSubmit={(qid, fb) => submitFeedback(qid, fb)}
+            />
+          )}
         </div>
       </div>
     </motion.div>
@@ -380,13 +402,62 @@ function ChatUI() {
     }
   };
 
+  // Dynamic tooltip alignment to keep tooltips inside the result card
+  const handleTooltipHover = (e: React.SyntheticEvent) => {
+    const target = e.target as HTMLElement;
+    const tooltip = target.closest(".term-tooltip") as HTMLElement;
+    if (!tooltip) return;
+
+    const content = tooltip.querySelector(".tooltip-content") as HTMLElement;
+    if (!content) return;
+
+    const tooltipRect = tooltip.getBoundingClientRect();
+    const card = tooltip.closest(".rounded-2xl") as HTMLElement;
+    if (!card) return;
+    const cardRect = card.getBoundingClientRect();
+
+    const halfWidth = 125; // max-width of tooltip is 250px
+    const termCenter = tooltipRect.left + tooltipRect.width / 2;
+
+    const leftDist = termCenter - cardRect.left;
+    const rightDist = cardRect.right - termCenter;
+
+    if (leftDist < halfWidth + 16) {
+      // Near left boundary
+      const shift = (halfWidth + 16) - leftDist;
+      content.style.left = `calc(50% + ${shift}px)`;
+      content.style.setProperty("--arrow-left", `calc(50% - ${shift}px)`);
+    } else if (rightDist < halfWidth + 16) {
+      // Near right boundary
+      const shift = (halfWidth + 16) - rightDist;
+      content.style.left = `calc(50% - ${shift}px)`;
+      content.style.setProperty("--arrow-left", `calc(50% + ${shift}px)`);
+    } else {
+      // Perfectly centered
+      content.style.left = "50%";
+      content.style.setProperty("--arrow-left", "50%");
+    }
+  };
+
+
   // Auto-scroll to bottom when messages change or typing
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, isTyping]);
 
+  const leftImages = ALL_HASTAS;
+  const rightImages = [...ALL_HASTAS].reverse();
+
   return (
-    <div className="relative flex-1 flex h-full overflow-hidden bg-[var(--background)]">
+    <div className="relative flex-1 flex h-full overflow-hidden bg-[var(--background)] justify-center">
+
+      <div className="relative w-full max-w-6xl h-full flex overflow-hidden">
+        {/* Left Hasta Border Strip (continuous outside results) */}
+        <HastaBorderStrip 
+          allImages={leftImages} 
+          direction="down" 
+          className="hidden md:flex bg-[var(--background)] shadow-[4px_0_30px_rgba(0,0,0,0.3)]" 
+        />
 
       {/* Nataraja background watermark */}
       <div
@@ -405,8 +476,10 @@ function ChatUI() {
       <div className="relative flex-1 flex flex-col h-full overflow-hidden">
         {/* Chat Messages Area (Scrollable) */}
         <div 
-          className="relative z-10 flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4"
+          className="relative z-10 flex-1 overflow-y-auto scrollbar-hide px-4 sm:px-6 lg:px-8 pt-8 pb-4"
           onClick={handleContentClick}
+          onMouseOver={handleTooltipHover}
+          onFocusCapture={handleTooltipHover}
         >
           <div className="max-w-5xl mx-auto w-full">
           {/* Header with Back Button */}
@@ -469,7 +542,14 @@ function ChatUI() {
           </div>
         </div>
       </div>
-      
+      </div>
+
+      {/* Right Hasta Border Strip (continuous outside results) */}
+      <HastaBorderStrip 
+        allImages={rightImages} 
+        direction="up" 
+        className="hidden md:flex bg-[var(--background)] shadow-[-4px_0_30px_rgba(0,0,0,0.3)]" 
+      />
       </div>
     </div>
   );

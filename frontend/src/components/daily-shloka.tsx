@@ -6,6 +6,7 @@ import { useAppStore } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
 import { createPortal } from "react-dom";
+import { devanagariToIast, isMismatchedIast } from "@/lib/transliterate";
 
 /**
  * A curated set of Sanskrit shlokas with translations.
@@ -62,7 +63,7 @@ const SHLOKA_POOL = [
   },
 ];
 
-const CACHE_KEY = "natya_samhita_daily_shloka_v2";
+const CACHE_KEY = "natya_samhita_daily_shloka_v3";
 
 function getWindowIndex() {
   const sixHoursMs = 6 * 60 * 60 * 1000;
@@ -74,124 +75,7 @@ function getDefaultShlokas(windowIndex: number) {
   return [SHLOKA_POOL[idx]];
 }
 
-function devanagariToIast(text: string): string {
-  if (!text) return "";
-  
-  const vowels: Record<string, string> = {
-    'अ': 'a', 'आ': 'ā', 'इ': 'i', 'ई': 'ī', 'उ': 'u', 'ऊ': 'ū',
-    'ऋ': 'ṛ', 'ॠ': 'ṝ', 'ऌ': 'ḷ', 'ॡ': 'ḹ', 'ए': 'e', 'ऐ': 'ai',
-    'ओ': 'o', 'औ': 'au'
-  };
-  
-  const matras: Record<string, string> = {
-    'ा': 'ā', 'ि': 'i', 'ी': 'ī', 'ु': 'u', 'ू': 'ū',
-    'ृ': 'ṛ', 'ॄ': 'ṝ', 'ॢ': 'ḷ', 'ॣ': 'ḹ', 'े': 'e', 'ै': 'ai',
-    'ो': 'o', 'ौ': 'au'
-  };
-  
-  const consonants: Record<string, string> = {
-    'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'ṅ',
-    'च': 'c', 'छ': 'ch', 'ज': 'j', 'झ': 'jh', 'ञ': 'ñ',
-    'ट': 'ṭ', 'ठ': 'ṭh', 'ड': 'ḍ', 'ढ': 'ḍh', 'ण': 'ṇ',
-    'त': 't', 'थ': 'th', 'द': 'd', 'ध': 'dh', 'न': 'n',
-    'प': 'p', 'फ': 'ph', 'ब': 'b', 'भ': 'bh', 'म': 'm',
-    'य': 'y', 'र': 'r', 'ल': 'l', 'व': 'v',
-    'श': 'ś', 'ष': 'ṣ', 'स': 's', 'ह': 'h',
-    'ळ': 'ḷ', 'क्ष': 'kṣ', 'त्र': 'tr', 'ज्ञ': 'jñ'
-  };
-
-  const specials: Record<string, string> = {
-    'ं': 'ṃ',
-    'ः': 'ḥ',
-    'ँ': 'm̐',
-    'ऽ': '\''
-  };
-
-  let result = "";
-  let i = 0;
-  
-  while (i < text.length) {
-    const char = text[i];
-    
-    if (consonants[char] !== undefined) {
-      const consonant = consonants[char];
-      const nextChar = text[i + 1];
-      
-      if (nextChar === '्') {
-        result += consonant;
-        i += 2;
-      } else if (nextChar !== undefined && matras[nextChar] !== undefined) {
-        result += consonant + matras[nextChar];
-        i += 2;
-      } else {
-        result += consonant + 'a';
-        i += 1;
-      }
-    } 
-    else if (vowels[char] !== undefined) {
-      result += vowels[char];
-      i += 1;
-    }
-    else if (specials[char] !== undefined) {
-      result += specials[char];
-      i += 1;
-    }
-    else if (char === '्') {
-      i += 1;
-    }
-    else {
-      result += char;
-      i += 1;
-    }
-  }
-  
-  return result;
-}
-
-function cleanTranslation(text: string): string {
-  if (!text) return "";
-  
-  let cleaned = text;
-
-  // 1. Remove academic annotations and footnotes
-  // Remove superscripts
-  cleaned = cleaned.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, "");
-
-  // Remove patterns like "K reads 88b differently." or "K reads differently..."
-  cleaned = cleaned.replace(/[A-Z]\s+reads\s+\w+\s+differently\.?/gi, "");
-  cleaned = cleaned.replace(/[A-Z]\s+reads\s+differently\.?/gi, "");
-
-  // Remove patterns like "Cf. Lévi, p.61."
-  cleaned = cleaned.replace(/Cf\.\s+[A-Za-z]+,\s+p\.\d+\.?/g, "");
-  // General "Cf. [Text]"
-  cleaned = cleaned.replace(/Cf\.\s+[A-Z][a-z]+[a-zA-Z\s,.\d]+/g, "");
-
-  // Remove manuscript variations like "savitarkam, C. (savikalpam, K.)"
-  cleaned = cleaned.replace(/[a-z]+,\s+[A-Z]\.\s*\([^)]*\)\.?/gi, "");
-  cleaned = cleaned.replace(/[a-z]+,\s+[A-Z]\s*\([^)]*\)\.?/gi, "");
-  cleaned = cleaned.replace(/[a-z]+\s+[A-Z]\s*\([^)]*\)\.?/gi, "");
-
-  // Remove coordinate ranges/verse references like "88-90 (C.84-85; KXXV.93-94)." or "90-91 (C.86, K.XXV.95)."
-  cleaned = cleaned.replace(/\d+-\d+\s*\([^)]*\)\.?/g, "");
-  cleaned = cleaned.replace(/\d+-\d+\.?/g, "");
-
-  // Remove empty parentheses left over
-  cleaned = cleaned.replace(/\(\s*\)/g, "");
-
-  // 2. Remove specific academic commentary prefixes
-  cleaned = cleaned.replace(/But all this does not seem to fit in well with the examples of the \w+ available in extant dramas\.?/gi, "");
-
-  // 3. Clean up formatting: multiple spaces, dots, dangling punctuation
-  cleaned = cleaned.replace(/\s+/g, " ");
-  cleaned = cleaned.trim();
-
-  // If the result is empty or too short, return the original text but stripped of footnote symbols
-  if (cleaned.length < 10) {
-    return text.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, "").trim();
-  }
-
-  return cleaned;
-}
+// Local devanagariToIast function removed in favor of importing from @/lib/transliterate
 
 export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string) => void }) {
   const { userSettings, scriptMode } = useAppStore();
@@ -227,12 +111,21 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
         if (error) throw error;
 
         if (data && data.length > 0 && mounted) {
-          const mappedShlokas = data.slice(0, 1).map((d: any) => ({
-            devanagari: d.sanskrit || "",
-            iast: d.shloka_iast || d.transliteration || "",
-            translation: d.translation || "",
-            source: `Nāṭyaśāstra${d.chapter ? `, Chapter ${d.chapter}` : ''}`
-          }));
+          const mappedShlokas = data.slice(0, 1).map((d: any) => {
+            const devanagariText = d.sanskrit || "";
+            let iastText = d.shloka_iast || d.transliteration || "";
+            
+            if (!iastText || isMismatchedIast(iastText, devanagariText)) {
+              iastText = devanagariToIast(devanagariText);
+            }
+
+            return {
+              devanagari: devanagariText,
+              iast: iastText,
+              translation: d.translation || "",
+              source: `Nāṭyaśāstra${d.chapter ? `, Chapter ${d.chapter}` : ''}`
+            };
+          });
           setShlokas(mappedShlokas);
           localStorage.setItem(CACHE_KEY, JSON.stringify({ windowIndex, shlokas: mappedShlokas }));
         } else {
@@ -269,7 +162,7 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
       <div className="flex items-center justify-center gap-2 text-[var(--gold-bright)]">
         <div className="h-px flex-1 bg-[var(--gold-royal)]/30" />
         <BookOpen className="w-3.5 h-3.5" />
-        <span className="text-[0.65rem] font-nav uppercase tracking-[0.3em]">Daily Verse</span>
+        <span className="text-xs font-nav uppercase tracking-[0.3em]">Daily Verse</span>
         <BookOpen className="w-3.5 h-3.5" />
         <div className="h-px flex-1 bg-[var(--gold-royal)]/30" />
       </div>
@@ -306,14 +199,12 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
               transition={{ type: "spring", duration: 0.5 }}
-              className="relative w-full max-w-lg bg-[#270602] border border-[var(--gold-royal)]/30 rounded-2xl p-6 shadow-2xl overflow-hidden"
+              className="relative w-full max-w-2xl bg-[#270602] border border-[var(--gold-royal)]/30 rounded-2xl p-8 shadow-2xl overflow-hidden"
             >
               {/* Decorative top border */}
               <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-transparent via-[var(--gold-royal)] to-transparent" />
 
-
-
-              <div className="flex flex-col items-center text-center space-y-5 pt-2">
+              <div className="flex flex-col items-center text-center space-y-6 pt-2">
                 {/* Header Icon & Subtitle */}
                 <div className="flex items-center gap-2 text-[var(--gold-royal)]/80">
                   <Sparkles className="w-4 h-4 text-[var(--gold-bright)] animate-pulse" />
@@ -322,19 +213,20 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
                 </div>
 
                 {/* Sanskrit Devanagari */}
-                <div className="px-5 py-4 rounded-xl bg-[var(--gold-royal)]/5 border border-[var(--gold-royal)]/15 w-full">
-                  <p className="font-body text-xl sm:text-2xl lg:text-3xl leading-relaxed text-[var(--gold-bright)] font-semibold sacred-content tracking-wide">
+                <div className="px-6 py-5 rounded-xl bg-[var(--gold-royal)]/5 border border-[var(--gold-royal)]/15 w-full">
+                  <p className="font-sanskrit text-2xl sm:text-3xl md:text-4xl leading-relaxed text-[#C9A84C] font-normal tracking-wide">
                     {selectedShloka.devanagari}
                   </p>
                 </div>
 
-                {/* Transliteration Block in place of Meaning & Essence */}
-                <div className="space-y-1.5 w-full bg-[var(--gold-royal)]/5 py-3 px-4 rounded-xl border border-[var(--gold-royal)]/15">
-                  <span className="block font-nav uppercase tracking-[0.2em] text-[10px] text-[var(--gold-bright)]/80 font-bold">Transliteration</span>
-                  <p className="font-body text-base sm:text-lg text-[var(--gold-pale)] font-semibold leading-relaxed italic select-all text-center">
+                {/* Transliteration Block */}
+                <div className="space-y-2 w-full bg-[var(--gold-royal)]/5 py-4 px-5 rounded-xl border border-[var(--gold-royal)]/15 text-center">
+                  <span className="block font-nav uppercase tracking-[0.2em] text-[11px] text-[var(--gold-bright)]/80 font-bold">Transliteration</span>
+                  <p className="font-['var(--font-eb-garamond)'] text-lg sm:text-xl md:text-2xl text-[var(--gold-pale)]/85 leading-relaxed italic select-all">
                     {selectedShloka.iast || devanagariToIast(selectedShloka.devanagari)}
                   </p>
                 </div>
+
 
                 {/* Source Citation */}
                 <div className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[var(--gold-royal)]/10 border border-[var(--gold-royal)]/20">
@@ -342,8 +234,6 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
                     Source: {selectedShloka.source}
                   </span>
                 </div>
-
-
 
                 {/* CTA Actions */}
                 <div className="flex flex-col sm:flex-row gap-3 w-full pt-2">
@@ -355,7 +245,7 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
                     className="flex-1 py-3.5 px-5 rounded-xl font-nav uppercase tracking-widest text-xs sm:text-sm font-bold border border-[rgba(255,180,50,0.4)] text-[#ffe9a0] bg-[rgba(200,120,10,0.35)] hover:bg-[rgba(200,120,10,0.55)] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2"
                   >
                     <BookOpen className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-                    Deep Inquire
+                    Know More
                   </button>
                   <button
                     onClick={() => setSelectedShloka(null)}

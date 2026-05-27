@@ -20,12 +20,7 @@ export function useThemeSync() {
   const fontSize = useAppStore((s) => s.userSettings.fontSize);
   const updateUserSettings = useAppStore((s) => s.updateUserSettings);
 
-  // Default font size migration: automatically set to medium if small is loaded
-  useEffect(() => {
-    if (fontSize === "small") {
-      updateUserSettings({ fontSize: "medium" });
-    }
-  }, []);
+
 
   // Theme sync
   useEffect(() => {

@@ -47,7 +47,6 @@
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 /* ─── Sacred Design Tokens ─── */
@@ -231,6 +230,7 @@ html.light {
   }
   html {
     font-family: var(--font-body), serif;
+    font-size: calc(16px * var(--font-scale)) !important;
   }
 }
 
@@ -242,17 +242,9 @@ html.light {
 .font-mono    { font-family: var(--font-mono), monospace; }
 
 /* ─── Dynamic Font Scale System ─── */
-:root { --font-scale: 1.3125; }
+:root { --font-scale: 1; }
 
 /* Scale all text utility classes across the platform */
-.text-xs { font-size: calc(0.75rem * var(--font-scale)) !important; line-height: calc(1rem * var(--font-scale)) !important; }
-.text-sm { font-size: calc(0.875rem * var(--font-scale)) !important; line-height: calc(1.25rem * var(--font-scale)) !important; }
-.text-base { font-size: calc(1rem * var(--font-scale)) !important; line-height: calc(1.5rem * var(--font-scale)) !important; }
-.text-lg { font-size: calc(1.125rem * var(--font-scale)) !important; line-height: calc(1.75rem * var(--font-scale)) !important; }
-.text-xl { font-size: calc(1.25rem * var(--font-scale)) !important; line-height: calc(1.75rem * var(--font-scale)) !important; }
-.text-2xl { font-size: calc(1.5rem * var(--font-scale)) !important; line-height: calc(2rem * var(--font-scale)) !important; }
-.text-3xl { font-size: calc(1.875rem * var(--font-scale)) !important; line-height: calc(2.25rem * var(--font-scale)) !important; }
-.text-4xl { font-size: calc(2.25rem * var(--font-scale)) !important; line-height: calc(2.5rem * var(--font-scale)) !important; }
 
 /* Content areas inherit base scaled size if no utility is applied */
 .ai-response,
@@ -452,23 +444,22 @@ html.light ::selection {
 .ai-response .sloka-block .sloka-devanagari {
   font-family: var(--font-sanskrit), serif;
   font-size: 1.35rem;
-  line-height: 1.7;
-  color: var(--gold-bright) !important;
+  line-height: 2;
+  color: var(--gold-bright);
   font-weight: 500;
-  display: inline;
 }
 .ai-response .sloka-block .sloka-iast {
   font-family: var(--font-body), serif;
-  font-size: 1.1rem;
+  font-size: 0.95rem;
   line-height: 1.7;
-  color: var(--gold-bright) !important;
+  color: var(--gold-bright);
+  opacity: 0.8;
   font-style: italic;
-  display: inline;
-  margin-left: 0.5rem;
+  margin-top: 0.35rem;
 }
 html.light .ai-response .sloka-block {
   background: #4A0505;
-  color: var(--gold-bright) !important;
+  color: #FFD700;
 }
 .ai-response .next-suggestion {
   margin-top: 1rem;
@@ -484,72 +475,31 @@ html.light .ai-response .sloka-block {
 .ai-response p {
   font-size: 1.05rem;
   line-height: 1.8;
-  color: #FFFFFF;
+  color: var(--text-primary);
   margin-bottom: 0.5rem;
 }
-.ai-response .related-topics-separator {
-  margin-top: 2.5rem;
-  margin-bottom: 1.5rem;
-  height: 1px;
-  background-color: rgba(255, 255, 255, 0.1); /* standard separator line */
-  width: 100%;
-}
-
 .ai-response .related-topics {
-  padding: 1.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.1); /* same line style as separations */
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.01); /* very subtle background */
-  margin-bottom: 0.5rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--divider-color);
 }
-
-html.light .ai-response .related-topics-separator {
-  background-color: rgba(0, 0, 0, 0.1);
-}
-
-html.light .ai-response .related-topics {
-  border-color: rgba(0, 0, 0, 0.1);
-  background: rgba(0, 0, 0, 0.01);
-}
-
-.ai-response .related-topics strong {
-  margin-top: 0 !important;
-  padding-top: 0 !important;
-  border-top: none !important;
-  color: var(--gold-bright) !important;
-}
-
 .ai-response .related-questions {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  margin-top: 1rem;
-}
-
-.ai-response .related-questions .next-suggestion {
-  margin-top: 0;
-  padding: 0.5rem 0.25rem;
-  background: transparent;
-  border: none;
-  color: var(--text-cream);
-  font-style: normal;
-  transition: all 0.25s ease-in-out;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
   gap: 0.5rem;
 }
-
-.ai-response .related-questions .next-suggestion::before {
-  content: "✦";
-  color: var(--gold-royal);
-  font-size: 0.75rem;
+.ai-response .related-questions .next-suggestion {
+  margin-top: 0;
+  padding: 0.6rem 1rem;
+  border-radius: 0.75rem;
+  background: rgba(184, 134, 11, 0.06);
+  border: 1px solid rgba(184, 134, 11, 0.15);
+  transition: all 0.2s;
 }
-
 .ai-response .related-questions .next-suggestion:hover {
-  background: transparent;
-  color: var(--gold-bright);
-  transform: translateX(6px);
+  background: rgba(184, 134, 11, 0.12);
+  border-color: rgba(184, 134, 11, 0.3);
+  transform: translateX(4px);
 }
 
 /* ─── Term Tooltips ─── */
@@ -604,7 +554,7 @@ html.light .ai-response .related-topics {
   content: "";
   position: absolute;
   top: 100%;
-  left: 50%;
+  left: var(--arrow-left, 50%);
   transform: translate(-50%, -50%) rotate(45deg);
   width: 8px;
   height: 8px;
@@ -652,6 +602,7 @@ html.light .ai-response .related-topics {
 .animate-mandala {
   animation: mandala-spin 120s linear infinite;
 }
+
 
 /* ─── Floating Sanskrit particles ─── */
 @keyframes float-up {
