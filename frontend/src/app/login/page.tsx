@@ -319,15 +319,15 @@ function AuthContent() {
   };
 
   // Common UI classes
-  const labelClass = "block font-['var(--font-nav)'] uppercase tracking-[3px] text-sm sm:text-base font-bold text-[rgba(255,190,60,0.85)] mb-2.5";
+  const labelClass = "block font-['var(--font-nav)'] uppercase tracking-[2px] text-xs sm:text-sm font-bold text-[rgba(255,190,60,0.85)] mb-1.5";
   const inputClass = (fieldId: string) => `
-    w-full px-5 py-3 rounded text-[var(--font-eb-garamond)] italic text-[#ffe9a0] text-xl sm:text-2xl
+    w-full px-4 py-2 rounded text-[var(--font-eb-garamond)] italic text-[#ffe9a0] text-base sm:text-lg
     bg-[rgba(255,255,255,0.07)] border outline-none transition-all duration-200
     ${shakeField === fieldId ? "border-red-400" : "border-[rgba(255,180,50,0.28)] focus:border-[rgba(255,180,50,0.65)] focus:shadow-[0_0_8px_rgba(255,180,50,0.3)]"}
     placeholder:text-[rgba(255,210,120,0.55)]
   `;
   const btnClass = `
-    w-full py-4 rounded font-['var(--font-nav)'] uppercase tracking-[3px] text-sm sm:text-base font-bold
+    w-full py-2.5 rounded font-['var(--font-nav)'] uppercase tracking-[3px] text-xs sm:text-sm font-bold
     border border-[rgba(255,180,50,0.4)] text-[#ffe9a0]
     bg-[rgba(200,120,10,0.35)] hover:bg-[rgba(200,120,10,0.55)] 
     active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-3
@@ -335,23 +335,21 @@ function AuthContent() {
   `;
 
   return (
-    <div className="min-h-screen w-full relative flex items-center overflow-hidden">
+    <div className="min-h-full w-full relative flex items-center justify-start overflow-x-hidden py-2 lg:py-3">
       <style>{`
         .login-card-panel {
-          width: calc(100% - 4cm);
-          height: calc(85vh - 4cm);
-          margin: 2cm;
-          max-width: calc(690px - 4cm);
+          width: calc(100% - 2rem);
+          max-width: 580px;
+          margin: 0 auto;
         }
         @media (min-width: 1024px) {
           .login-card-panel {
-            height: auto;
-            margin: 2cm 2cm 2cm calc(10% + 2cm);
+            margin: 0 2rem 0 calc(8% + 2rem);
           }
         }
         @media (min-width: 1280px) {
           .login-card-panel {
-            margin: 2cm 2cm 2cm calc(15% + 2cm);
+            margin: 0 2rem 0 calc(10% + 2rem);
           }
         }
       `}</style>
@@ -461,10 +459,9 @@ function AuthContent() {
           bg-[rgba(30,0,0,0.68)] border border-[rgba(200,148,58,0.40)]
           backdrop-blur-[6px] flex flex-col
           rounded-[14px]
-          overflow-y-auto scrollbar-hide
         `}
         style={{
-          padding: "calc(1.25rem + 1cm)"
+          padding: "clamp(1rem, 2vw, 1.5rem)"
         }}
       >
 
@@ -581,11 +578,24 @@ function AuthContent() {
             /* ═════ LOGIN & REGISTER TABS ═════ */
             <motion.div key="auth-tabs" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} transition={{ duration: 0.2 }}>
 
-              {/* Active Mode Header */}
-              <div className="flex mb-5 border-b border-[rgba(255,180,50,0.20)] justify-center">
-                <div className="pb-4 text-center font-['var(--font-nav)'] uppercase tracking-[3px] text-base sm:text-xl font-bold text-[#ffd080] border-b-2 border-[#ffb830] px-8">
-                  {mode === "register" ? "Register" : "Login"}
-                </div>
+              {/* Tab Switcher */}
+              <div className="flex mb-3 border-b border-[rgba(255,180,50,0.20)]">
+                <button
+                  onClick={() => setMode("signin")}
+                  className={`flex-1 pb-2.5 text-center font-['var(--font-nav)'] uppercase tracking-[3px] text-sm sm:text-base font-bold transition-all duration-300
+                    ${mode === "signin" ? "text-[#ffd080] border-b-2 border-[#ffb830]" : "text-[rgba(255,190,60,0.55)] border-b-2 border-transparent hover:text-[#ffd080]"}
+                  `}
+                >
+                  Login
+                </button>
+                <button
+                  onClick={() => setMode("register")}
+                  className={`flex-1 pb-2.5 text-center font-['var(--font-nav)'] uppercase tracking-[3px] text-sm sm:text-base font-bold transition-all duration-300
+                    ${mode === "register" ? "text-[#ffd080] border-b-2 border-[#ffb830]" : "text-[rgba(255,190,60,0.55)] border-b-2 border-transparent hover:text-[#ffd080]"}
+                  `}
+                >
+                  Register
+                </button>
               </div>
 
               {/* Form Content */}
@@ -593,13 +603,13 @@ function AuthContent() {
 
                 {mode === "signin" && (
                   <motion.div key="signin-form" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-                    <h2 className="font-['var(--font-cinzel-decorative)'] text-3xl sm:text-4xl text-[#ffe9a0] mb-8">
-                      {loginMethod === "password" ? "Welcome Back" : loginMethod === "email_otp" ? "Email Authentication" : "Mobile Authentication"}
+                    <h2 className="font-['var(--font-cinzel-decorative)'] text-2xl sm:text-3xl text-[#ffe9a0] mb-4">
+                      {loginMethod === "password" ? "Welcome Back" : loginMethod === "email_otp" ? "Email Authentication" : "Phone Authentication"}
                     </h2>
 
                     {/* PASSWORD LOGIN FORM */}
                     {loginMethod === "password" && (
-                      <form onSubmit={handleSignIn} className="space-y-4">
+                      <form onSubmit={handleSignIn} className="space-y-3">
                         <motion.div variants={shakeVariants} animate={shakeField === "email" ? "shake" : ""}>
                           <label htmlFor="signin-email" className={labelClass}>Email Address</label>
                           <input id="signin-email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="your@email.com" className={inputClass("email")} autoComplete="off" />
@@ -615,8 +625,8 @@ function AuthContent() {
                           </div>
                         </motion.div>
 
-                        <div className="flex justify-end mt-1 mb-4">
-                          <button type="button" onClick={() => setMode("forgot")} className="font-['var(--font-eb-garamond)'] italic text-[rgba(255,190,60,0.65)] hover:text-[#ffd080] text-lg sm:text-xl transition-colors">
+                        <div className="flex justify-end mt-0.5 mb-2">
+                          <button type="button" onClick={() => setMode("forgot")} className="font-['var(--font-eb-garamond)'] italic text-[rgba(255,190,60,0.65)] hover:text-[#ffd080] text-sm transition-colors">
                             Forgot your password?
                           </button>
                         </div>
@@ -735,13 +745,13 @@ function AuthContent() {
                       </form>
                     )}
 
-                    <div className="flex items-center gap-4 my-4">
+                    <div className="flex items-center gap-3 my-2">
                       <div className="flex-1 h-px bg-[rgba(255,180,50,0.20)]" />
-                      <span className="font-['var(--font-eb-garamond)'] italic text-[rgba(255,190,60,0.65)] text-lg sm:text-xl">or continue with</span>
+                      <span className="font-['var(--font-eb-garamond)'] italic text-[rgba(255,190,60,0.65)] text-xs sm:text-sm">or continue with</span>
                       <div className="flex-1 h-px bg-[rgba(255,180,50,0.20)]" />
                     </div>
 
-                    <button type="button" onClick={handleGoogle} className="w-full py-5 mb-4 rounded border border-white/20 hover:bg-white/5 transition-all flex items-center justify-center gap-3 text-white font-['var(--font-nav)'] uppercase tracking-[0.15em] text-sm sm:text-base font-bold">
+                    <button type="button" onClick={handleGoogle} className="w-full py-2.5 mb-2 rounded border border-white/20 hover:bg-white/5 transition-all flex items-center justify-center gap-3 text-white font-['var(--font-nav)'] uppercase tracking-[0.15em] text-xs sm:text-sm font-bold">
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92(3.28-4.74 3.28-8.09z" fill="#4285F4" /><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.16v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" /><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.16C1.43 8.55 1 10.22 1 12s.43 3.45 1.16 4.93l3.68-2.84z" fill="#FBBC05" /><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.16 7.07l3.68 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" /></svg>
                       Login with Google
                     </button>
@@ -751,7 +761,7 @@ function AuthContent() {
                         <button
                           type="button"
                           onClick={() => setLoginMethod("email_otp")}
-                          className="flex-1 py-4 border border-white/10 rounded hover:bg-white/5 transition-all text-[rgba(255,210,120,0.85)] flex justify-center items-center font-['var(--font-nav)'] uppercase tracking-[0.12em] text-sm sm:text-base font-bold gap-2.5"
+                          className="flex-1 py-2 border border-white/10 rounded hover:bg-white/5 transition-all text-[rgba(255,210,120,0.85)] flex justify-center items-center font-['var(--font-nav)'] uppercase tracking-[0.12em] text-xs sm:text-sm font-bold gap-2"
                         >
                           <Mail size={18} /> Email OTP
                         </button>
@@ -760,7 +770,7 @@ function AuthContent() {
                         <button
                           type="button"
                           onClick={() => setLoginMethod("phone_otp")}
-                          className="flex-1 py-4 border border-white/10 rounded hover:bg-white/5 transition-all text-[rgba(255,210,120,0.85)] flex justify-center items-center font-['var(--font-nav)'] uppercase tracking-[0.12em] text-sm sm:text-base font-bold gap-2.5"
+                          className="flex-1 py-2 border border-white/10 rounded hover:bg-white/5 transition-all text-[rgba(255,210,120,0.85)] flex justify-center items-center font-['var(--font-nav)'] uppercase tracking-[0.12em] text-xs sm:text-sm font-bold gap-2"
                         >
                           <Phone size={18} /> Mobile OTP
                         </button>
@@ -769,16 +779,16 @@ function AuthContent() {
                         <button
                           type="button"
                           onClick={() => setLoginMethod("password")}
-                          className="flex-1 py-4 border border-white/10 rounded hover:bg-white/5 transition-all text-[rgba(255,210,120,0.85)] flex justify-center items-center font-['var(--font-nav)'] uppercase tracking-[0.12em] text-sm sm:text-base font-bold gap-2.5"
+                          className="flex-1 py-2 border border-white/10 rounded hover:bg-white/5 transition-all text-[rgba(255,210,120,0.85)] flex justify-center items-center font-['var(--font-nav)'] uppercase tracking-[0.12em] text-xs sm:text-sm font-bold gap-2"
                         >
                           <Eye size={18} /> Password Login
                         </button>
                       )}
                     </div>
 
-                    <div className="mt-6 text-center">
-                      <p className="font-['var(--font-eb-garamond)'] italic text-[rgba(255,190,60,0.65)] text-lg sm:text-xl">
-                        Don't have an account? <button onClick={() => setMode("register")} className="text-[#ffd080] hover:underline underline-offset-4 font-semibold">Register</button>
+                    <div className="mt-3 text-center">
+                      <p className="font-['var(--font-eb-garamond)'] italic text-[rgba(255,190,60,0.65)] text-sm">
+                        Don't have an account? <button onClick={() => setMode("register")} className="text-[#ffd080] hover:underline underline-offset-4 font-semibold">Create one here</button>
                       </p>
                     </div>
 
@@ -788,9 +798,9 @@ function AuthContent() {
                 {/* ─── REGISTER ─── */}
                 {mode === "register" && (
                   <motion.div key="register-form" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-                    <h2 className="font-['var(--font-cinzel-decorative)'] text-3xl sm:text-4xl text-[#ffe9a0] mb-8">Join the Tradition</h2>
+                    <h2 className="font-['var(--font-cinzel-decorative)'] text-2xl sm:text-3xl text-[#ffe9a0] mb-3">Join the Tradition</h2>
 
-                    <form onSubmit={handleRegister} className="space-y-4">
+                    <form onSubmit={handleRegister} className="space-y-2">
                       <motion.div variants={shakeVariants} animate={shakeField === "name" ? "shake" : ""}>
                         <label htmlFor="reg-name" className={labelClass}>Full Name</label>
                         <input id="reg-name" type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Raj" className={inputClass("name")} autoComplete="off" />
@@ -802,7 +812,7 @@ function AuthContent() {
                       </motion.div>
 
                       <motion.div variants={shakeVariants} animate={shakeField === "password" ? "shake" : ""}>
-                        <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center justify-between mb-1">
                           <label htmlFor="reg-password" className={labelClass}>Create Password</label>
                           <div className="relative group flex items-center">
                             <button
@@ -827,7 +837,7 @@ function AuthContent() {
                             </div>
                           </div>
                         </div>
-                        <div className="relative mb-2">
+                        <div className="relative mb-1">
                           <input id="reg-password" type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" className={inputClass("password")} autoComplete="new-password" />
                           <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-[rgba(255,190,60,0.55)] hover:text-[#ffd080] transition-colors">
                             {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
@@ -844,34 +854,34 @@ function AuthContent() {
                         <input id="reg-confirm" type={showPassword ? "text" : "password"} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="••••••••" className={inputClass("confirmPassword")} autoComplete="new-password" />
                       </motion.div>
 
-                      <motion.div variants={shakeVariants} animate={shakeField === "terms" ? "shake" : ""} className="flex items-start gap-4 py-2">
+                      <motion.div variants={shakeVariants} animate={shakeField === "terms" ? "shake" : ""} className="flex items-start gap-3 py-1">
                         <div className="relative flex items-center justify-center mt-1">
                           <input id="reg-terms" type="checkbox" checked={agreeTerms} onChange={e => setAgreeTerms(e.target.checked)} className="peer appearance-none w-5 h-5 border border-[rgba(255,180,50,0.5)] rounded bg-[rgba(255,255,255,0.05)] checked:bg-[#ffb830] checked:border-[#ffb830] cursor-pointer transition-all" />
                           <svg className="absolute w-3.5 h-3.5 pointer-events-none opacity-0 peer-checked:opacity-100 text-[#320800]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
                         </div>
-                        <label htmlFor="reg-terms" className="font-['var(--font-eb-garamond)'] italic text-[rgba(255,210,120,0.75)] text-lg sm:text-xl cursor-pointer leading-tight">
+                        <label htmlFor="reg-terms" className="font-['var(--font-eb-garamond)'] italic text-[rgba(255,210,120,0.75)] text-sm cursor-pointer leading-tight">
                           I agree to the Terms of Service and Privacy Policy
                         </label>
                       </motion.div>
 
-                      <button type="submit" disabled={loading} className={`${btnClass} mt-2`}>
+                      <button type="submit" disabled={loading} className={`${btnClass} mt-1`}>
                         {loading ? <Loader2 size={16} className="animate-spin" /> : "BEGIN THE JOURNEY"}
                       </button>
                     </form>
 
-                    <div className="flex items-center gap-4 my-4">
+                    <div className="flex items-center gap-3 my-2">
                       <div className="flex-1 h-px bg-[rgba(255,180,50,0.20)]" />
-                      <span className="font-['var(--font-eb-garamond)'] italic text-[rgba(255,190,60,0.65)] text-lg sm:text-xl">or</span>
+                      <span className="font-['var(--font-eb-garamond)'] italic text-[rgba(255,190,60,0.65)] text-xs sm:text-sm">or</span>
                       <div className="flex-1 h-px bg-[rgba(255,180,50,0.20)]" />
                     </div>
 
-                    <button type="button" onClick={handleGoogle} className="w-full py-5 mb-4 rounded border border-white/20 hover:bg-white/5 transition-all flex items-center justify-center gap-3 text-white font-['var(--font-nav)'] uppercase tracking-[0.15em] text-sm sm:text-base font-bold">
+                    <button type="button" onClick={handleGoogle} className="w-full py-2.5 mb-2 rounded border border-white/20 hover:bg-white/5 transition-all flex items-center justify-center gap-3 text-white font-['var(--font-nav)'] uppercase tracking-[0.15em] text-xs sm:text-sm font-bold">
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" /><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.16v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" /><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.16C1.43 8.55 1 10.22 1 12s.43 3.45 1.16 4.93l3.68-2.84z" fill="#FBBC05" /><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.16 7.07l3.68 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" /></svg>
                       Continue with Google
                     </button>
 
-                    <div className="mt-6 text-center">
-                      <p className="font-['var(--font-eb-garamond)'] italic text-[rgba(255,190,60,0.65)] text-lg sm:text-xl">
+                    <div className="mt-2 text-center">
+                      <p className="font-['var(--font-eb-garamond)'] italic text-[rgba(255,190,60,0.65)] text-sm">
                         Already have an account? <button onClick={() => setMode("signin")} className="text-[#ffd080] hover:underline underline-offset-4 font-semibold">Login here</button>
                       </p>
                     </div>

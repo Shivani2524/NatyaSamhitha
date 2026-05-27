@@ -171,39 +171,56 @@ export default function UsersPage() {
           <motion.div className="fixed inset-0 z-50 flex justify-end"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             onClick={() => setSelected(null)}>
-          <div className="fixed inset-0 bg-black/50" />
-          <motion.div className="relative w-full max-w-md h-full overflow-y-auto"
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" />
+          <motion.div className="relative w-full max-w-md h-full overflow-y-auto overflow-x-hidden"
             initial={{ x: 400 }} animate={{ x: 0 }} exit={{ x: 400 }} transition={{ type: "spring", damping: 25 }}
             onClick={e => e.stopPropagation()}
-            style={{ background: "var(--admin-surface)", borderLeft: "1px solid var(--admin-border)" }}>
-            <div className="p-6 space-y-6">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold" style={{ color: "var(--admin-text)" }}>User Details</h2>
-                <button onClick={() => setSelected(null)}><X className="w-5 h-5" style={{ color: "var(--admin-text-dim)" }} /></button>
+            style={{ background: "var(--admin-overlay-bg)", borderLeft: "1px solid var(--admin-border)" }}>
+            <div className="p-6 sm:p-8 flex flex-col" style={{ gap: "28px" }}>
+              {/* Header */}
+              <div className="flex items-center justify-between pb-5" style={{ borderBottom: "1px solid rgba(184, 134, 11, 0.25)" }}>
+                <h2 className="text-xl font-bold tracking-wide" style={{ color: "var(--admin-text)" }}>User Details</h2>
+                <button onClick={() => setSelected(null)} className="p-1 rounded-lg hover:bg-white/5 transition-all">
+                  <X className="w-5 h-5" style={{ color: "var(--admin-text-dim)" }} />
+                </button>
               </div>
 
-              <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-full flex items-center justify-center text-xl font-bold"
-                  style={{ background: "var(--admin-gold-dim)", color: "var(--admin-gold)" }}>
+              {/* Profile Card */}
+              <div className="flex items-center" style={{ gap: "16px", padding: "12px 0" }}>
+                <div className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold border"
+                  style={{ 
+                    background: "var(--admin-gold-dim)", 
+                    color: "var(--admin-gold)", 
+                    borderColor: "rgba(212,160,32,0.3)"
+                  }}>
                   {selected.email[0].toUpperCase()}
                 </div>
-                <div>
-                  <p className="font-semibold" style={{ color: "var(--admin-text)" }}>{selected.email}</p>
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium border ${getRoleBadgeColor(selected.role)}`}>
-                    {getRoleLabel(selected.role)}
-                  </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-base sm:text-lg truncate" style={{ color: "var(--admin-text)" }} title={selected.email}>
+                    {selected.email}
+                  </p>
+                  <div className="mt-2 flex items-center gap-2">
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${getRoleBadgeColor(selected.role)}`}>
+                      {getRoleLabel(selected.role)}
+                    </span>
+                    <span className="flex items-center gap-1 text-xs" style={{ color: "var(--admin-text-dim)" }}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${selected.banned_until ? "bg-[var(--admin-red)]" : "bg-[var(--admin-green)] pulse-healthy"}`} />
+                      {selected.banned_until ? "Banned" : "Active"}
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              <div className="space-y-3">
+              {/* Metadata Details */}
+              <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
                 {[
-                  { label: "Provider", value: selected.provider },
-                  { label: "Joined", value: new Date(selected.created_at).toLocaleDateString() },
-                  { label: "Last Active", value: selected.last_sign_in_at ? timeAgo(selected.last_sign_in_at) : "Never" },
-                  { label: "Status", value: selected.banned_until ? "Banned" : "Active" },
+                  { label: "Authentication Provider", value: selected.provider },
+                  { label: "Date Joined", value: new Date(selected.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) },
+                  { label: "Last Active Session", value: selected.last_sign_in_at ? timeAgo(selected.last_sign_in_at) : "Never" },
+                  { label: "Account Status", value: selected.banned_until ? "Banned (Temporary/Permanent)" : "Active / Access Granted" },
                 ].map(item => (
-                  <div key={item.label} className="flex justify-between py-2" style={{ borderBottom: "1px solid var(--admin-border)" }}>
-                    <span className="text-sm" style={{ color: "var(--admin-text-dim)" }}>{item.label}</span>
+                  <div key={item.label} style={{ display: "flex", flexDirection: "column", gap: "8px", paddingBottom: "16px", borderBottom: "1px solid rgba(184, 134, 11, 0.25)" }}>
+                    <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-dim)", letterSpacing: "0.05em" }}>{item.label}</span>
                     <span className="text-sm font-medium" style={{ color: "var(--admin-text)" }}>{item.value}</span>
                   </div>
                 ))}
@@ -211,34 +228,38 @@ export default function UsersPage() {
 
               {/* Actions — super_admin only */}
               {hasPermission(admin?.role, "super_admin") && (
-                <div className="space-y-2 pt-4" style={{ borderTop: "1px solid var(--admin-border)" }}>
-                  <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "var(--admin-text-dim)" }}>Actions</p>
+                <div style={{ display: "flex", flexDirection: "column", gap: "28px", paddingTop: "28px", borderTop: "1px solid rgba(184, 134, 11, 0.25)" }}>
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--admin-text-dim)", letterSpacing: "0.05em", marginBottom: "16px" }}>Administrative Actions</p>
 
-                  <div className="space-y-2">
-                    <p className="text-xs" style={{ color: "var(--admin-text-dim)" }}>Change Role</p>
-                    <div className="flex gap-2 flex-wrap">
-                      {(["user", "moderator", "admin", "super_admin"] as const).map(role => (
-                        <button key={role} onClick={() => handleRoleChange(selected.id, role)} disabled={actionLoading || selected.role === role}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all disabled:opacity-30 ${getRoleBadgeColor(role)}`}>
-                          {getRoleLabel(role)}
-                        </button>
-                      ))}
+                    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                      <p className="text-xs" style={{ color: "var(--admin-text-dim)" }}>Modify Account Role</p>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px" }}>
+                        {(["user", "moderator", "admin", "super_admin"] as const).map(role => (
+                          <button key={role} onClick={() => handleRoleChange(selected.id, role)} disabled={actionLoading || selected.role === role}
+                            className={`px-4 py-2.5 rounded-lg text-xs font-medium border transition-all text-center disabled:opacity-30 ${getRoleBadgeColor(role)} ${selected.role === role ? 'border-2 font-bold' : ''}`}>
+                            {getRoleLabel(role)}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
 
-                  <button onClick={() => handleBan(selected.id, !selected.banned_until)} disabled={actionLoading}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all mt-4"
-                    style={{ background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.2)", color: "#f59e0b" }}>
-                    <Ban className="w-4 h-4" />
-                    {selected.banned_until ? "Unban User" : "Ban User"}
-                  </button>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
+                    <button onClick={() => handleBan(selected.id, !selected.banned_until)} disabled={actionLoading}
+                      className="w-full flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl text-sm font-medium transition-all"
+                      style={{ background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.2)", color: "#f59e0b" }}>
+                      <Ban className="w-4 h-4" />
+                      {selected.banned_until ? "Unban User Account" : "Ban User Account"}
+                    </button>
 
-                  <button onClick={() => handleDelete(selected.id)} disabled={actionLoading}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all"
-                    style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", color: "#ef4444" }}>
-                    <Trash2 className="w-4 h-4" />
-                    Delete User
-                  </button>
+                    <button onClick={() => handleDelete(selected.id)} disabled={actionLoading}
+                      className="w-full flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl text-sm font-medium transition-all"
+                      style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", color: "#ef4444" }}>
+                      <Trash2 className="w-4 h-4" />
+                      Delete User Account
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

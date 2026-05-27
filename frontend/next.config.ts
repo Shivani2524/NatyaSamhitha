@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Add empty turbopack config to silence Turbopack error in Next.js 16
+  turbopack: {},
   // Use polling-based file watching for NTFS external drive compatibility.
   // inotify on NTFS causes massive kernel memory pressure → OOM → system crash.
   webpack: (config, { dev }) => {

@@ -335,6 +335,8 @@ function ChatUI() {
   const { setActiveSessionId, sessions } = useAppStore();
   const hasSentInitialRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
 
   useEffect(() => {
     if (!sessionId) {
@@ -439,11 +441,45 @@ function ChatUI() {
     }
   };
 
-
-  // Auto-scroll to bottom when messages change or typing
+  // Auto-scroll to bottom only when a NEW message is added (user or assistant),
+  // not when the stream finishes typing. This prevents jerking the user away
+  // from where they're reading mid-response.
+  const prevMsgCountRef = useRef(0);
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length, isTyping]);
+    if (messages.length > prevMsgCountRef.current) {
+      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+    prevMsgCountRef.current = messages.length;
+  }, [messages.length]);
+
+  // Viewport scroll stabilizer for mobile WebViews (like Android).
+  // Recalculating container layout boundaries (unmounting streaming cursor,
+  // rendering action buttons) triggers browser's scroll anchoring and yanks 
+  // the user to the bottom of the page. This locks the scrollTop value for a short 
+  // duration (150ms) to ensure layout settling without disturbing manual scrolling.
+  const prevIsTypingRef = useRef(isTyping);
+  useEffect(() => {
+    if (prevIsTypingRef.current && !isTyping && scrollContainerRef.current) {
+      const container = scrollContainerRef.current;
+      const targetScrollTop = container.scrollTop;
+
+      let frameId: number;
+      const startTime = performance.now();
+      const lockScroll = () => {
+        if (container.scrollTop !== targetScrollTop) {
+          container.scrollTop = targetScrollTop;
+        }
+        if (performance.now() - startTime < 150) {
+          frameId = requestAnimationFrame(lockScroll);
+        }
+      };
+
+      frameId = requestAnimationFrame(lockScroll);
+      return () => cancelAnimationFrame(frameId);
+    }
+    prevIsTypingRef.current = isTyping;
+  }, [isTyping]);
+
 
   const leftImages = ALL_HASTAS;
   const rightImages = [...ALL_HASTAS].reverse();
@@ -476,11 +512,14 @@ function ChatUI() {
       <div className="relative flex-1 flex flex-col h-full overflow-hidden">
         {/* Chat Messages Area (Scrollable) */}
         <div 
-          className="relative z-10 flex-1 overflow-y-auto scrollbar-hide px-4 sm:px-6 lg:px-8 pt-8 pb-4"
+          ref={scrollContainerRef}
+          className="relative z-10 flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4"
+          style={{ overflowAnchor: "none" }}
           onClick={handleContentClick}
           onMouseOver={handleTooltipHover}
           onFocusCapture={handleTooltipHover}
         >
+
           <div className="max-w-5xl mx-auto w-full">
           {/* Header with Back Button */}
           <div className="flex items-center gap-4 mb-10">
@@ -535,7 +574,6 @@ function ChatUI() {
           <div className="bg-[var(--sidebar)] border border-[var(--gold-royal)]/20 p-1.5 rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.6)]">
             <SearchBar
               compact
-              autoFocus
               onSearch={handleNewInquiry}
               onVoiceResult={handleNewInquiry}
             />

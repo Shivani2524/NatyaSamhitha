@@ -70,6 +70,7 @@ export function SearchBar({
 
   const onSubmit = (data: SearchForm) => {
     playChime();
+    inputRef.current?.blur(); // Dismiss soft keyboard & clear focus to prevent WebView scroll-yanking on mobile
     if (onSearch) {
       onSearch(data.query);
       setValue("query", ""); // Clear for next inquiry
@@ -80,6 +81,7 @@ export function SearchBar({
 
   const handleVoiceResult = useCallback(
     (transcript: string) => {
+      inputRef.current?.blur(); // Dismiss soft keyboard & clear focus to prevent WebView scroll-yanking on mobile
       if (onVoiceResult) {
         onVoiceResult(transcript);
       } else {

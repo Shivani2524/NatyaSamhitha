@@ -23,8 +23,8 @@ export function ConfirmModal({
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" onClick={onCancel}>
-      <div className="fixed inset-0 bg-black/60" />
-      <div className="relative w-full max-w-sm rounded-2xl p-6 animate-fade-in glass-panel"
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
+      <div className="relative w-full max-w-sm rounded-2xl p-6 animate-fade-in admin-overlay-panel"
         onClick={e => e.stopPropagation()}>
         <button onClick={onCancel} className="absolute top-4 right-4 p-1 rounded-lg" style={{ color: "var(--admin-text-dim)" }}>
           <X className="w-4 h-4" />

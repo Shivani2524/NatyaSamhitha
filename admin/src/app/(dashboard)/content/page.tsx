@@ -313,11 +313,11 @@ export default function ContentPage() {
           <motion.div className="fixed inset-0 z-50 flex items-center justify-center p-4"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             onClick={() => setEditing(null)}>
-            <div className="fixed inset-0 bg-black/60" />
+            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
             <motion.div className="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl p-6"
               initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
               onClick={e => e.stopPropagation()}
-              >
+              style={{ background: "var(--admin-overlay-bg)", border: "1px solid var(--admin-border)" }}>
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg font-bold" style={{ color: "var(--admin-text)" }}>Edit Shloka</h2>
                 <button onClick={() => setEditing(null)}><X className="w-5 h-5" style={{ color: "var(--admin-text-dim)" }} /></button>

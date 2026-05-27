@@ -10,6 +10,13 @@ export default function AdminDashboard() {
   const chartRef = useRef<any>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { token } = useAdmin();
+  const [chartLoaded, setChartLoaded] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && (window as any).Chart) {
+      setChartLoaded(true);
+    }
+  }, []);
 
   // Live stats
   const [stats, setStats] = useState({
@@ -144,13 +151,17 @@ export default function AdminDashboard() {
         interaction: { mode: 'index', intersect: false }
       }
     });
-  }, [activeTab, dashboardData, stats.queries_today]);
+  }, [activeTab, dashboardData, stats.queries_today, chartLoaded]);
 
   const today = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 
   return (
     <>
-      <Script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" strategy="beforeInteractive" />
+      <Script 
+        src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" 
+        strategy="afterInteractive" 
+        onLoad={() => setChartLoaded(true)} 
+      />
       <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
 
       <style dangerouslySetInnerHTML={{ __html: `

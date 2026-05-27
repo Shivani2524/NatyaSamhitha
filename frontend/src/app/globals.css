@@ -447,19 +447,113 @@ html.light ::selection {
   line-height: 2;
   color: var(--gold-bright);
   font-weight: 500;
+  display: block;
 }
 .ai-response .sloka-block .sloka-iast {
   font-family: var(--font-body), serif;
   font-size: 0.95rem;
   line-height: 1.7;
   color: var(--gold-bright);
-  opacity: 0.8;
   font-style: italic;
+  display: block;
   margin-top: 0.35rem;
+  opacity: 0.85;
 }
 html.light .ai-response .sloka-block {
   background: #4A0505;
   color: #FFD700;
+}
+
+/* ─── Comparison Table (Split-Screen) ─── */
+.ai-response .comparison-table-wrapper {
+  margin: 1rem 0;
+  border-radius: 0.75rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid rgba(184, 134, 11, 0.25);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(184, 134, 11, 0.3) transparent;
+}
+.ai-response .comparison-table-wrapper::-webkit-scrollbar {
+  height: 6px;
+}
+.ai-response .comparison-table-wrapper::-webkit-scrollbar-track {
+  background: transparent;
+}
+.ai-response .comparison-table-wrapper::-webkit-scrollbar-thumb {
+  background: rgba(184, 134, 11, 0.3);
+  border-radius: 3px;
+}
+.ai-response .comparison-table-wrapper::-webkit-scrollbar-thumb:hover {
+  background: var(--gold-bright);
+}
+.ai-response .comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 500px;
+}
+.ai-response .comparison-table th {
+  background: rgba(184, 134, 11, 0.15);
+  color: var(--gold-bright);
+  font-family: var(--font-nav), serif;
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  border-bottom: 2px solid rgba(184, 134, 11, 0.3);
+  font-weight: 600;
+}
+.ai-response .comparison-table th:not(:last-child),
+.ai-response .comparison-table td:not(:last-child) {
+  border-right: 1px solid rgba(184, 134, 11, 0.25);
+}
+.ai-response .comparison-table td {
+  padding: 0.65rem 1rem;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--text-cream);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  vertical-align: top;
+}
+.ai-response .comparison-table td.aspect-cell {
+  color: var(--gold-royal);
+  font-family: var(--font-nav), serif;
+  font-weight: 600;
+  font-size: 0.9rem;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  width: 1%;
+}
+.ai-response .comparison-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.ai-response .comparison-table tbody tr:hover {
+  background: rgba(184, 134, 11, 0.05);
+}
+
+/* Light theme comparison table */
+html.light .ai-response .comparison-table-wrapper {
+  border-color: rgba(139, 105, 20, 0.3);
+}
+html.light .ai-response .comparison-table th {
+  background: rgba(139, 105, 20, 0.12);
+  color: var(--gold-bright);
+  border-bottom-color: rgba(139, 105, 20, 0.25);
+}
+html.light .ai-response .comparison-table th:not(:last-child),
+html.light .ai-response .comparison-table td:not(:last-child) {
+  border-right-color: rgba(139, 105, 20, 0.2);
+}
+html.light .ai-response .comparison-table td {
+  color: var(--foreground);
+  border-bottom-color: rgba(0, 0, 0, 0.06);
+}
+html.light .ai-response .comparison-table td.aspect-cell {
+  color: var(--gold-royal);
+}
+html.light .ai-response .comparison-table tbody tr:hover {
+  background: rgba(139, 105, 20, 0.05);
 }
 .ai-response .next-suggestion {
   margin-top: 1rem;
@@ -598,9 +692,63 @@ html.light .ai-response .sloka-block {
 }
 .animate-mandala-spin {
   animation: mandala-spin 120s linear infinite;
+  will-change: transform;
 }
 .animate-mandala {
   animation: mandala-spin 120s linear infinite;
+  will-change: transform;
+}
+
+/* ─── Floating Ember optimization animations ─── */
+@keyframes ember-float-css {
+  0% {
+    transform: translateY(0) translateX(0);
+    opacity: 0;
+  }
+  5% {
+    opacity: var(--ember-opacity);
+  }
+  95% {
+    opacity: var(--ember-opacity);
+  }
+  100% {
+    transform: translateY(-115vh) translateX(var(--ember-drift));
+    opacity: 0;
+  }
+}
+.animate-ember-css {
+  animation: ember-float-css var(--ember-duration) var(--ember-delay) linear infinite;
+  will-change: transform, opacity;
+}
+
+/* ─── Pulsating Sacred Golden Aura optimization animations ─── */
+@keyframes aura-pulse-normal {
+  0%, 100% {
+    transform: scale(0.93);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.07);
+    opacity: 1;
+  }
+}
+@keyframes aura-pulse-hover {
+  0%, 100% {
+    transform: scale(1.02);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+.animate-aura-normal {
+  animation: aura-pulse-normal 7s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.animate-aura-hover {
+  animation: aura-pulse-hover 4s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 
@@ -697,8 +845,8 @@ html.light .ai-response .sloka-block {
 
 /* ─── Shimmer glint (specular sweep from left to right) ─── */
 @keyframes shimmer-glint {
-  0%   { transform: translateX(-150%); }
-  100% { transform: translateX(250%); }
+  0%   { transform: translateX(-150%) skewX(-20deg); }
+  100% { transform: translateX(250%) skewX(-20deg); }
 }
 .shimmer-glint {
   position: relative;
@@ -714,11 +862,22 @@ html.light .ai-response .sloka-block {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(218, 165, 32, 0.25) 50%,
+    rgba(255, 255, 255, 0.45) 50%,
     transparent 100%
   );
-  animation: shimmer-glint 4s ease-in-out infinite;
+  animation: shimmer-glint 5s ease-in-out infinite;
   pointer-events: none;
+}
+
+/* ─── Border light sweep animation for cards ─── */
+@keyframes border-sweep {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.border-sweep-animation {
+  background-size: 200% 200%;
+  animation: border-sweep 7s ease infinite;
 }
 
 /* ─── Metallic gold hover sweep for buttons ─── */
@@ -815,4 +974,14 @@ img {
     rgba(139, 26, 26, 0.015) 81px
   );
   z-index: 1;
+}
+
+/* ─── Autofill overrides to prevent white backgrounds ─── */
+input:-webkit-autofill,
+input:-webkit-autofill:hover, 
+input:-webkit-autofill:focus, 
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 30px rgba(25, 2, 2, 0.95) inset !important;
+  -webkit-text-fill-color: #ffe9a0 !important;
+  transition: background-color 5000s ease-in-out 0s;
 }

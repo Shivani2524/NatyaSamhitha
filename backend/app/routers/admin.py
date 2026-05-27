@@ -39,15 +39,19 @@ async def log_audit(admin_id: str, action: str, target_type: str = None,
 async def supabase_admin_request(method: str, path: str, body: dict = None):
     """Make an authenticated request to Supabase Admin API."""
     async with httpx.AsyncClient() as client:
-        resp = await getattr(client, method)(
-            f"{settings.SUPABASE_URL}{path}",
-            headers={
+        kwargs = {
+            "headers": {
                 "apikey": settings.SUPABASE_SERVICE_ROLE_KEY,
                 "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY}",
                 "Content-Type": "application/json",
             },
-            json=body,
-            timeout=15.0,
+            "timeout": 15.0,
+        }
+        if body is not None and method.lower() != "get":
+            kwargs["json"] = body
+        resp = await getattr(client, method)(
+            f"{settings.SUPABASE_URL}{path}",
+            **kwargs,
         )
     return resp
 

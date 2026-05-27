@@ -14,6 +14,18 @@ export function parseAIResponse(raw: string): string {
     ""
   );
 
+  // 1b. Safety-net: strip any residual "Not Available" sloka blocks
+  //     Handles cases where the LLM still outputs "Not Available" under the SLOKA heading
+  processed = processed.replace(
+    /\*\*\s*(?:SHLOKA\s*REFERENCE|SLOKA)\s*\*\*\s*\n+\s*Not\s+Available[.\s]*/gi,
+    ""
+  );
+  // Also strip standalone "Not Available" lines that follow a SLOKA heading detected as # or **
+  processed = processed.replace(
+    /^#{1,3}\s*(?:SHLOKA\s*REFERENCE|SLOKA)\s*\n+\s*Not\s+Available[.\s]*/gim,
+    ""
+  );
+
   // 2. Split off the ---RELATED--- section
   const relatedSplit = processed.split(/---RELATED---/i);
   let mainContent = relatedSplit[0].trim();
@@ -21,6 +33,50 @@ export function parseAIResponse(raw: string): string {
 
   // 3. Normalize line endings
   mainContent = mainContent.replace(/\r\n/g, "\n");
+
+  // 3a. Ensure headings are always separated into their own distinct blocks.
+  //     If a line is strictly a bold heading (**Heading**) or markdown heading (# Heading),
+  //     we add blank lines before and after it. This prevents the heading from being
+  //     grouped in the same block as an adjacent markdown table or bullet list.
+  {
+    const lines = mainContent.split("\n");
+    const normalizedLines: string[] = [];
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const trimmedLine = line.trim();
+      
+      const isBoldHeading = /^\*\*[^*]+?\*\*$/.test(trimmedLine);
+      const isMdHeading = /^#{1,6}\s+.+$/.test(trimmedLine);
+      
+      if (isBoldHeading || isMdHeading) {
+        if (normalizedLines.length > 0 && normalizedLines[normalizedLines.length - 1] !== "") {
+          normalizedLines.push("");
+        }
+        normalizedLines.push(line);
+        if (i < lines.length - 1 && lines[i + 1].trim() !== "") {
+          normalizedLines.push("");
+        }
+      } else {
+        normalizedLines.push(line);
+      }
+    }
+    mainContent = normalizedLines.join("\n");
+  }
+
+  // 3b. Consolidate markdown table rows that may be separated by blank lines.
+  //     LLMs often insert blank lines between table rows which breaks the block
+  //     splitter below. We collapse those gaps so the table stays as one block.
+  {
+    let prev = "";
+    while (prev !== mainContent) {
+      prev = mainContent;
+      // Collapse blank lines between two pipe-delimited rows
+      mainContent = mainContent.replace(
+        /(\|[^\n]*\|[ \t]*)\n[ \t]*\n+([ \t]*\|)/g,
+        "$1\n$2"
+      );
+    }
+  }
 
   // 4. Process the main content block-by-block
   //    Split on double-newline to get logical blocks (paragraphs, lists, headings)
@@ -31,8 +87,52 @@ export function parseAIResponse(raw: string): string {
     const trimmed = block.trim();
     if (!trimmed) continue;
 
-    // Check if the entire block is a list (all lines start with - or *)
+    // Check if the entire block is a markdown table (lines with | separators)
     const lines = trimmed.split("\n").map((l) => l.trim());
+    const isTable = lines.length >= 3 &&
+      lines[0].includes("|") &&
+      /^[\s|:\-]+$/.test(lines[1]) &&
+      lines.slice(2).every((l) => l.includes("|"));
+
+    if (isTable) {
+      // Parse and render as a styled comparison table
+      html += '<div class="comparison-table-wrapper">';
+      html += '<table class="comparison-table">';
+
+      // Header row
+      let headerCells = lines[0].split("|").map(c => c.trim());
+      if (headerCells[0] === "") headerCells.shift();
+      if (headerCells[headerCells.length - 1] === "") headerCells.pop();
+
+      html += "<thead><tr>";
+      for (const cell of headerCells) {
+        html += `<th>${inlineFormat(cell)}</th>`;
+      }
+      html += "</tr></thead>";
+
+      // Body rows (skip the separator line at index 1)
+      html += "<tbody>";
+      for (let ri = 2; ri < lines.length; ri++) {
+        let cells = lines[ri].split("|").map(c => c.trim());
+        if (cells[0] === "") cells.shift();
+        if (cells[cells.length - 1] === "") cells.pop();
+
+        html += "<tr>";
+        for (let ci = 0; ci < cells.length; ci++) {
+          if (ci === 0) {
+            // First column (Aspect) gets a label style
+            html += `<td class="aspect-cell">${inlineFormat(cells[ci])}</td>`;
+          } else {
+            html += `<td>${inlineFormat(cells[ci])}</td>`;
+          }
+        }
+        html += "</tr>";
+      }
+      html += "</tbody></table></div>";
+      continue;
+    }
+
+    // Check if the entire block is a list (all lines start with - or *)
     const isAllList = lines.every((l) => /^[-*•]\s/.test(l));
 
     if (isAllList) {
@@ -43,6 +143,107 @@ export function parseAIResponse(raw: string): string {
         html += `<li>${inlineFormat(content)}</li>`;
       }
       html += "</ul>";
+      continue;
+    }
+
+    // Determine if this block is a Sloka block
+    const cleanBlockText = trimmed.replace(/^([#*_\s]+)/, "").trim();
+    const isSlokaBlock = 
+      /^(?:SHLOKA\s*REFERENCE|REFERENCE|SHLOKA|SLOKA|SOURCE|ORIGIN)\b/i.test(cleanBlockText) ||
+      /[\u0900-\u097F]/.test(trimmed);
+
+    if (isSlokaBlock) {
+      const hasDevanagari = /[\u0900-\u097F]/.test(trimmed);
+      const lowerTrimmed = trimmed.toLowerCase();
+      const shouldOmit = 
+        !hasDevanagari ||
+        lowerTrimmed.includes("not available") ||
+        lowerTrimmed.includes("no specific") ||
+        lowerTrimmed.includes("not provided") ||
+        lowerTrimmed.includes("is not mentioned") ||
+        lowerTrimmed.includes("context does not") ||
+        lowerTrimmed.includes("no shloka");
+
+      if (shouldOmit) {
+        continue;
+      }
+
+      // Process the lines of the sloka block
+      const allLines = trimmed.split("\n").map(l => l.trim()).filter(Boolean);
+      const devanagariLines: string[] = [];
+      const iastLines: string[] = [];
+      
+      for (const line of allLines) {
+        const cleanLine = line.replace(/^([#*_\s]+)/, "").replace(/([#*_\s]+)$/, "").trim();
+        const isHeader = 
+          line.startsWith("#") ||
+          /^(?:SHLOKA\s*REFERENCE|REFERENCE|SHLOKA|SLOKA|SOURCE|ORIGIN)$/i.test(cleanLine);
+
+        if (isHeader) {
+          // Normalize heading to exactly "Sloka"
+          const headingText = "Sloka";
+          html += `<strong aria-label="${headingText}">${headingText}</strong>`;
+          continue;
+        }
+
+        // Skip "Not Available" lines in sloka blocks
+        if (/^not\s+available/i.test(cleanLine)) continue;
+
+        // Smart mixed line splitter: if a line contains BOTH Devanagari and Latin characters, split them!
+        const hasDev = /[\u0900-\u097F]/.test(line);
+        const hasLat = /[a-zA-Z\u0100-\u024F\u1E00-\u1EFF]/.test(line);
+
+        if (hasDev && hasLat) {
+          const match = line.match(/[a-zA-Z\u0100-\u024F\u1E00-\u1EFF]/);
+          if (match && match.index !== undefined && match.index > 0) {
+            const transitionIdx = match.index;
+            let devPart = line.substring(0, transitionIdx).trim();
+            let iastPart = line.substring(transitionIdx).trim();
+
+            devPart = devPart.replace(/[\s\-({[*\uff08\uff0d:]+$/, "").trim();
+            iastPart = iastPart.replace(/^IAST\s*:\s*/i, "")
+                               .replace(/^[)\s\]}\uff09\uff0d:]+/, "")
+                               .replace(/[)\s\]}\uff09]+$/, "")
+                               .trim();
+
+            if (devPart) devanagariLines.push(devPart);
+            if (iastPart) iastLines.push(iastPart);
+            continue;
+          }
+        }
+
+        // Normal separate lines case
+        const iastMatch = line.match(/\bIAST\s*:\s*/i);
+        if (iastMatch && iastMatch.index !== undefined && iastMatch.index > 0) {
+          const devPart = line.substring(0, iastMatch.index).replace(/<br\s*\/?>\s*$/i, "").trim();
+          const iastPart = line.substring(iastMatch.index + iastMatch[0].length).replace(/<br\s*\/?>\s*$/i, "").trim();
+          if (devPart) devanagariLines.push(devPart);
+          if (iastPart) iastLines.push(iastPart);
+        } else {
+          const stripped = line.replace(/^IAST\s*:\s*/i, "").replace(/<br\s*\/?>\s*$/i, "").trim();
+          if (!stripped) continue;
+          
+          if (/[\u0900-\u097F]/.test(stripped)) {
+            devanagariLines.push(stripped);
+          } else {
+            iastLines.push(stripped);
+          }
+        }
+      }
+      
+      if (devanagariLines.length > 0 || iastLines.length > 0) {
+        html += '<div class="sloka-block" lang="sa">';
+        const sanskritOneLine = devanagariLines.join("<br/>").trim();
+        const englishOneLine = iastLines.join("<br/>").trim();
+        
+        if (sanskritOneLine) {
+          html += `<span class="sloka-devanagari">${sanskritOneLine}</span>`;
+        }
+        if (englishOneLine) {
+          html += `<span class="sloka-iast">${englishOneLine}</span>`;
+        }
+        html += '</div>';
+      }
       continue;
     }
 
@@ -78,64 +279,6 @@ export function parseAIResponse(raw: string): string {
         } else {
           html += `<p>${inlineFormat(rest.replace(/\n/g, " "))}</p>`;
         }
-      }
-      continue;
-    }
-
-    // Check for Devanagari shloka lines (contains Devanagari Unicode range)
-    if (/[\u0900-\u097F]/.test(trimmed)) {
-      // Split into individual lines, separate Devanagari from IAST
-      const allLines = trimmed.split("\n").map(l => l.trim()).filter(Boolean);
-      const devanagariLines: string[] = [];
-      const iastLines: string[] = [];
-      
-      for (const line of allLines) {
-        // Clean line to check for headings or metadata to render outside the shloka box
-        const cleanLine = line.replace(/^([#*_\s]+)/, "").replace(/([#*_\s]+)$/, "").trim();
-        const isHeader = 
-          line.startsWith("#") ||
-          /^(?:SHLOKA\s+REFERENCE|REFERENCE|SHLOKA|SOURCE|ORIGIN)$/i.test(cleanLine);
-
-        if (isHeader) {
-          const headingText = cleanLine || "SHLOKA REFERENCE";
-          html += `<strong aria-label="${headingText}">${headingText}</strong>`;
-          continue;
-        }
-
-        // Sometimes the LLM puts Devanagari and IAST on the same line like:
-        // "सस्कृतम् IAST: samskrtam"
-        const iastMatch = line.match(/\bIAST\s*:\s*/i);
-        if (iastMatch && iastMatch.index !== undefined && iastMatch.index > 0) {
-          const devPart = line.substring(0, iastMatch.index).trim();
-          const iastPart = line.substring(iastMatch.index + iastMatch[0].length).trim();
-          if (devPart) devanagariLines.push(devPart);
-          if (iastPart) iastLines.push(iastPart);
-        } else {
-          // Normal case: they are on separate lines, or IAST: is at the very beginning
-          const stripped = line.replace(/^IAST\s*:\s*/i, "").trim();
-          if (!stripped) continue;
-          
-          if (/[\u0900-\u097F]/.test(stripped)) {
-            devanagariLines.push(stripped);
-          } else {
-            iastLines.push(stripped);
-          }
-        }
-      }
-      
-      // Render as a consistent shloka block: Sanskrit in one line and next to that English sloka
-      if (devanagariLines.length > 0 || iastLines.length > 0) {
-        html += '<div class="sloka-block" lang="sa">';
-        const sanskritOneLine = devanagariLines.join(" ").trim();
-        const englishOneLine = iastLines.join(" ").trim();
-        
-        if (sanskritOneLine) {
-          html += `<span class="sloka-devanagari" style="color: var(--gold-bright); font-size: 1.35rem; font-family: var(--font-sanskrit), serif; font-weight: 500;">${sanskritOneLine}</span>`;
-        }
-        if (englishOneLine) {
-          html += `<span class="sloka-iast" style="color: var(--gold-bright); font-family: var(--font-body), serif; font-size: 1.1rem; font-style: italic; margin-left: 0.5rem;"> (${englishOneLine})</span>`;
-        }
-        html += '</div>';
       }
       continue;
     }
