@@ -64,9 +64,13 @@ export function HeroSection({ children, chips }: HeroSectionProps) {
             className="tracking-[0.2em] mb-4"
             style={{
               fontFamily: "'Cinzel Decorative', serif",
-              fontWeight: 400,
-              color: "#B8860B",
-              fontSize: "clamp(2.5rem, 5vw, 4.5rem)"
+              fontWeight: 600,
+              background: "linear-gradient(135deg, #BF953F 0%, #FCF6BA 25%, #B38728 50%, #FBF5B7 75%, #AA771C 100%)",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              backgroundClip: "text",
+              fontSize: "clamp(2.5rem, 5vw, 4.5rem)",
+              filter: "drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 20px rgba(253, 244, 180, 0.25))"
             }}
           >
             NATYA SAMHITA

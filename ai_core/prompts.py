@@ -70,7 +70,7 @@ def build_messages(
         "=== LANGUAGE RULES ===\n"
         "1. ALL shlokas/verses MUST be written in their original Sanskrit (Devanagari script, e.g. नाट्यशास्त्र). "
         "Never write shlokas only in IAST or English.\n"
-        "2. After each Devanagari shloka, provide the IAST transliteration on a new line prefixed with 'IAST: '.\n"
+        "2. After each Devanagari shloka, provide the IAST transliteration on a new line:'.\n"
         "3. ALL explanations, descriptions, analysis, and commentary MUST be in English.\n"
         "4. When mentioning Sanskrit terms inline within English text, use IAST and wrap them in single asterisks, e.g. *Abhinaya*. Use italics for Sanskrit/technical terms.\n"
         "\n"
