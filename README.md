@@ -1,4 +1,4 @@
-# Natya Samhitha
+# Natya Samhita
 
 An AI-powered knowledge platform dedicated to exploring the wisdom of the **Natya Shastra** using a modern RAG (Retrieval-Augmented Generation) pipeline.
 

@@ -12,6 +12,44 @@ interface ConsolidatedSlokaBoxProps {
   slokas: Sloka[];
 }
 
+function isAcademicCommentary(text: string): boolean {
+  if (!text) return false;
+  const lowercase = text.toLowerCase();
+  
+  const indicators = [
+    "reads differently",
+    "reads as",
+    "not clear",
+    "explains these",
+    "explains this",
+    "explains as follows",
+    "connected with this word",
+    "variant reading",
+    "manuscript",
+    "footnote",
+    "ed. p.",
+    "see oka",
+    "jivananda",
+    "sivarama",
+    "tripathi",
+    "subandhu",
+    "vāsavadattā",
+  ];
+  
+  let matchCount = 0;
+  for (const indicator of indicators) {
+    if (lowercase.includes(indicator)) {
+      matchCount++;
+    }
+  }
+  
+  if (/\([^)]*\b(?:ed|p|pp)\b[^)]*\)/i.test(lowercase)) {
+    matchCount++;
+  }
+  
+  return matchCount >= 1;
+}
+
 function cleanTranslation(text: string): string {
   if (!text) return "";
   
@@ -158,7 +196,7 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
                   )}
 
                   {/* Combined Verse Translation directly underneath */}
-                  {sloka.translation && (
+                  {sloka.translation && !isAcademicCommentary(sloka.translation) && (
                     <div className="pt-2 pb-1 text-center px-4">
                       <p className="text-[0.95rem] sm:text-base text-[var(--text-cream)]/90 leading-relaxed font-body italic">
                         &ldquo;{cleanTranslation(sloka.translation)}&rdquo;

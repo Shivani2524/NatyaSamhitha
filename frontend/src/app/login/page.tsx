@@ -270,7 +270,7 @@ function AuthContent() {
 
   const handlePhoneOtpSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phone) return triggerError("phone", "Phone number is required to request OTP");
+    if (!phone) return triggerError("phone", "Mobile number is required to request OTP");
 
     const cleanPhone = phone.replace(/\D/g, "");
     const fullPhoneNumber = selectedCountry.code + cleanPhone;
@@ -284,7 +284,7 @@ function AuthContent() {
       triggerError("form", error.message);
       setLoading(false);
     } else {
-      setSuccess("Verification code sent to your phone!");
+      setSuccess("Verification code sent to your mobile!");
       setOtpPhone(fullPhoneNumber);
       setOtpType("sms");
       setOtpToken("");
@@ -415,19 +415,19 @@ function AuthContent() {
               }}
             >
               <textPath href="#text-circle" startOffset="0%">
-                <tspan style={{ letterSpacing: "0.22em" }}>NATYA SAMHITA</tspan>
+                <tspan style={{ letterSpacing: "0.38em" }}>NATYA SAMHITA</tspan>
                 {" • "}
                 <tspan style={{ letterSpacing: "normal" }}>नाट्य संहिता</tspan>
                 {" • "}
-                <tspan style={{ letterSpacing: "0.22em" }}>NATYA SAMHITA</tspan>
+                <tspan style={{ letterSpacing: "0.38em" }}>NATYA SAMHITA</tspan>
                 {" • "}
                 <tspan style={{ letterSpacing: "normal" }}>नाट्य संहिता</tspan>
                 {" • "}
-                <tspan style={{ letterSpacing: "0.22em" }}>NATYA SAMHITA</tspan>
+                <tspan style={{ letterSpacing: "0.38em" }}>NATYA SAMHITA</tspan>
                 {" • "}
                 <tspan style={{ letterSpacing: "normal" }}>नाट्य संहिता</tspan>
                 {" • "}
-                <tspan style={{ letterSpacing: "0.22em" }}>NATYA SAMHITA</tspan>
+                <tspan style={{ letterSpacing: "0.38em" }}>NATYA SAMHITA</tspan>
                 {" • "}
                 <tspan style={{ letterSpacing: "normal" }}>नाट्य संहिता</tspan>
                 {" • "}
@@ -581,24 +581,11 @@ function AuthContent() {
             /* ═════ LOGIN & REGISTER TABS ═════ */
             <motion.div key="auth-tabs" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} transition={{ duration: 0.2 }}>
 
-              {/* Tab Switcher */}
-              <div className="flex mb-5 border-b border-[rgba(255,180,50,0.20)]">
-                <button
-                  onClick={() => setMode("signin")}
-                  className={`flex-1 pb-4 text-center font-['var(--font-nav)'] uppercase tracking-[3px] text-base sm:text-xl font-bold transition-all duration-300
-                    ${mode === "signin" ? "text-[#ffd080] border-b-2 border-[#ffb830]" : "text-[rgba(255,190,60,0.55)] border-b-2 border-transparent hover:text-[#ffd080]"}
-                  `}
-                >
-                  Login
-                </button>
-                <button
-                  onClick={() => setMode("register")}
-                  className={`flex-1 pb-4 text-center font-['var(--font-nav)'] uppercase tracking-[3px] text-base sm:text-xl font-bold transition-all duration-300
-                    ${mode === "register" ? "text-[#ffd080] border-b-2 border-[#ffb830]" : "text-[rgba(255,190,60,0.55)] border-b-2 border-transparent hover:text-[#ffd080]"}
-                  `}
-                >
-                  Register
-                </button>
+              {/* Active Mode Header */}
+              <div className="flex mb-5 border-b border-[rgba(255,180,50,0.20)] justify-center">
+                <div className="pb-4 text-center font-['var(--font-nav)'] uppercase tracking-[3px] text-base sm:text-xl font-bold text-[#ffd080] border-b-2 border-[#ffb830] px-8">
+                  {mode === "register" ? "Register" : "Login"}
+                </div>
               </div>
 
               {/* Form Content */}
@@ -607,7 +594,7 @@ function AuthContent() {
                 {mode === "signin" && (
                   <motion.div key="signin-form" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
                     <h2 className="font-['var(--font-cinzel-decorative)'] text-3xl sm:text-4xl text-[#ffe9a0] mb-8">
-                      {loginMethod === "password" ? "Welcome Back" : loginMethod === "email_otp" ? "Email Authentication" : "Phone Authentication"}
+                      {loginMethod === "password" ? "Welcome Back" : loginMethod === "email_otp" ? "Email Authentication" : "Mobile Authentication"}
                     </h2>
 
                     {/* PASSWORD LOGIN FORM */}
@@ -621,7 +608,7 @@ function AuthContent() {
                         <motion.div variants={shakeVariants} animate={shakeField === "password" ? "shake" : ""}>
                           <label htmlFor="signin-password" className={labelClass}>Password</label>
                           <div className="relative">
-                            <input id="signin-password" type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="e.g. Raj@123" className={inputClass("password")} autoComplete="new-password" />
+                            <input id="signin-password" type={showPassword ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" className={inputClass("password")} autoComplete="new-password" />
                             <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-[rgba(255,190,60,0.55)] hover:text-[#ffd080] transition-colors">
                               {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                             </button>
@@ -658,7 +645,7 @@ function AuthContent() {
                     {loginMethod === "phone_otp" && (
                       <form onSubmit={handlePhoneOtpSignIn} className="space-y-4">
                         <motion.div variants={shakeVariants} animate={shakeField === "phone" ? "shake" : ""}>
-                          <label htmlFor="signin-phone" className={labelClass}>Phone Number</label>
+                          <label htmlFor="signin-phone" className={labelClass}>Mobile Number</label>
                           
                           <div className="relative">
                             <div className="flex items-stretch gap-1">
@@ -743,7 +730,7 @@ function AuthContent() {
                         </motion.div>
 
                         <button type="submit" disabled={loading} className={`${btnClass} mt-2`}>
-                          {loading ? <Loader2 size={16} className="animate-spin" /> : "SEND PHONE OTP"}
+                          {loading ? <Loader2 size={16} className="animate-spin" /> : "SEND MOBILE OTP"}
                         </button>
                       </form>
                     )}
@@ -775,7 +762,7 @@ function AuthContent() {
                           onClick={() => setLoginMethod("phone_otp")}
                           className="flex-1 py-4 border border-white/10 rounded hover:bg-white/5 transition-all text-[rgba(255,210,120,0.85)] flex justify-center items-center font-['var(--font-nav)'] uppercase tracking-[0.12em] text-sm sm:text-base font-bold gap-2.5"
                         >
-                          <Phone size={18} /> Phone OTP
+                          <Phone size={18} /> Mobile OTP
                         </button>
                       )}
                       {loginMethod !== "password" && (
@@ -791,7 +778,7 @@ function AuthContent() {
 
                     <div className="mt-6 text-center">
                       <p className="font-['var(--font-eb-garamond)'] italic text-[rgba(255,190,60,0.65)] text-lg sm:text-xl">
-                        Don't have an account? <button onClick={() => setMode("register")} className="text-[#ffd080] hover:underline underline-offset-4 font-semibold">Create one here</button>
+                        Don't have an account? <button onClick={() => setMode("register")} className="text-[#ffd080] hover:underline underline-offset-4 font-semibold">Register</button>
                       </p>
                     </div>
 

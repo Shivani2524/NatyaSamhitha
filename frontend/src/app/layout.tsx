@@ -24,7 +24,7 @@ const cormorantGaramond = Cormorant_Garamond({
 const cinzel = Cinzel({
   variable: "--font-nav",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 

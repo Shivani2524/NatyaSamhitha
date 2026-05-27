@@ -16,7 +16,7 @@ from app.core.logging import setup_logging, get_logger
 
 # Initialize structured logging
 setup_logging(log_level="INFO")
-logger = get_logger("natya_samhitha")
+logger = get_logger("natya_samhita")
 
 # Rate limiter — keyed by client IP address
 limiter = Limiter(key_func=get_remote_address)
@@ -31,8 +31,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Natya Samhitha API",
-    description="Backend API for the Natya Samhitha Platform",
+    title="Natya Samhita API",
+    description="Backend API for the Natya Samhita Platform",
     version="0.2.0",
     redirect_slashes=False,
     lifespan=lifespan,

@@ -47,7 +47,6 @@
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 /* ─── Sacred Design Tokens ─── */
@@ -231,6 +230,7 @@ html.light {
   }
   html {
     font-family: var(--font-body), serif;
+    font-size: calc(16px * var(--font-scale)) !important;
   }
 }
 
@@ -242,17 +242,9 @@ html.light {
 .font-mono    { font-family: var(--font-mono), monospace; }
 
 /* ─── Dynamic Font Scale System ─── */
-:root { --font-scale: 1.3125; }
+:root { --font-scale: 1; }
 
 /* Scale all text utility classes across the platform */
-.text-xs { font-size: calc(0.75rem * var(--font-scale)) !important; line-height: calc(1rem * var(--font-scale)) !important; }
-.text-sm { font-size: calc(0.875rem * var(--font-scale)) !important; line-height: calc(1.25rem * var(--font-scale)) !important; }
-.text-base { font-size: calc(1rem * var(--font-scale)) !important; line-height: calc(1.5rem * var(--font-scale)) !important; }
-.text-lg { font-size: calc(1.125rem * var(--font-scale)) !important; line-height: calc(1.75rem * var(--font-scale)) !important; }
-.text-xl { font-size: calc(1.25rem * var(--font-scale)) !important; line-height: calc(1.75rem * var(--font-scale)) !important; }
-.text-2xl { font-size: calc(1.5rem * var(--font-scale)) !important; line-height: calc(2rem * var(--font-scale)) !important; }
-.text-3xl { font-size: calc(1.875rem * var(--font-scale)) !important; line-height: calc(2.25rem * var(--font-scale)) !important; }
-.text-4xl { font-size: calc(2.25rem * var(--font-scale)) !important; line-height: calc(2.5rem * var(--font-scale)) !important; }
 
 /* Content areas inherit base scaled size if no utility is applied */
 .ai-response,
@@ -467,7 +459,7 @@ html.light ::selection {
 }
 html.light .ai-response .sloka-block {
   background: #4A0505;
-  color: var(--gold-bright);
+  color: #FFD700;
 }
 .ai-response .next-suggestion {
   margin-top: 1rem;
@@ -483,7 +475,7 @@ html.light .ai-response .sloka-block {
 .ai-response p {
   font-size: 1.05rem;
   line-height: 1.8;
-  color: #FFFFFF;
+  color: var(--text-primary);
   margin-bottom: 0.5rem;
 }
 .ai-response .related-topics {
@@ -562,7 +554,7 @@ html.light .ai-response .sloka-block {
   content: "";
   position: absolute;
   top: 100%;
-  left: 50%;
+  left: var(--arrow-left, 50%);
   transform: translate(-50%, -50%) rotate(45deg);
   width: 8px;
   height: 8px;
@@ -610,6 +602,7 @@ html.light .ai-response .sloka-block {
 .animate-mandala {
   animation: mandala-spin 120s linear infinite;
 }
+
 
 /* ─── Floating Sanskrit particles ─── */
 @keyframes float-up {
