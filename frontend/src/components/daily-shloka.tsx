@@ -6,7 +6,7 @@ import { useAppStore } from "@/lib/store";
 import { createClient } from "@/lib/supabase/client";
 import { motion, AnimatePresence } from "framer-motion";
 import { createPortal } from "react-dom";
-import { devanagariToIast, isMismatchedIast } from "@/lib/transliterate";
+import { devanagariToIast, isMismatchedIast, formatShlokaText } from "@/lib/transliterate";
 
 /**
  * A curated set of Sanskrit shlokas with translations.
@@ -77,6 +77,29 @@ function getDefaultShlokas(windowIndex: number) {
 
 // Local devanagariToIast function removed in favor of importing from @/lib/transliterate
 
+function isValidShloka(sanskrit: string, translation: string): boolean {
+  if (!sanskrit || !translation) return false;
+  
+  const trimmedSans = sanskrit.trim();
+  const trimmedTrans = translation.trim();
+
+  // Heuristic 1: Sanskrit length is too short or doesn't look like a real verse
+  if (trimmedSans.length < 20) return false;
+
+  // Heuristic 2: Verse must have proper Sanskrit ending or punctuation/danda
+  const hasDanda = trimmedSans.includes("।") || trimmedSans.includes("॥");
+  if (!hasDanda) return false;
+
+  // Heuristic 3: OCR commentary line numbering pattern filter (like "1-2.", "52.")
+  const hasFootnotePattern = /^[0-9]+(-[0-9]+)?\s*[\(\.]/.test(trimmedTrans) || trimmedTrans.includes("¹") || trimmedTrans.includes("²") || trimmedTrans.includes("³");
+  if (hasFootnotePattern) return false;
+
+  // Heuristic 4: No noisy OCR metadata or citation fragments
+  if (trimmedTrans.toLowerCase().includes("cf. sd.") || trimmedTrans.toLowerCase().includes("see under") || trimmedTrans.toLowerCase().includes("commentary")) return false;
+
+  return true;
+}
+
 export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string) => void }) {
   const { userSettings, scriptMode } = useAppStore();
   const [shlokas, setShlokas] = useState(() => getDefaultShlokas(getWindowIndex()));
@@ -110,27 +133,37 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
 
         if (error) throw error;
 
+        let validShlokaFound = false;
+
         if (data && data.length > 0 && mounted) {
-          const mappedShlokas = data.slice(0, 1).map((d: any) => {
-            const devanagariText = d.sanskrit || "";
-            let iastText = d.shloka_iast || d.transliteration || "";
+          // Search the returned collection for the first valid high-quality shloka
+          const validData = data.find((d: any) => isValidShloka(d.sanskrit || "", d.translation || ""));
+
+          if (validData) {
+            const devanagariText = validData.sanskrit || "";
+            let iastText = validData.shloka_iast || validData.transliteration || "";
             
             if (!iastText || isMismatchedIast(iastText, devanagariText)) {
               iastText = devanagariToIast(devanagariText);
             }
 
-            return {
+            const mappedShlokas = [{
               devanagari: devanagariText,
               iast: iastText,
-              translation: d.translation || "",
-              source: `Nāṭyaśāstra${d.chapter ? `, Chapter ${d.chapter}` : ''}`
-            };
-          });
-          setShlokas(mappedShlokas);
-          localStorage.setItem(CACHE_KEY, JSON.stringify({ windowIndex, shlokas: mappedShlokas }));
-        } else {
+              translation: validData.translation || "",
+              source: `Nāṭyaśāstra${validData.chapter ? `, Chapter ${validData.chapter}` : ''}`
+            }];
+
+            setShlokas(mappedShlokas);
+            localStorage.setItem(CACHE_KEY, JSON.stringify({ windowIndex, shlokas: mappedShlokas }));
+            validShlokaFound = true;
+          }
+        }
+
+        if (!validShlokaFound && mounted) {
+          console.warn("[DailyShloka] No high-quality shlokas returned from database, falling back to pre-curated pool.");
           const defaultShlokas = getDefaultShlokas(windowIndex);
-          if (mounted) setShlokas(defaultShlokas);
+          setShlokas(defaultShlokas);
         }
       } catch (error) {
         console.error("Error fetching daily shlokas:", error);
@@ -170,13 +203,19 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
         <div
           key={`${fadeKey}-${i}`}
           onClick={() => setSelectedShloka(shloka)}
-          className="group px-6 py-5 rounded-xl bg-[var(--card)]/50 border border-[var(--gold-royal)]/10 space-y-3 text-center sacred-content daily-shloka-text cursor-pointer hover:bg-[var(--card)]/70 transition-all duration-300 hover:scale-[1.01] hover:border-[var(--gold-royal)]/30 active:scale-[0.99]"
+          className="group relative px-8 py-6 rounded-xl bg-[var(--card)]/50 border border-[var(--gold-royal)]/10 space-y-4 cursor-pointer hover:bg-[var(--card)]/70 transition-all duration-300 hover:scale-[1.01] hover:border-[var(--gold-royal)]/30 active:scale-[0.99] flex flex-col items-center shadow-md overflow-hidden"
         >
-          <p className="font-body text-base sm:text-lg lg:text-xl leading-relaxed text-[var(--gold-pale)] font-medium tracking-wide text-center sacred-content">
-            {shloka.devanagari}
+          {/* Decorative corner highlights for the preview card */}
+          <div className="absolute top-2 left-2 w-2 h-2 border-t border-l border-[var(--gold-royal)]/15 group-hover:border-[var(--gold-royal)]/30 transition-colors" />
+          <div className="absolute top-2 right-2 w-2 h-2 border-t border-r border-[var(--gold-royal)]/15 group-hover:border-[var(--gold-royal)]/30 transition-colors" />
+          <div className="absolute bottom-2 left-2 w-2 h-2 border-b border-l border-[var(--gold-royal)]/15 group-hover:border-[var(--gold-royal)]/30 transition-colors" />
+          <div className="absolute bottom-2 right-2 w-2 h-2 border-b border-r border-[var(--gold-royal)]/15 group-hover:border-[var(--gold-royal)]/30 transition-colors" />
+
+          <p className="font-sanskrit text-base sm:text-lg lg:text-xl leading-[1.8] text-[var(--gold-pale)] font-medium tracking-wide whitespace-pre-line text-center w-full sacred-content select-none">
+            {formatShlokaText(shloka.devanagari)}
           </p>
-          <p className="font-body text-xs sm:text-sm text-[var(--gold-pale)]/70 italic text-center">
-            {shloka.iast}
+          <p className="font-['var(--font-eb-garamond)'] text-xs sm:text-sm text-[var(--gold-pale)]/70 italic whitespace-pre-line text-center w-full select-none">
+            {formatShlokaText(shloka.iast)}
           </p>
         </div>
       ))}
@@ -213,20 +252,33 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
                 </div>
 
                 {/* Sanskrit Devanagari */}
-                <div className="px-6 py-5 rounded-xl bg-[var(--gold-royal)]/5 border border-[var(--gold-royal)]/15 w-full">
-                  <p className="font-sanskrit text-2xl sm:text-3xl md:text-4xl leading-relaxed text-[var(--gold-bright)] font-normal tracking-wide">
-                    {selectedShloka.devanagari}
+                <div className="relative px-8 py-6 rounded-xl bg-black/40 border border-[var(--gold-royal)]/20 w-full flex justify-center shadow-inner overflow-hidden">
+                  {/* Decorative corner highlights */}
+                  <div className="absolute top-2 left-2 w-2.5 h-2.5 border-t border-l border-[var(--gold-royal)]/40" />
+                  <div className="absolute top-2 right-2 w-2.5 h-2.5 border-t border-r border-[var(--gold-royal)]/40" />
+                  <div className="absolute bottom-2 left-2 w-2.5 h-2.5 border-b border-l border-[var(--gold-royal)]/40" />
+                  <div className="absolute bottom-2 right-2 w-2.5 h-2.5 border-b border-r border-[var(--gold-royal)]/40" />
+
+                  <p className="font-sanskrit text-xl sm:text-2xl md:text-3xl lg:text-4xl leading-[1.8] text-[#C9A84C] font-normal tracking-wide whitespace-pre-line text-center w-full select-all">
+                    {formatShlokaText(selectedShloka.devanagari)}
                   </p>
                 </div>
 
                 {/* Transliteration Block */}
-                <div className="space-y-2 w-full bg-[var(--gold-royal)]/5 py-4 px-5 rounded-xl border border-[var(--gold-royal)]/15 text-center">
-                  <span className="block font-nav uppercase tracking-[0.2em] text-[11px] text-[var(--gold-bright)]/80 font-bold">Transliteration</span>
-                  <p className="font-['var(--font-eb-garamond)'] text-lg sm:text-xl md:text-2xl text-[var(--gold-pale)]/85 leading-relaxed italic select-all">
-                    {selectedShloka.iast || devanagariToIast(selectedShloka.devanagari)}
+                <div className="relative space-y-3 w-full bg-black/20 py-5 px-6 rounded-xl border border-[var(--gold-royal)]/15 flex flex-col items-center shadow-inner overflow-hidden">
+                  {/* Decorative corner highlights */}
+                  <div className="absolute top-2 left-2 w-2 h-2 border-t border-l border-[var(--gold-royal)]/25" />
+                  <div className="absolute top-2 right-2 w-2 h-2 border-t border-r border-[var(--gold-royal)]/25" />
+                  <div className="absolute bottom-2 left-2 w-2 h-2 border-b border-l border-[var(--gold-royal)]/25" />
+                  <div className="absolute bottom-2 right-2 w-2 h-2 border-b border-r border-[var(--gold-royal)]/25" />
+
+                  <span className="block font-nav uppercase tracking-[0.25em] text-[10px] text-[var(--gold-bright)]/70 font-semibold">
+                    Transliteration
+                  </span>
+                  <p className="font-['var(--font-eb-garamond)'] text-base sm:text-lg md:text-xl lg:text-2xl text-[var(--gold-pale)]/85 leading-relaxed italic select-all whitespace-pre-line text-center w-full">
+                    {formatShlokaText(selectedShloka.iast || devanagariToIast(selectedShloka.devanagari))}
                   </p>
                 </div>
-
 
                 {/* Source Citation */}
                 <div className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[var(--gold-royal)]/10 border border-[var(--gold-royal)]/20">

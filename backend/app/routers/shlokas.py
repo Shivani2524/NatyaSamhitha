@@ -1,12 +1,16 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 from app.models.schemas import ShlokaResponse
 from app.services.database import execute_query
 
 router = APIRouter()
+limiter = Limiter(key_func=get_remote_address)
 
 
 @router.get("/{id}", response_model=ShlokaResponse)
-async def get_shloka(id: str):
+@limiter.limit("60/minute")
+async def get_shloka(request: Request, id: str):
     """Fetch a single shloka by its UUID from the database."""
     results = execute_query(
         """

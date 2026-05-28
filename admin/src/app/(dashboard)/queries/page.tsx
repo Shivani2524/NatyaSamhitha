@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Search, ChevronLeft, ChevronRight, AlertTriangle, Clock, ThumbsDown, TrendingUp } from "lucide-react";
 import { motion } from "framer-motion";
 
-interface QueryLog { id: string; query_text: string; response_preview: string; model_used: string; latency_ms: number; feedback: number | null; created_at: string; }
+interface QueryLog { id: string; query_text: string; response_preview: string; model_used: string; latency_ms: number; feedback: number | null; created_at: string; user_id: string | null; user_email: string | null; }
 interface FlaggedData { slow_queries: number; negative_feedback: number; empty_responses: number; }
 
 export default function QueriesPage() {
@@ -84,17 +84,20 @@ export default function QueriesPage() {
         <table className="w-full text-sm">
           <thead>
             <tr style={{ borderBottom: "1px solid var(--admin-border)" }}>
-              {["Query", "Latency", "Feedback", "Model", "Time"].map(h => (
+              {["Query", "User", "Latency", "Feedback", "Model", "Time"].map(h => (
                 <th key={h} className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-dim)" }}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {loading ? Array.from({ length: 5 }).map((_, i) => (
-              <tr key={i}><td colSpan={5} className="px-4 py-3"><div className="skeleton h-5" /></td></tr>
+              <tr key={i}><td colSpan={6} className="px-4 py-3"><div className="skeleton h-5" /></td></tr>
             )) : queries.map(q => (
               <tr key={q.id} className="table-row-hover" style={{ borderBottom: "1px solid var(--admin-border)" }}>
-                <td className="px-4 py-3 max-w-[350px] truncate" style={{ color: "var(--admin-text)" }}>{q.query_text}</td>
+                <td className="px-4 py-3 max-w-[300px] truncate" style={{ color: "var(--admin-text)" }}>{q.query_text}</td>
+                <td className="px-4 py-3 text-xs" style={{ color: q.user_email ? "var(--admin-text-muted)" : "var(--admin-text-dim)" }}>
+                  {q.user_email ? q.user_email : q.user_id ? `Anon (${q.user_id.substring(0, 8)})` : <span style={{ color: "var(--admin-text-dim)" }}>—</span>}
+                </td>
                 <td className="px-4 py-3 font-mono text-xs" style={{ color: (q.latency_ms || 0) > 5000 ? "var(--admin-red)" : "var(--admin-green)" }}>
                   {q.latency_ms ? `${(q.latency_ms / 1000).toFixed(1)}s` : "—"}
                 </td>

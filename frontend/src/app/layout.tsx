@@ -118,7 +118,7 @@ export default function RootLayout({
           <Sidebar />
           <ReportBugModal />
           <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
-            <main className="flex-1 flex flex-col relative overflow-y-auto overflow-x-hidden">
+            <main className="flex-1 flex flex-col relative overflow-y-auto overflow-x-hidden scrollbar-hide">
               {children}
             </main>
           </div>

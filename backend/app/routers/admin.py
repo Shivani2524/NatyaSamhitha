@@ -411,10 +411,13 @@ async def list_queries(
     offset = (page - 1) * per_page
 
     rows = execute_query(
-        f"""SELECT id, query_text, LEFT(response_text, 200) as response_preview,
-                   model_used, latency_ms, feedback, created_at
-            FROM query_logs {where}
-            ORDER BY created_at DESC LIMIT %s OFFSET %s""",
+        f"""SELECT q.id, q.query_text, LEFT(q.response_text, 200) as response_preview,
+                   q.model_used, q.latency_ms, q.feedback, q.created_at, q.user_id,
+                   u.email as user_email
+            FROM query_logs q
+            LEFT JOIN auth.users u ON q.user_id = u.id
+            {where.replace('query_text', 'q.query_text').replace('created_at', 'q.created_at').replace('latency_ms', 'q.latency_ms').replace('feedback', 'q.feedback') if where else ''}
+            ORDER BY q.created_at DESC LIMIT %s OFFSET %s""",
         params + [per_page, offset]
     ) or []
 
@@ -500,9 +503,12 @@ async def feedback_detailed(
     offset = (page - 1) * per_page
     total = execute_query("SELECT COUNT(*) as count FROM feedback_log")
     rows = execute_query(
-        """SELECT f.id, f.query_id, f.feedback, f.created_at,
-                  q.query_text, LEFT(q.response_text, 200) as response_preview
-           FROM feedback_log f LEFT JOIN query_logs q ON f.query_id = q.id::text
+        """SELECT f.id, f.query_id, f.feedback, f.created_at, f.user_id,
+                  q.query_text, LEFT(q.response_text, 200) as response_preview,
+                  u.email as user_email
+           FROM feedback_log f
+           LEFT JOIN query_logs q ON f.query_id = q.id::text
+           LEFT JOIN auth.users u ON f.user_id = u.id
            ORDER BY f.created_at DESC LIMIT %s OFFSET %s""",
         [per_page, offset]
     ) or []
@@ -695,7 +701,7 @@ async def re_embed_shloka(shloka_id: str, user: dict = Depends(require_admin)):
 
     except Exception as e:
         logger.error("re_embed_failed", error=str(e))
-        raise HTTPException(status_code=500, detail=f"Embedding failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Embedding operation failed. Check server logs for details.")
 
 
 # ═══════════════════════════════════════════════════════════

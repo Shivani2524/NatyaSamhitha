@@ -120,3 +120,56 @@ export function isMismatchedIast(iast: string, devanagari: string): boolean {
 
   return false;
 }
+
+/**
+ * Splits long single-line Sanskrit shlokas and transliterations into structured multi-line text blocks 
+ * by cleanly breaking at traditional line endings (dandas "।", "॥", pipes "|", or slashes "/").
+ */
+export function formatShlokaText(text: string): string {
+  if (!text) return "";
+  
+  let formatted = text;
+  
+  // Normalize and clean up existing newlines
+  if (formatted.includes("\n")) {
+    formatted = formatted
+      .split("\n")
+      .map(line => line.trim())
+      .filter(line => line.length > 0)
+      .join("\n");
+  } else {
+    // Split at dandas (।, ॥), pipes (|), or slashes (/) while preserving them
+    const parts = formatted.split(/([।॥|/]+\s*)/);
+    const lines: string[] = [];
+    let currentLine = "";
+    
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      if (!part) continue;
+      
+      if (/[।॥|/]/.test(part)) {
+        // Keep a normal space before appending the danda to process it uniformly later
+        currentLine = currentLine.trimEnd() + " " + part.trim();
+        if (currentLine.trim()) {
+          lines.push(currentLine.trim());
+        }
+        currentLine = "";
+      } else {
+        currentLine += part;
+      }
+    }
+    
+    if (currentLine.trim()) {
+      lines.push(currentLine.trim());
+    }
+    
+    formatted = lines.join("\n");
+  }
+
+  // Replace spaces before dandas, pipes, or slashes with a non-breaking space (Unicode \u00A0)
+  // to prevent the browser from wrapping the punctuation marker to a new line.
+  formatted = formatted.replace(/\s+([।॥|/])/g, "\u00A0$1");
+  
+  return formatted;
+}
+

@@ -1,11 +1,12 @@
-from pydantic import BaseModel
-from typing import List, Optional
+from pydantic import BaseModel, Field
+from typing import List, Literal, Optional
 from uuid import UUID
 
 
 class QueryRequest(BaseModel):
-    query: str
+    query: str = Field(..., min_length=1, max_length=2000, description="The user's search query")
     history: Optional[List[dict]] = []
+    user_id: Optional[str] = Field(None, max_length=64, description="Anonymous user UUID")
 
 
 class ShlokaResponse(BaseModel):
@@ -28,5 +29,6 @@ class QueryResponse(BaseModel):
 
 
 class FeedbackRequest(BaseModel):
-    query_id: str
-    feedback: int  # 1 for thumbs up, -1 for thumbs down
+    query_id: str = Field(..., max_length=64, description="UUID of the query being rated")
+    feedback: Literal[1, -1] = Field(..., description="1 for thumbs up, -1 for thumbs down")
+    user_id: Optional[str] = Field(None, max_length=64, description="Anonymous user UUID")

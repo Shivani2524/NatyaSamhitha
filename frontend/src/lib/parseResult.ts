@@ -100,7 +100,7 @@ export function parseAIResponse(raw: string): string {
       html += '<table class="comparison-table">';
 
       // Header row
-      let headerCells = lines[0].split("|").map(c => c.trim());
+      let headerCells = splitTableCells(lines[0]).map(c => c.trim());
       if (headerCells[0] === "") headerCells.shift();
       if (headerCells[headerCells.length - 1] === "") headerCells.pop();
 
@@ -113,7 +113,7 @@ export function parseAIResponse(raw: string): string {
       // Body rows (skip the separator line at index 1)
       html += "<tbody>";
       for (let ri = 2; ri < lines.length; ri++) {
-        let cells = lines[ri].split("|").map(c => c.trim());
+        let cells = splitTableCells(lines[ri]).map(c => c.trim());
         if (cells[0] === "") cells.shift();
         if (cells[cells.length - 1] === "") cells.pop();
 
@@ -520,4 +520,32 @@ function parseAndFormatTags(text: string): string {
   }
   
   return result;
+}
+
+/**
+ * Splits a markdown table row by pipes '|', but ignores any pipes
+ * that are nested inside square brackets '[]' (such as custom tooltip tags).
+ */
+function splitTableCells(line: string): string[] {
+  const cells: string[] = [];
+  let current = "";
+  let bracketCount = 0;
+  
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    if (char === "[") {
+      bracketCount++;
+      current += char;
+    } else if (char === "]") {
+      bracketCount--;
+      current += char;
+    } else if (char === "|" && bracketCount === 0) {
+      cells.push(current);
+      current = "";
+    } else {
+      current += char;
+    }
+  }
+  cells.push(current);
+  return cells;
 }

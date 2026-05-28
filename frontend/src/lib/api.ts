@@ -1,12 +1,12 @@
 import type { Shloka } from "@/types";
 
-export async function submitFeedback(queryId: string, feedback: 1 | -1): Promise<void> {
+export async function submitFeedback(queryId: string, feedback: 1 | -1, userId?: string): Promise<void> {
   const response = await fetch("/api/v1/feedback", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ query_id: queryId, feedback }),
+    body: JSON.stringify({ query_id: queryId, feedback, user_id: userId || null }),
   });
 
   if (!response.ok) {

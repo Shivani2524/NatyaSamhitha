@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
+from starlette.middleware.base import BaseHTTPMiddleware
 from app.routers import query, shlokas, feedback, admin, community
 from app.core.logging import setup_logging, get_logger
 
@@ -20,6 +21,26 @@ logger = get_logger("natya_samhita")
 
 # Rate limiter — keyed by client IP address
 limiter = Limiter(key_func=get_remote_address)
+
+
+# ── Security Headers Middleware ─────────────────────────────
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """
+    Injects standard security headers into every HTTP response.
+    These protect against clickjacking, MIME sniffing, and info leakage.
+    """
+
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        response.headers["X-XSS-Protection"] = "1; mode=block"
+        # Remove server identification headers
+        response.headers.pop("server", None)
+        response.headers.pop("X-Powered-By", None)
+        return response
 
 
 @asynccontextmanager
@@ -42,6 +63,9 @@ app = FastAPI(
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]
 
+# Security headers — applied to every response
+app.add_middleware(SecurityHeadersMiddleware)
+
 # CORS — allow the Next.js dev server and common local origins
 app.add_middleware(
     CORSMiddleware,
@@ -53,8 +77,8 @@ app.add_middleware(
     ],
     allow_origin_regex=r"https?://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?",
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 app.include_router(query.router, prefix="/api/v1/query", tags=["Query"])
@@ -64,8 +88,22 @@ app.include_router(admin.router, prefix="/api/v1/admin", tags=["Admin"])
 app.include_router(community.router, prefix="/api/v1/community", tags=["Community"])
 
 
+# ── Global exception handler — prevent stack traces from leaking ──
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.error(
+        "unhandled_exception",
+        path=request.url.path,
+        method=request.method,
+        error=str(exc),
+        exc_info=True,
+    )
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "An internal server error occurred."},
+    )
+
+
 @app.get("/health")
 async def health_check():
     return {"status": "healthy"}
-
-

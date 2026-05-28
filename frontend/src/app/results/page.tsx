@@ -13,7 +13,9 @@ import { BookmarkButton } from "@/components/results/BookmarkButton";
 import { useChat } from "@/hooks/use-chat";
 import { useAppStore } from "@/lib/store";
 import { submitFeedback } from "@/lib/api";
+import { getUserId } from "@/lib/user-id";
 import { parseAIResponse } from "@/lib/parseResult";
+import DOMPurify from "dompurify";
 import type { ChatMessage } from "@/types";
 
 
@@ -363,7 +365,18 @@ function ChatMessageBubble({
           </div>
           <div
             className="ai-response sacred-content chat-content font-body leading-relaxed text-[var(--text-primary)]"
-            dangerouslySetInnerHTML={{ __html: parseAIResponse(msg.content) }}
+            dangerouslySetInnerHTML={{
+              __html: DOMPurify.sanitize(parseAIResponse(msg.content), {
+                ALLOWED_TAGS: [
+                  "strong", "em", "p", "ul", "li", "div", "span",
+                  "table", "thead", "tbody", "tr", "th", "td", "br", "img",
+                ],
+                ALLOWED_ATTR: [
+                  "class", "lang", "aria-label", "role", "tabindex",
+                  "data-topic", "style", "src", "alt",
+                ],
+              }),
+            }}
           />
           {msg.isLoading && (
             <motion.span
@@ -377,7 +390,7 @@ function ChatMessageBubble({
           {!msg.isLoading && msg.queryId && (
             <ThumbsFeedback
               queryId={msg.queryId}
-              onSubmit={(qid, fb) => submitFeedback(qid, fb)}
+              onSubmit={(qid, fb) => submitFeedback(qid, fb, getUserId())}
             />
           )}
         </div>
@@ -576,7 +589,7 @@ function ChatUI() {
         {/* Chat Messages Area (Scrollable) */}
         <div 
           ref={scrollContainerRef}
-          className="relative z-10 flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4"
+          className="relative z-10 flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4 scrollbar-hide"
           style={{ overflowAnchor: "none" }}
           onClick={handleContentClick}
           onMouseOver={handleTooltipHover}

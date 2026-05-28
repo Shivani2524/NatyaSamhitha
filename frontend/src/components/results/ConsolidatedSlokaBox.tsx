@@ -7,7 +7,7 @@ import { RangoliBorder } from "@/components/ornaments/RangoliBorder";
 import { cardRevealEnhanced } from "@/lib/animations";
 import { BookOpen, AlertCircle } from "lucide-react";
 import type { Sloka } from "@/types";
-import { devanagariToIast, isMismatchedIast } from "@/lib/transliterate";
+import { devanagariToIast, isMismatchedIast, formatShlokaText } from "@/lib/transliterate";
 
 interface ConsolidatedSlokaBoxProps {
   slokas: Sloka[];
@@ -144,9 +144,9 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
           <div className="space-y-10">
             {validSlokas.map((sloka, idx) => {
               const isDevanagari = scriptMode === "devanagari" && !!sloka.sanskrit;
-              const primaryText = isDevanagari
+              const primaryText = (isDevanagari
                 ? sloka.sanskrit
-                : sloka.shloka_iast || sloka.sanskrit;
+                : sloka.shloka_iast || sloka.sanskrit) || "";
 
               return (
                 <div key={sloka.id || idx} className="space-y-6">
@@ -185,7 +185,7 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
                         textShadow: "0 1px 3px rgba(200, 146, 42, 0.1), 0 0 20px rgba(244, 193, 70, 0.15)",
                       }}
                     >
-                      {primaryText}
+                      {formatShlokaText(primaryText)}
                     </p>
                   </div>
 
@@ -199,7 +199,7 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
                     if (!translitText) return null;
                     return (
                       <p className="text-sm text-[#C9A84C] italic leading-relaxed font-body text-center px-4 whitespace-pre-line">
-                        {translitText}
+                        {formatShlokaText(translitText)}
                       </p>
                     );
                   })()}
