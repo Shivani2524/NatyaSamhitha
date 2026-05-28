@@ -1,0 +1,883 @@
+"use client";
+
+import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  MessageSquare,
+  Star,
+  Search,
+  Plus,
+  Send,
+  Users,
+  Hash,
+  Bookmark,
+  Award,
+  Sparkles,
+  BookOpen,
+  Filter,
+  CheckCircle,
+  ThumbsUp,
+  X,
+  Shield,
+  Loader,
+  ChevronRight
+} from "lucide-react";
+import { Header } from "@/components/header";
+import { createBrowserClient } from "@supabase/ssr";
+import { useAppStore } from "@/lib/store";
+
+// API Endpoint
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+interface Post {
+  id: string;
+  channel_id: string;
+  title: string;
+  content: string;
+  media_urls: string[];
+  hashtags: string[];
+  stars_count: number;
+  replies_count: number;
+  best_answer_id: string | null;
+  created_at: string;
+  username: string;
+  display_name: string;
+  avatar_url: string;
+  user_role: string;
+  channel_name: string;
+  is_starred: boolean;
+}
+
+interface Channel {
+  id: string;
+  name: string;
+  description: string;
+}
+
+interface ChatMsg {
+  id: string;
+  room_id: string;
+  message: string;
+  created_at: string;
+  username: string;
+  display_name: string;
+  avatar_url: string;
+  user_role: string;
+}
+
+export default function CommunityPage() {
+  const router = useRouter();
+  const { savedItems, toggleSavedItem } = useAppStore();
+
+  // Supabase Auth
+  const [supabase] = useState(() =>
+    createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    )
+  );
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [profile, setProfile] = useState<any>(null);
+
+  // States
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [selectedChannel, setSelectedChannel] = useState<string | null>(null);
+  const [filterType, setFilterType] = useState<string>("latest");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [loading, setLoading] = useState<boolean>(true);
+
+  // Create Post Modal State
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [newPostTitle, setNewPostTitle] = useState<string>("");
+  const [newPostContent, setNewPostContent] = useState<string>("");
+  const [newPostChannel, setNewPostChannel] = useState<string>("");
+  const [newPostTags, setNewPostTags] = useState<string>("");
+  const [submittingPost, setSubmittingPost] = useState<boolean>(false);
+
+  // Chat Room State
+  const [chatRoom, setChatRoom] = useState<string>("general");
+  const [chatMessages, setChatMessages] = useState<ChatMsg[]>([]);
+  const [newChatMessage, setNewChatMessage] = useState<string>("");
+  const [sendingChat, setSendingChat] = useState<boolean>(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  // Fetch Session on Mount
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) {
+        setCurrentUser(session.user);
+        syncCommunityProfile(session.access_token);
+      }
+    });
+
+    supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) {
+        setCurrentUser(session.user);
+        syncCommunityProfile(session.access_token);
+      } else {
+        setCurrentUser(null);
+        setProfile(null);
+      }
+    });
+
+    fetchChannels();
+  }, []);
+
+  // Fetch Channels
+  const fetchChannels = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/community/channels`);
+      if (res.ok) {
+        const data = await res.json();
+        setChannels(data);
+      }
+    } catch (err) {
+      console.error("Error fetching channels:", err);
+    }
+  };
+
+  // Sync / Fetch profile
+  const syncCommunityProfile = async (token: string) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/community/profile/sync`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setProfile(data.profile);
+      }
+    } catch (err) {
+      console.error("Error syncing profile:", err);
+    }
+  };
+
+  // Derived displayed posts (filters to bookmarked items if tab is active)
+  const displayedPosts = filterType === "saved"
+    ? posts.filter(post => savedItems.some(item => item.id === post.id && item.blockType === "community_post"))
+    : posts;
+
+  // Fetch Posts whenever filters change
+  useEffect(() => {
+    fetchPosts();
+  }, [selectedChannel, filterType, searchQuery]);
+
+  const fetchPosts = async () => {
+    setLoading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const headers: Record<string, string> = {};
+      if (session?.access_token) {
+        headers["Authorization"] = `Bearer ${session.access_token}`;
+      }
+
+      let url = `${API_BASE}/api/v1/community/posts?filter_type=${filterType === "saved" ? "latest" : filterType}`;
+      if (selectedChannel) {
+        url += `&channel_id=${selectedChannel}`;
+      }
+      if (searchQuery) {
+        url += `&search=${encodeURIComponent(searchQuery)}`;
+      }
+
+      const res = await fetch(url, { headers });
+      if (res.ok) {
+        const data = await res.json();
+        setPosts(data);
+      }
+    } catch (err) {
+      console.error("Error fetching posts:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Star / Bookmark Post
+  const handleToggleStar = async (postId: string) => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      router.push("/login?redirect=/community");
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/community/posts/${postId}/star`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+      });
+
+      if (res.ok) {
+        const json = await res.json();
+        setPosts((prevPosts) =>
+          prevPosts.map((post) =>
+            post.id === postId
+              ? { ...post, is_starred: json.starred, stars_count: json.stars_count }
+              : post
+          )
+        );
+      }
+    } catch (err) {
+      console.error("Error toggling star:", err);
+    }
+  };
+
+  // Submit new Post
+  const handleSubmitPost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPostTitle.trim() || !newPostContent.trim() || !newPostChannel) return;
+
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      router.push("/login?redirect=/community");
+      return;
+    }
+
+    setSubmittingPost(true);
+    try {
+      const tagsArray = newPostTags
+        .split(",")
+        .map((tag) => tag.trim())
+        .filter((tag) => tag !== "");
+
+      const res = await fetch(`${API_BASE}/api/v1/community/posts`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          channel_id: newPostChannel,
+          title: newPostTitle,
+          content: newPostContent,
+          hashtags: tagsArray,
+        }),
+      });
+
+      if (res.ok) {
+        setIsModalOpen(false);
+        setNewPostTitle("");
+        setNewPostContent("");
+        setNewPostChannel("");
+        setNewPostTags("");
+        fetchPosts();
+      } else {
+        const err = await res.json();
+        alert(err.detail || "Failed to submit post");
+      }
+    } catch (err) {
+      console.error("Error submitting post:", err);
+    } finally {
+      setSubmittingPost(false);
+    }
+  };
+
+  // Chat logic
+  useEffect(() => {
+    fetchChatMessages();
+    const interval = setInterval(fetchChatMessages, 4000); // Poll chat messages
+    return () => clearInterval(interval);
+  }, [chatRoom]);
+
+  const fetchChatMessages = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/community/chat/${chatRoom}`);
+      if (res.ok) {
+        const data = await res.json();
+        setChatMessages(data);
+      }
+    } catch (err) {
+      console.error("Error fetching chat messages:", err);
+    }
+  };
+
+  const handleSendChatMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newChatMessage.trim()) return;
+
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      router.push("/login?redirect=/community");
+      return;
+    }
+
+    setSendingChat(true);
+    const textToSend = newChatMessage;
+    setNewChatMessage("");
+
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/community/chat/${chatRoom}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ message: textToSend }),
+      });
+
+      if (res.ok) {
+        const json = await res.json();
+        setChatMessages((prev) => [...prev, json.message]);
+        setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
+      }
+    } catch (err) {
+      console.error("Error sending chat message:", err);
+    } finally {
+      setSendingChat(false);
+    }
+  };
+
+  // Scroll to bottom of chat
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages]);
+
+  return (
+    <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[var(--background)]">
+      <Header showBack={true} backUrl="/" title="Community" />
+
+      {/* Main Container */}
+      <div className="flex-1 flex flex-col lg:flex-row h-full overflow-hidden p-4 lg:p-6 gap-6">
+        
+        {/* ==========================================
+            LEFT SIDEBAR: Categories & Channels
+            ========================================== */}
+        <div className="w-full lg:w-64 flex flex-col shrink-0 glass-maroon p-4 rounded-2xl border border-[var(--gold-royal)]/15">
+          <div className="flex items-center gap-2.5 mb-5 px-1.5">
+            <BookOpen className="w-5 h-5 text-[var(--gold-bright)]" />
+            <h2 className="font-nav text-sm tracking-[0.2em] uppercase font-bold text-[var(--gold-bright)]">
+              Channels
+            </h2>
+          </div>
+
+          <div className="flex lg:flex-col gap-2 overflow-x-auto lg:overflow-y-auto pr-1 pb-2 lg:pb-0 scrollbar-hide flex-1">
+            <button
+              onClick={() => setSelectedChannel(null)}
+              className={`
+                flex items-center gap-3 px-4 py-2.5 rounded-xl font-nav text-sm tracking-[0.12em] text-left uppercase whitespace-nowrap transition-all duration-300
+                ${
+                  selectedChannel === null
+                    ? "bg-[var(--glass-gold)] text-[var(--gold-bright)] border border-[var(--gold-bright)]/30"
+                    : "text-[var(--text-primary)] hover:bg-[var(--card)]/30 border border-transparent"
+                }
+              `}
+            >
+              <Users className="w-4 h-4 shrink-0" />
+              <span>All Discussions</span>
+            </button>
+
+            {channels.map((chan) => (
+              <button
+                key={chan.id}
+                onClick={() => setSelectedChannel(chan.id)}
+                title={chan.description}
+                className={`
+                  flex items-center gap-3 px-4 py-2.5 rounded-xl font-nav text-sm tracking-[0.12em] text-left uppercase whitespace-nowrap transition-all duration-300
+                  ${
+                    selectedChannel === chan.id
+                      ? "bg-[var(--glass-gold)] text-[var(--gold-bright)] border border-[var(--gold-bright)]/30"
+                      : "text-[var(--text-primary)] hover:bg-[var(--card)]/30 border border-transparent"
+                  }
+                `}
+              >
+                <span>{chan.name}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* User profile widget at the bottom */}
+          {profile && (
+            <div className="mt-auto border-t border-[var(--gold-royal)]/10 pt-4 flex items-center gap-3">
+              <img
+                src={profile.avatar_url}
+                alt={profile.display_name}
+                className="w-10 h-10 rounded-full border border-[var(--gold-bright)]/30"
+              />
+              <div className="overflow-hidden">
+                <p className="text-sm font-semibold text-[var(--foreground)] truncate leading-tight">
+                  {profile.display_name}
+                </p>
+                <p className="text-[11px] text-[var(--gold-pale)] tracking-wider uppercase font-nav leading-none mt-0.5">
+                  @{profile.username}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* ==========================================
+            MIDDLE FEED: Main Discussion Content
+            ========================================== */}
+        <div className="flex-1 flex flex-col h-full overflow-hidden">
+          {/* Top filter and Search Section */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+            {/* Search Bar */}
+            <div className="relative flex-1 max-w-md">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--muted-foreground)]/65" />
+              <input
+                type="text"
+                placeholder="Search doubts, tips, mudras..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="
+                  w-full pl-10 pr-4 py-2.5 rounded-xl border border-[var(--gold-royal)]/15
+                  bg-[var(--card)]/40 text-[0.95rem] font-body text-[var(--foreground)]
+                  focus:outline-none focus:border-[var(--gold-bright)]/60
+                  transition-all duration-300
+                "
+              />
+            </div>
+
+            {/* Quick Actions */}
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => {
+                  if (!currentUser) {
+                    router.push("/login?redirect=/community");
+                  } else {
+                    setIsModalOpen(true);
+                  }
+                }}
+                className="
+                  flex items-center gap-2 px-5 py-2.5 rounded-xl
+                  font-nav text-sm tracking-[0.12em] uppercase font-bold
+                  bg-[var(--gold-bright)] text-[var(--maroon-black)]
+                  hover:scale-[1.02] active:scale-95 transition-all duration-300
+                  shadow-lg shadow-black/10
+                "
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+                Ask a Doubt
+              </button>
+            </div>
+          </div>
+
+          {/* Sorting / Filter tabs */}
+          <div className="flex items-center gap-2 border-b border-[var(--gold-royal)]/10 pb-3 mb-4 overflow-x-auto scrollbar-hide">
+            {[
+              { id: "latest", label: "Latest" },
+              { id: "trending", label: "Trending 🔥" },
+              { id: "most_starred", label: "Most Starred ⭐" },
+              { id: "most_answered", label: "Recently Answered" },
+              { id: "saved", label: "Bookmarked 🔖" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setFilterType(tab.id)}
+                className={`
+                  px-4 py-2.5 rounded-xl text-sm font-nav uppercase tracking-[0.1em] whitespace-nowrap transition-all duration-300
+                  ${
+                    filterType === tab.id
+                      ? "bg-[var(--gold-bright)]/10 border border-[var(--gold-bright)]/30 text-[var(--gold-bright)] font-bold shadow-[0_0_12px_rgba(255,215,0,0.15)]"
+                      : "text-[var(--text-cream)]/70 hover:text-[var(--gold-bright)] hover:bg-[var(--card)]/40 border border-transparent"
+                  }
+                `}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Posts Feed */}
+          <div className="flex-1 overflow-y-auto space-y-4 pr-1 scrollbar-hide">
+            {loading ? (
+              <div className="flex flex-col items-center justify-center py-20 text-[var(--muted-foreground)]">
+                <Loader className="w-8 h-8 animate-spin mb-3 text-[var(--gold-bright)]" />
+                <p className="text-sm font-body">Gathering community queries...</p>
+              </div>
+            ) : displayedPosts.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-20 text-center glass-maroon p-8 rounded-2xl border border-[var(--gold-royal)]/10">
+                <MessageSquare className="w-12 h-12 text-[var(--gold-bright)] opacity-20 mb-3" />
+                <h3 className="text-base font-serif text-[var(--foreground)] mb-1">
+                  No discussions found
+                </h3>
+                <p className="text-xs font-body text-[var(--muted-foreground)] max-w-xs">
+                  {selectedChannel
+                    ? "Be the first one to start a conversation in this channel!"
+                    : "No matching community posts found. Try different filters or ask a doubt!"}
+                </p>
+              </div>
+            ) : (
+              displayedPosts.map((post) => (
+                <motion.div
+                  key={post.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="
+                    p-5 rounded-2xl glass-maroon border border-[var(--gold-royal)]/15
+                    hover:border-[var(--gold-bright)]/30 hover:scale-[1.005]
+                    transition-all duration-300 cursor-pointer relative group flex flex-col justify-between
+                  "
+                  onClick={() => router.push(`/community/post/${post.id}`)}
+                >
+                  {/* Category and star toggle */}
+                  <div className="flex items-center justify-between mb-3.5">
+                    <span className="
+                      px-2.5 py-0.5 rounded-full text-xs font-nav uppercase tracking-wider font-semibold
+                      bg-[var(--gold-royal)]/10 text-[var(--gold-bright)] border border-[var(--gold-bright)]/20
+                    ">
+                      #{post.channel_name}
+                    </span>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleStar(post.id);
+                        }}
+                        className="p-2 rounded-full hover:bg-[var(--card)]/50 text-[var(--gold-pale)] hover:text-[var(--gold-bright)] transition-colors"
+                        aria-label="Star post"
+                      >
+                        <Star
+                          className={`w-4 h-4 transition-transform active:scale-125 ${
+                            post.is_starred ? "fill-[var(--gold-bright)] text-[var(--gold-bright)] drop-shadow-[0_0_5px_rgba(255,215,0,0.5)]" : ""
+                          }`}
+                        />
+                      </button>
+
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleSavedItem({
+                            id: post.id,
+                            sessionId: "community",
+                            topic: post.title,
+                            blockType: "community_post",
+                            content: post.content,
+                            timestamp: Date.now(),
+                          });
+                        }}
+                        className="p-2 rounded-full hover:bg-[var(--card)]/50 text-[var(--gold-pale)] hover:text-[var(--gold-bright)] transition-colors"
+                        aria-label="Bookmark post"
+                      >
+                        <Bookmark
+                          className={`w-4 h-4 transition-transform active:scale-125 ${
+                            savedItems.some(i => i.id === post.id) ? "fill-[var(--gold-bright)] text-[var(--gold-bright)] drop-shadow-[0_0_5px_rgba(255,215,0,0.5)]" : ""
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Creator header */}
+                  <div className="flex items-center gap-3 mb-3">
+                    <img
+                      src={post.avatar_url || `https://api.dicebear.com/7.x/adventurer/svg?seed=${post.username}`}
+                      alt={post.display_name}
+                      className="w-8 h-8 rounded-full border border-[var(--gold-royal)]/20"
+                    />
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm font-semibold text-[var(--foreground)]">
+                          {post.display_name}
+                        </span>
+                        {post.user_role === "expert" && (
+                          <span className="flex items-center gap-0.5 bg-yellow-500/10 text-yellow-500 text-[10.5px] px-1.5 py-0.2 rounded-full border border-yellow-500/20 font-nav uppercase font-semibold">
+                            <Award className="w-2.5 h-2.5" /> Guru
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[11px] text-[var(--muted-foreground)]/80">
+                        @{post.username} • {new Date(post.created_at).toLocaleDateString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit"
+                        })}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Title and content */}
+                  <h3 className="font-serif text-[1.12rem] lg:text-[1.25rem] text-[var(--foreground)] mb-2 group-hover:text-[var(--gold-bright)] transition-colors leading-snug">
+                    {post.title}
+                  </h3>
+                  
+                  <p className="font-body text-sm lg:text-[0.95rem] text-[var(--text-primary)]/85 line-clamp-3 leading-relaxed mb-4">
+                    {post.content}
+                  </p>
+
+                  {/* Tags */}
+                  {post.hashtags && post.hashtags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mb-4">
+                      {post.hashtags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="text-xs font-body text-[var(--gold-bright)]/70 hover:text-[var(--gold-bright)]"
+                        >
+                          #{tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Metadata and Stats */}
+                  <div className="flex items-center gap-4 mt-auto pt-3 border-t border-[var(--gold-royal)]/5 text-sm text-[var(--muted-foreground)]">
+                    <span className="flex items-center gap-1.5">
+                      <Star className="w-3.5 h-3.5" /> {post.stars_count} stars
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <MessageSquare className="w-3.5 h-3.5" /> {post.replies_count} replies
+                    </span>
+                    {post.best_answer_id && (
+                      <span className="flex items-center gap-1 text-green-500 text-xs uppercase font-nav font-semibold ml-auto">
+                        <CheckCircle className="w-3.5 h-3.5" /> Best Answer Selected
+                      </span>
+                    )}
+                    {post.stars_count >= 5 && (
+                      <span className="flex items-center gap-0.5 text-yellow-500 text-[10px] uppercase font-nav font-semibold bg-yellow-500/5 px-2 py-0.5 rounded border border-yellow-500/20 ml-auto">
+                        <Sparkles className="w-2.5 h-2.5 animate-pulse" /> Highly Recommended
+                      </span>
+                    )}
+                  </div>
+                </motion.div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* ==========================================
+            RIGHT COLUMN: Live Chat Rooms & Active Users
+            ========================================== */}
+        <div className="w-full lg:w-80 flex flex-col shrink-0 h-full overflow-hidden p-4 rounded-2xl glass-maroon border border-[var(--gold-royal)]/15">
+          
+          {/* Chat room selector */}
+          <div className="flex items-center justify-between mb-4 border-b border-[var(--gold-royal)]/10 pb-3 shrink-0">
+            <div className="flex items-center gap-2">
+              <MessageSquare className="w-4.5 h-4.5 text-[var(--gold-bright)]" />
+              <h2 className="font-nav text-sm tracking-[0.2em] uppercase font-bold text-[var(--gold-bright)]">
+                Live Chat
+              </h2>
+            </div>
+            
+            <select
+              value={chatRoom}
+              onChange={(e) => setChatRoom(e.target.value)}
+              className="
+                bg-[var(--card)]/60 text-xs tracking-wider uppercase font-nav text-[var(--gold-bright)] 
+                border border-[var(--gold-royal)]/30 rounded-lg px-2.5 py-1 focus:outline-none focus:border-[var(--gold-bright)]
+              "
+            >
+              <option value="general" style={{ backgroundColor: "#1e0f0f", color: "#F5C878" }}># General Chat</option>
+              <option value="practice" style={{ backgroundColor: "#1e0f0f", color: "#F5C878" }}># Practice Tips</option>
+              <option value="events" style={{ backgroundColor: "#1e0f0f", color: "#F5C878" }}># Competitions</option>
+              <option value="help" style={{ backgroundColor: "#1e0f0f", color: "#F5C878" }}># Beginner Help</option>
+            </select>
+          </div>
+
+          {/* Chat Feed */}
+          <div className="flex-1 overflow-y-auto space-y-3 pr-1 py-1 scrollbar-hide text-sm">
+            {chatMessages.length === 0 ? (
+              <div className="text-center py-10 text-[var(--muted-foreground)]">
+                <p className="italic">No messages yet. Send one to start the conversation!</p>
+              </div>
+            ) : (
+              chatMessages.map((msg) => (
+                <div key={msg.id} className="flex gap-2.5 items-start bg-[var(--card)]/20 p-2.5 rounded-xl border border-[var(--gold-royal)]/5 relative group/msg">
+                  <img
+                    src={msg.avatar_url || `https://api.dicebear.com/7.x/adventurer/svg?seed=${msg.username}`}
+                    alt={msg.display_name}
+                    className="w-7 h-7 rounded-full border border-[var(--gold-royal)]/10 shrink-0 mt-0.5"
+                  />
+                  <div className="overflow-hidden flex-1 pr-6">
+                    <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
+                      <span className="font-semibold text-[var(--foreground)] text-sm">
+                        {msg.display_name}
+                      </span>
+                      <span className="text-xs text-[var(--muted-foreground)]">
+                        @{msg.username}
+                      </span>
+                    </div>
+                    <p className="text-[0.92rem] text-[var(--text-primary)]/90 leading-normal break-words">
+                      {msg.message}
+                    </p>
+                  </div>
+
+
+                </div>
+              ))
+            )}
+            <div ref={chatEndRef} />
+          </div>
+
+          {/* Chat Form */}
+          <form onSubmit={handleSendChatMessage} className="mt-3 flex gap-2 shrink-0">
+            <input
+              type="text"
+              placeholder={currentUser ? "Share your thoughts..." : "Login to chat"}
+              value={newChatMessage}
+              disabled={!currentUser}
+              onChange={(e) => setNewChatMessage(e.target.value)}
+              className="
+                flex-1 bg-[var(--card)]/40 border border-[var(--gold-royal)]/15 rounded-xl px-3 py-2 text-sm
+                focus:outline-none focus:border-[var(--gold-bright)]/60 text-[var(--foreground)]
+                disabled:opacity-50 disabled:cursor-not-allowed
+              "
+            />
+            <button
+              type="submit"
+              disabled={sendingChat || !currentUser}
+              className="
+                p-2 rounded-xl bg-[var(--gold-bright)] text-[var(--maroon-black)] hover:scale-[1.03] active:scale-95
+                disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200
+              "
+              aria-label="Send chat message"
+            >
+              {sendingChat ? <Loader className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+            </button>
+          </form>
+        </div>
+
+      </div>
+
+      {/* ==========================================
+          MODAL: Ask a Doubt / New Post Form
+          ========================================== */}
+      <AnimatePresence>
+        {isModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsModalOpen(false)}
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            />
+
+            <motion.div
+              initial={{ scale: 0.95, y: 15 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.95, y: 15 }}
+              className="
+                relative w-full max-w-xl p-6 rounded-2xl glass-maroon border border-[var(--gold-bright)]/30
+                shadow-2xl shadow-black/45 z-10 flex flex-col max-h-[90vh] overflow-hidden
+              "
+            >
+              <div className="flex items-center justify-between border-b border-[var(--gold-royal)]/10 pb-4 mb-4">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-[var(--gold-bright)]" />
+                  <h3 className="font-serif text-lg text-[var(--gold-bright)]">
+                    Create Community Doubt / Discussion
+                  </h3>
+                </div>
+                <button
+                  onClick={() => setIsModalOpen(false)}
+                  className="p-1 rounded-lg text-[var(--gold-pale)] hover:bg-[var(--card)]/50 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmitPost} className="space-y-4 overflow-y-auto pr-1 flex-1 scrollbar-hide">
+                {/* Title */}
+                <div>
+                  <label className="block text-sm font-nav uppercase tracking-wider text-[var(--gold-bright)] mb-1.5">
+                    Title / Summary
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. How do you improve balance during turns?"
+                    value={newPostTitle}
+                    onChange={(e) => setNewPostTitle(e.target.value)}
+                    className="
+                      w-full px-4 py-2.5 rounded-xl border border-[var(--gold-royal)]/20
+                      bg-[var(--card)]/30 text-base font-body text-[var(--foreground)]
+                      focus:outline-none focus:border-[var(--gold-bright)]/60
+                    "
+                  />
+                </div>
+
+                {/* Channel Category */}
+                <div>
+                  <label className="block text-sm font-nav uppercase tracking-wider text-[var(--gold-bright)] mb-1.5">
+                    Category Channel
+                  </label>
+                  <select
+                    required
+                    value={newPostChannel}
+                    onChange={(e) => setNewPostChannel(e.target.value)}
+                    className="
+                      w-full px-4 py-2.5 rounded-xl border border-[var(--gold-royal)]/20
+                      bg-[var(--card)]/30 text-base font-nav uppercase tracking-wider text-[var(--gold-bright)]
+                      focus:outline-none focus:border-[var(--gold-bright)]/60
+                    "
+                  >
+                    <option value="" disabled style={{ backgroundColor: "#1e0f0f", color: "#bfa37a" }}>
+                      -- Select Channel Category --
+                    </option>
+                    {channels.map((chan) => (
+                      <option
+                        key={chan.id}
+                        value={chan.id}
+                        style={{ backgroundColor: "#1e0f0f", color: "#F5C878" }}
+                      >
+                        {chan.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Content */}
+                <div>
+                  <label className="block text-sm font-nav uppercase tracking-wider text-[var(--gold-bright)] mb-1.5">
+                    Discussion Content
+                  </label>
+                  <textarea
+                    required
+                    rows={5}
+                    placeholder="Write your detailed query or share your practice experience here casually..."
+                    value={newPostContent}
+                    onChange={(e) => setNewPostContent(e.target.value)}
+                    className="
+                      w-full px-4 py-2.5 rounded-xl border border-[var(--gold-royal)]/20
+                      bg-[var(--card)]/30 text-base font-body text-[var(--foreground)]
+                      focus:outline-none focus:border-[var(--gold-bright)]/60 resize-none
+                    "
+                  />
+                </div>
+
+                {/* Hashtags */}
+                <div>
+                  <label className="block text-sm font-nav uppercase tracking-wider text-[var(--gold-bright)] mb-1.5">
+                    Hashtags (Comma separated)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. balance, kathak, beginner"
+                    value={newPostTags}
+                    onChange={(e) => setNewPostTags(e.target.value)}
+                    className="
+                      w-full px-4 py-2.5 rounded-xl border border-[var(--gold-royal)]/20
+                      bg-[var(--card)]/30 text-base font-body text-[var(--foreground)]
+                      focus:outline-none focus:border-[var(--gold-bright)]/60
+                    "
+                  />
+                </div>
+
+                {/* Submit button */}
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    disabled={submittingPost}
+                    className="
+                      w-full flex items-center justify-center gap-2 py-3 rounded-xl
+                      font-nav text-sm tracking-[0.2em] uppercase font-bold
+                      bg-[var(--gold-bright)] text-[var(--maroon-black)] hover:scale-[1.01] active:scale-95
+                      transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed
+                    "
+                  >
+                    {submittingPost ? <Loader className="w-5 h-5 animate-spin" /> : <Send className="w-4 h-4" />}
+                    <span>Post to Community</span>
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

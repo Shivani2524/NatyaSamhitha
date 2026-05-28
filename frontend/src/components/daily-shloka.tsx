@@ -190,7 +190,7 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setSelectedShloka(null)}
-              className="absolute inset-0 bg-[#120300]/80 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/60 dark:bg-[#120300]/80 backdrop-blur-sm"
             />
 
             {/* Modal Box */}
@@ -199,7 +199,7 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
               transition={{ type: "spring", duration: 0.5 }}
-              className="relative w-full max-w-2xl bg-[#270602] border border-[var(--gold-royal)]/30 rounded-2xl p-8 shadow-2xl overflow-hidden"
+              className="relative w-full max-w-2xl bg-[var(--card)] border border-[var(--gold-royal)]/30 rounded-2xl p-8 shadow-2xl overflow-hidden"
             >
               {/* Decorative top border */}
               <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-transparent via-[var(--gold-royal)] to-transparent" />
@@ -214,7 +214,7 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
 
                 {/* Sanskrit Devanagari */}
                 <div className="px-6 py-5 rounded-xl bg-[var(--gold-royal)]/5 border border-[var(--gold-royal)]/15 w-full">
-                  <p className="font-sanskrit text-2xl sm:text-3xl md:text-4xl leading-relaxed text-[#C9A84C] font-normal tracking-wide">
+                  <p className="font-sanskrit text-2xl sm:text-3xl md:text-4xl leading-relaxed text-[var(--gold-bright)] font-normal tracking-wide">
                     {selectedShloka.devanagari}
                   </p>
                 </div>
@@ -242,14 +242,14 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
                       setSelectedShloka(null);
                       onShlokaClick?.(`Explain the meaning of this sloka: ${selectedShloka.devanagari}`);
                     }}
-                    className="flex-1 py-3.5 px-5 rounded-xl font-nav uppercase tracking-widest text-xs sm:text-sm font-bold border border-[rgba(255,180,50,0.4)] text-[#ffe9a0] bg-[rgba(200,120,10,0.35)] hover:bg-[rgba(200,120,10,0.55)] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2"
+                    className="flex-1 py-3.5 px-5 rounded-xl font-nav uppercase tracking-widest text-xs sm:text-sm font-bold border border-[var(--gold-bright)]/40 text-[var(--gold-bright)] dark:text-[#ffe9a0] bg-[var(--gold-royal)]/10 dark:bg-[rgba(200,120,10,0.35)] hover:bg-[var(--gold-royal)]/20 dark:hover:bg-[rgba(200,120,10,0.55)] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2"
                   >
                     <BookOpen className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
                     Know More
                   </button>
                   <button
                     onClick={() => setSelectedShloka(null)}
-                    className="py-3.5 px-6 rounded-xl font-nav uppercase tracking-widest text-xs sm:text-sm border border-white/10 hover:bg-white/5 transition-all text-white font-semibold"
+                    className="py-3.5 px-6 rounded-xl font-nav uppercase tracking-widest text-xs sm:text-sm border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 transition-all text-[var(--text-primary)] dark:text-white font-semibold"
                   >
                     Close
                   </button>

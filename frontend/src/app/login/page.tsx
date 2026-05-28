@@ -366,7 +366,7 @@ function AuthContent() {
         }}
       />
 
-      {/* Layer 2: Rotating Mandala and English/Sanskrit Circular Text */}
+      {/* Layer 2: Rotating Mandala */}
       <div
         className="fixed pointer-events-none z-[1] hidden lg:block"
         style={{
@@ -378,62 +378,70 @@ function AuthContent() {
         }}
       >
         <div className="relative w-full h-full flex items-center justify-center">
-          {/* Mandala png */}
-          <motion.img
-            src="/mandala-overlay.png"
-            alt=""
-            draggable={false}
-            className="absolute w-[80%] h-[80%] opacity-85 object-contain"
-            animate={{ rotate: 360 }}
-            transition={{ duration: 80, repeat: Infinity, ease: "linear" }}
-          />
-
-          <motion.svg
-            viewBox="0 0 400 400"
-            className="absolute w-full h-full overflow-visible"
+          <motion.div
+            className="absolute w-full h-full flex items-center justify-center"
             animate={{ rotate: 360 }}
             transition={{ duration: 80, repeat: Infinity, ease: "linear" }}
           >
-            <defs>
-              <linearGradient id="gold-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#FFF3D1" />
-                <stop offset="35%" stopColor="#FFC857" />
-                <stop offset="70%" stopColor="#E69A0B" />
-                <stop offset="100%" stopColor="#FFF3D1" />
-              </linearGradient>
-              <path
-                id="text-circle"
-                d="M 200,200 m -164,0 a 164,164 0 1,1 328,0 a 164,164 0 1,1 -328,0"
-                fill="none"
-              />
-            </defs>
-            <text
-              fill="url(#gold-grad)"
-              className="text-[13.5px] font-bold"
-              style={{
-                fontFamily: "var(--font-cinzel-decorative), var(--font-eb-garamond), serif"
-              }}
+            {/* Mandala png */}
+            <img
+              src="/mandala-overlay.png"
+              alt=""
+              draggable={false}
+              className="absolute w-[80%] h-[80%] opacity-85 object-contain"
+            />
+
+            {/* English/Sanskrit Circular Text */}
+            <svg
+              viewBox="0 0 400 400"
+              className="absolute w-full h-full overflow-visible pointer-events-none"
             >
-              <textPath href="#text-circle" startOffset="0%">
-                <tspan style={{ letterSpacing: "0.38em" }}>NATYA SAMHITA</tspan>
-                {" • "}
-                <tspan style={{ letterSpacing: "normal" }}>नाट्य संहिता</tspan>
-                {" • "}
-                <tspan style={{ letterSpacing: "0.38em" }}>NATYA SAMHITA</tspan>
-                {" • "}
-                <tspan style={{ letterSpacing: "normal" }}>नाट्य संहिता</tspan>
-                {" • "}
-                <tspan style={{ letterSpacing: "0.38em" }}>NATYA SAMHITA</tspan>
-                {" • "}
-                <tspan style={{ letterSpacing: "normal" }}>नाट्य संहिता</tspan>
-                {" • "}
-                <tspan style={{ letterSpacing: "0.38em" }}>NATYA SAMHITA</tspan>
-                {" • "}
-                <tspan style={{ letterSpacing: "normal" }}>नाट्य संहिता</tspan>
-                {" • "}
-              </textPath>
-            </text>
-          </motion.svg>
+              <defs>
+                <linearGradient id="gold-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#FFF3D1" />
+                  <stop offset="35%" stopColor="#FFC857" />
+                  <stop offset="70%" stopColor="#E69A0B" />
+                  <stop offset="100%" stopColor="#FFF3D1" />
+                </linearGradient>
+                <path
+                  id="text-circle"
+                  d="M 200,200 m -158,0 a 158,158 0 1,1 316,0 a 158,158 0 1,1 -316,0"
+                  fill="none"
+                />
+              </defs>
+              <text
+                fill="url(#gold-grad)"
+                className="text-[13px] font-bold"
+                style={{
+                  fontFamily: "var(--font-nav), serif"
+                }}
+              >
+                <textPath
+                  href="#text-circle"
+                  startOffset="0%"
+                  textLength="993"
+                  lengthAdjust="spacing"
+                >
+                  <tspan style={{ letterSpacing: "0.24em", fontFamily: "var(--font-nav), serif" }}>NATYA SAMHITA</tspan>
+                  {" • "}
+                  <tspan style={{ letterSpacing: "normal", fontFamily: "var(--font-sanskrit), serif" }}>नाट्य संहिता</tspan>
+                  {" • "}
+                  <tspan style={{ letterSpacing: "0.24em", fontFamily: "var(--font-nav), serif" }}>NATYA SAMHITA</tspan>
+                  {" • "}
+                  <tspan style={{ letterSpacing: "normal", fontFamily: "var(--font-sanskrit), serif" }}>नाट्य संहिता</tspan>
+                  {" • "}
+                  <tspan style={{ letterSpacing: "0.24em", fontFamily: "var(--font-nav), serif" }}>NATYA SAMHITA</tspan>
+                  {" • "}
+                  <tspan style={{ letterSpacing: "normal", fontFamily: "var(--font-sanskrit), serif" }}>नाट्य संहिता</tspan>
+                  {" • "}
+                  <tspan style={{ letterSpacing: "0.24em", fontFamily: "var(--font-nav), serif" }}>NATYA SAMHITA</tspan>
+                  {" • "}
+                  <tspan style={{ letterSpacing: "normal", fontFamily: "var(--font-sanskrit), serif" }}>नाट्य संहिता</tspan>
+                  {" • "}
+                </textPath>
+              </text>
+            </svg>
+          </motion.div>
         </div>
       </div>
 

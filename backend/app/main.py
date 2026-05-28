@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
-from app.routers import query, shlokas, feedback, admin
+from app.routers import query, shlokas, feedback, admin, community
 from app.core.logging import setup_logging, get_logger
 
 # Initialize structured logging
@@ -60,6 +60,7 @@ app.include_router(query.router, prefix="/api/v1/query", tags=["Query"])
 app.include_router(shlokas.router, prefix="/api/v1/shlokas", tags=["Shlokas"])
 app.include_router(feedback.router, prefix="/api/v1/feedback", tags=["Feedback"])
 app.include_router(admin.router, prefix="/api/v1/admin", tags=["Admin"])
+app.include_router(community.router, prefix="/api/v1/community", tags=["Community"])
 
 
 @app.get("/health")

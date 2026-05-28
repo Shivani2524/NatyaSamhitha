@@ -64,5 +64,55 @@ export function useChat() {
     }
   }, []);
 
-  return { messages, sendMessage, isTyping };
+  const editMessage = useCallback(async (messageId: string, newQuery: string) => {
+    const currentSessionId = useAppStore.getState().activeSessionId;
+    if (!newQuery.trim() || !currentSessionId) return;
+
+    const store = useAppStore.getState();
+    
+    // 1. Truncate session messages up to this user message (inclusive)
+    store.truncateSessionMessages(currentSessionId, messageId);
+    
+    // 2. Update the user message content with the new query
+    store.updateMessageInSession(currentSessionId, messageId, { content: newQuery });
+
+    // 3. Create and append a new assistant message placeholder
+    const assistantMessageId = (Date.now() + 1).toString();
+    const assistantMessage: ChatMessage = { id: assistantMessageId, role: "assistant", content: "", isLoading: true, slokas: [] };
+    store.addMessageToSession(currentSessionId, assistantMessage);
+    setIsTyping(true);
+
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/query`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: newQuery, history: [] }),
+      });
+      if (res.ok) {
+        const json: QueryResponse = await res.json();
+        store.updateMessageInSession(currentSessionId, assistantMessageId, {
+          content: json.explanation || "No explanation was returned. Please try again.",
+          slokas: json.shlokas || [],
+          isLoading: false,
+          queryId: json.query_id,
+        });
+      } else {
+        const errText = await res.text().catch(() => "");
+        store.updateMessageInSession(currentSessionId, assistantMessageId, {
+          content: `Unable to retrieve a response (HTTP ${res.status}). Please ensure the backend is running and try again.`,
+          isLoading: false,
+        });
+      }
+    } catch (e) {
+      console.error("[useChat] Network/fetch error during edit:", e);
+      store.updateMessageInSession(currentSessionId, assistantMessageId, {
+        content: "Could not connect to the backend. Please make sure the backend server is running on port 8000.",
+        isLoading: false,
+      });
+    } finally {
+      setIsTyping(false);
+    }
+  }, []);
+
+  return { messages, sendMessage, editMessage, isTyping };
 }
