@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Clock, History, Plus, X, Menu, Bookmark, Trash2, ChevronDown, ChevronUp, Settings, Shield, Bug } from "lucide-react";
+import { Clock, History, Plus, X, Menu, Bookmark, Trash2, ChevronDown, ChevronUp, Settings, Shield, Bug, Users } from "lucide-react";
 import { useAppStore } from "@/lib/store";
 import { createBrowserClient } from "@supabase/ssr";
 
@@ -122,7 +122,7 @@ export function Sidebar() {
           <div className="flex-1 overflow-y-auto py-8 px-5 scrollbar-hide space-y-10">
 
             {/* New Inquiry Button */}
-            <div>
+            <div className="space-y-3">
               <button
                 onClick={() => {
                   router.push("/");
@@ -138,6 +138,23 @@ export function Sidebar() {
               >
                 <Plus className="w-4 h-4 shrink-0" />
                 New Chat
+              </button>
+
+              <button
+                onClick={() => {
+                  router.push("/community");
+                  if (typeof window !== "undefined" && window.innerWidth < 768) setSidebarOpen(false);
+                }}
+                className="
+                  flex items-center justify-center gap-3 w-full px-4 py-3.5 rounded-xl
+                  font-nav text-[0.85rem] tracking-[0.2em] whitespace-nowrap uppercase font-extrabold
+                  bg-[var(--gold-bright)] text-[var(--maroon-black)]
+                  hover:scale-[1.02] active:scale-95
+                  transition-all duration-300 shadow-lg shadow-black/20
+                "
+              >
+                <Users className="w-4.5 h-4.5 shrink-0" />
+                Community
               </button>
             </div>
 
@@ -177,7 +194,22 @@ export function Sidebar() {
                               bg-[var(--card)]/30 border border-[var(--gold-pale)]/20
                               hover:bg-[var(--card)]/50 transition-all duration-200 cursor-pointer
                             "
-                            onClick={() => handleSessionTap(item.sessionId)}
+                            onClick={() => {
+                              if (item.sessionId.startsWith("community_post_")) {
+                                const postId = item.sessionId.replace("community_post_", "");
+                                router.push(`/community/post/${postId}`);
+                                if (typeof window !== "undefined" && window.innerWidth < 768) setSidebarOpen(false);
+                              } else if (item.sessionId === "community") {
+                                if (item.blockType === "community_post") {
+                                  router.push(`/community/post/${item.id}`);
+                                } else {
+                                  router.push(`/community`);
+                                }
+                                if (typeof window !== "undefined" && window.innerWidth < 768) setSidebarOpen(false);
+                              } else {
+                                handleSessionTap(item.sessionId);
+                              }
+                            }}
                           >
                             <p className="text-xs font-body text-[var(--foreground)]/90 line-clamp-2 italic">
                               {item.topic}

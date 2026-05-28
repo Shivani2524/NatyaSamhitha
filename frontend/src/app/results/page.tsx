@@ -3,7 +3,7 @@
 import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowLeft, User, ThumbsUp, ThumbsDown } from "lucide-react";
+import { ArrowLeft, User, ThumbsUp, ThumbsDown, Edit2, Check, X } from "lucide-react";
 import Link from "next/link";
 import { SearchBar } from "@/components/search/SearchBar";
 import { ConsolidatedSlokaBox } from "@/components/results/ConsolidatedSlokaBox";
@@ -235,12 +235,27 @@ function HastaBorderStrip({
 function ChatMessageBubble({ 
   msg, 
   sessionId, 
-  topic 
+  topic,
+  onEditMessage
 }: { 
   msg: ChatMessage; 
   sessionId: string; 
   topic: string;
+  onEditMessage: (messageId: string, newQuery: string) => Promise<void>;
 }) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedText, setEditedText] = useState(msg.content);
+
+  const handleEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editedText.trim() || editedText.trim() === msg.content) {
+      setIsEditing(false);
+      return;
+    }
+    await onEditMessage(msg.id, editedText.trim());
+    setIsEditing(false);
+  };
+
   if (msg.role === "user") {
     return (
       <motion.div
@@ -257,10 +272,58 @@ function ChatMessageBubble({
             text-[var(--gold-royal)]
             shadow-lg shadow-[var(--shadow-warm)]
             max-w-[85%] sm:max-w-[70%]
-            flex gap-3 items-start
+            relative group/userBubble
           "
         >
-          <p className="leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+          {isEditing ? (
+            <form onSubmit={handleEditSubmit} className="flex flex-col gap-2 min-w-[200px] sm:min-w-[300px]">
+              <textarea
+                value={editedText}
+                onChange={(e) => setEditedText(e.target.value)}
+                className="w-full bg-black/35 border border-[var(--gold-royal)]/40 rounded-xl p-2.5 text-sm text-[var(--gold-bright)] focus:outline-none focus:border-[var(--gold-bright)]/70 resize-none font-body"
+                rows={2}
+                autoFocus
+              />
+              <div className="flex gap-2 justify-end">
+                <button
+                  type="button"
+                  onClick={() => setIsEditing(false)}
+                  className="p-1.5 rounded-lg hover:bg-red-500/10 text-red-400/80 hover:text-red-400 transition-colors"
+                  aria-label="Cancel"
+                >
+                  <X size={15} />
+                </button>
+                <button
+                  type="submit"
+                  className="p-1.5 rounded-lg bg-[var(--gold-bright)] hover:bg-[var(--gold-royal)] text-[var(--maroon-black)] font-bold transition-colors flex items-center justify-center"
+                  aria-label="Save"
+                >
+                  <Check size={15} />
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="flex items-start gap-4 pr-6">
+              <p className="leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+              
+              <button
+                onClick={() => {
+                  setIsEditing(true);
+                  setEditedText(msg.content);
+                }}
+                className="
+                  absolute top-2 right-2
+                  opacity-0 group-hover/userBubble:opacity-100
+                  md:opacity-0 md:group-hover/userBubble:opacity-75
+                  hover:!opacity-100 transition-opacity duration-200
+                  p-1 rounded-md hover:bg-black/25 text-[var(--gold-royal)]/80 hover:text-[var(--gold-bright)]
+                "
+                aria-label="Edit query"
+              >
+                <Edit2 size={13} />
+              </button>
+            </div>
+          )}
         </div>
       </motion.div>
     );
@@ -331,7 +394,7 @@ function ChatUI() {
   const initialQuery = searchParams.get("q");
   const router = useRouter();
 
-  const { messages, sendMessage, isTyping } = useChat();
+  const { messages, sendMessage, editMessage, isTyping } = useChat();
   const { setActiveSessionId, sessions } = useAppStore();
   const hasSentInitialRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -526,15 +589,16 @@ function ChatUI() {
             <button
               onClick={() => router.push("/")}
               className="
-                flex items-center gap-2 px-4 py-2.5 rounded-xl
+                flex items-center justify-center w-10 h-10 rounded-xl
                 bg-black/20 border border-[var(--gold-royal)]/20
                 text-[var(--gold-royal)] hover:text-[var(--gold-bright)]
                 hover:bg-black/40 hover:border-[var(--gold-bright)]/40
                 transition-all duration-300 group shadow-lg
               "
+              title="Back"
+              aria-label="Back"
             >
-              <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
-              <span className="font-nav text-[0.8rem] tracking-[0.2em] uppercase font-bold">Back</span>
+              <ArrowLeft className="w-4.5 h-4.5 transition-transform group-hover:-translate-x-1" />
             </button>
             
             <div className="flex flex-col">
@@ -561,6 +625,7 @@ function ChatUI() {
               msg={msg} 
               sessionId={sessionId || ""} 
               topic={sessions[sessionId || ""]?.title || "Inquiry"} 
+              onEditMessage={editMessage}
             />
           ))}
 

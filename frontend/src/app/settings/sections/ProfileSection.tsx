@@ -63,6 +63,20 @@ export function ProfileSection() {
     }
   }, [showCamera, cameraStream]);
 
+  const syncWithCommunity = async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+        await fetch(`${API_BASE}/api/v1/community/profile/sync`, {
+          headers: { Authorization: `Bearer ${session.access_token}` }
+        });
+      }
+    } catch (e) {
+      console.error("Syncing community profile failed:", e);
+    }
+  };
+
   const handleSaveName = async () => {
     if (!displayName.trim()) return;
     setSaving(true);
@@ -71,6 +85,7 @@ export function ProfileSection() {
         display_name: displayName.trim() 
       } 
     });
+    await syncWithCommunity();
     setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
@@ -127,6 +142,7 @@ export function ProfileSection() {
           const base64Avatar = canvas.toDataURL("image/webp", 0.7);
           setAvatarUrl(base64Avatar);
           await supabase.auth.updateUser({ data: { avatar_url: base64Avatar } });
+          await syncWithCommunity();
         }
         setUploadingAvatar(false);
       };
@@ -180,6 +196,7 @@ export function ProfileSection() {
         setUploadingAvatar(true);
         setAvatarUrl(base64Avatar);
         await supabase.auth.updateUser({ data: { avatar_url: base64Avatar } });
+        await syncWithCommunity();
         setUploadingAvatar(false);
       }
     }
@@ -394,6 +411,7 @@ export function ProfileSection() {
                     onClick={async () => {
                       setAvatarUrl(null);
                       await supabase.auth.updateUser({ data: { avatar_url: null } });
+                      await syncWithCommunity();
                       setShowOptions(false);
                     }}
                     className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-red-500/20 text-red-400 hover:bg-red-500/10 transition-colors font-body text-sm mt-4"

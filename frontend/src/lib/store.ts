@@ -72,6 +72,7 @@ interface AppState {
   removeSession: (id: string) => void;
   addMessageToSession: (sessionId: string, message: ChatMessage) => void;
   updateMessageInSession: (sessionId: string, messageId: string, updates: Partial<ChatMessage>) => void;
+  truncateSessionMessages: (sessionId: string, messageId: string) => void;
 
   // Saved Items
   savedItems: SavedItem[];
@@ -204,6 +205,29 @@ export const useAppStore = create<AppState>()(
                   m.id === messageId ? { ...m, ...updates } : m
                 ),
               },
+            },
+          };
+        }),
+      truncateSessionMessages: (sessionId, messageId) =>
+        set((state) => {
+          const session = state.sessions[sessionId];
+          if (!session) return state;
+          const msgIndex = session.messages.findIndex((m) => m.id === messageId);
+          if (msgIndex === -1) return state;
+          
+          const newMessages = session.messages.slice(0, msgIndex + 1);
+          const isFirstMessage = session.messages[0]?.id === messageId;
+          const updatedSession = {
+            ...session,
+            updatedAt: Date.now(),
+            messages: newMessages,
+            title: isFirstMessage && newMessages[0] ? newMessages[0].content : session.title
+          };
+
+          return {
+            sessions: {
+              ...state.sessions,
+              [sessionId]: updatedSession,
             },
           };
         }),
