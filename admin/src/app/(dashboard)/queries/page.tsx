@@ -99,7 +99,7 @@ export default function QueriesPage() {
                   {q.user_email ? q.user_email : q.user_id ? `Anon (${q.user_id.substring(0, 8)})` : <span style={{ color: "var(--admin-text-dim)" }}>—</span>}
                 </td>
                 <td className="px-4 py-3 font-mono text-xs" style={{ color: (q.latency_ms || 0) > 5000 ? "var(--admin-red)" : "var(--admin-green)" }}>
-                  {q.latency_ms ? `${(q.latency_ms / 1000).toFixed(1)}s` : "—"}
+                  {q.latency_ms != null ? `${(q.latency_ms / 1000).toFixed(1)}s` : "—"}
                 </td>
                 <td className="px-4 py-3">
                   {q.feedback === 1 ? "👍" : q.feedback === -1 ? "👎" : <span style={{ color: "var(--admin-text-dim)" }}>—</span>}

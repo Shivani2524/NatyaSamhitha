@@ -7,6 +7,8 @@
 # LLM Client (OpenAI-compatible, used for Groq)
 openai>=1.0.0
 
+--extra-index-url https://download.pytorch.org/whl/cpu
+
 # Embedding Model
 sentence-transformers>=2.2.0
 torch>=2.0.0

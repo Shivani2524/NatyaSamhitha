@@ -53,14 +53,15 @@ async def submit_query(request: Request, body: QueryRequest):
 
     cached = await cache_service.get_cached_query(body.query)
     if cached:
-        logger.info("cache_hit", query=body.query[:50])
+        cache_latency_ms = int((time.time() - start_time) * 1000)
+        logger.info("cache_hit", query=body.query[:50], latency_ms=cache_latency_ms)
         cache_query_id = str(uuid.uuid4())
-        # Log cached hit to query_logs with explicit id and user_id
+        # Log cached hit to query_logs with actual measured latency
         try:
             db_execute(
                 """INSERT INTO query_logs (id, query_text, response_text, latency_ms, model_used, user_id)
                    VALUES (%s, %s, %s, %s, %s, %s)""",
-                (cache_query_id, body.query, cached.get("explanation", "")[:2000], 0, ai_settings.LLM_MODEL, body.user_id),
+                (cache_query_id, body.query, cached.get("explanation", "")[:2000], cache_latency_ms, ai_settings.LLM_MODEL, body.user_id),
                 fetch=False
             )
         except Exception as e:
@@ -119,6 +120,9 @@ async def stream_query(request: Request, body: QueryRequest):
     if cached:
         logger.info("stream_cache_hit", query=body.query[:50])
 
+        # Measure cache retrieval latency before streaming simulation begins
+        cache_latency_ms = int((time.time() - stream_start) * 1000)
+
         async def generate_cached():
             yield f"---QUERY_ID---\n{query_id}\n"
             yield "---SHLOKAS---\n"
@@ -131,13 +135,12 @@ async def stream_query(request: Request, body: QueryRequest):
                 yield explanation[i:i+chunk_size]
                 await asyncio.sleep(0.002)
 
-            # Log cached hit to query_logs
+            # Log cached hit with actual server processing time (excludes simulated streaming delay)
             try:
-                latency_ms = int((time.time() - stream_start) * 1000)
                 db_execute(
                     """INSERT INTO query_logs (id, query_text, response_text, latency_ms, model_used, user_id)
                        VALUES (%s, %s, %s, %s, %s, %s)""",
-                    (query_id, body.query, explanation[:2000], latency_ms, ai_settings.LLM_MODEL, body.user_id),
+                    (query_id, body.query, explanation[:2000], cache_latency_ms, ai_settings.LLM_MODEL, body.user_id),
                     fetch=False
                 )
             except Exception as e:
@@ -160,7 +163,9 @@ async def stream_query(request: Request, body: QueryRequest):
         yield "\n---EXPLANATION---\n"
         
         full_explanation = ""
+        last_chunk_time = stream_start
         async for chunk in stream_explanation(body.query, retrieved_shlokas, history=body.history):
+            last_chunk_time = time.time()  # Track when each LLM chunk arrives (before yielding to client)
             full_explanation += chunk
             yield chunk
 
@@ -174,9 +179,9 @@ async def stream_query(request: Request, body: QueryRequest):
             }
         )
 
-        # Log to query_logs for admin analytics
+        # Log server-side processing time only (excludes client transfer overhead)
         try:
-            latency_ms = int((time.time() - stream_start) * 1000)
+            latency_ms = int((last_chunk_time - stream_start) * 1000)
             db_execute(
                 """INSERT INTO query_logs (id, query_text, response_text, latency_ms, model_used, user_id)
                    VALUES (%s, %s, %s, %s, %s, %s)""",
@@ -186,7 +191,7 @@ async def stream_query(request: Request, body: QueryRequest):
         except Exception as e:
             logger.warning("query_log_insert_failed", error=str(e))
 
-        logger.info("stream_completed", query=body.query[:50], query_id=query_id, explanation_length=len(full_explanation))
+        logger.info("stream_completed", query=body.query[:50], query_id=query_id, latency_ms=int((last_chunk_time - stream_start) * 1000), explanation_length=len(full_explanation))
 
     return StreamingResponse(
         generate(),
