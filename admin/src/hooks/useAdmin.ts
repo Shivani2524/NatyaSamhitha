@@ -18,35 +18,17 @@ export function useAdmin() {
   useEffect(() => {
     const supabase = createClient();
 
-    const mockDevUser = () => {
-      setUser({
-        id: "dev-mock-id",
-        email: "keerthana@example.com",
-        role: "super_admin",
-        avatarUrl: undefined,
-      });
-      setToken("mock-dev-token");
-    };
-
     async function getUser() {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        if (process.env.NODE_ENV === "development") {
-          mockDevUser();
-        } else {
-          setUser(null);
-        }
+        setUser(null);
         setLoading(false);
         return;
       }
 
       const role = session.user.app_metadata?.role || "user";
       if (!isAdmin(role)) {
-        if (process.env.NODE_ENV === "development") {
-          mockDevUser();
-        } else {
-          setUser(null);
-        }
+        setUser(null);
         setLoading(false);
         return;
       }
@@ -74,19 +56,13 @@ export function useAdmin() {
             avatarUrl: session.user.user_metadata?.avatar_url,
           });
           setToken(session.access_token);
-        } else if (process.env.NODE_ENV === "development") {
-          mockDevUser();
         } else {
           setUser(null);
           setToken("");
         }
       } else {
-        if (process.env.NODE_ENV === "development") {
-          mockDevUser();
-        } else {
-          setUser(null);
-          setToken("");
-        }
+        setUser(null);
+        setToken("");
       }
     });
 

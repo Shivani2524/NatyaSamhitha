@@ -12,6 +12,11 @@ services:
       - ./ai_core:/app/ai_core
     # Command override to allow auto-reloading during development
     command: uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/postgres
+    depends_on:
+      - db
+
 
   frontend:
     build:
@@ -36,3 +41,18 @@ services:
       - ./.env
     depends_on:
       - backend
+
+  db:
+    image: pgvector/pgvector:pg16
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=postgres
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
+

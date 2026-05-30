@@ -177,6 +177,17 @@ async def list_users(
         search_lower = search.lower()
         users = [u for u in users if search_lower in (u.get("email", "").lower())]
 
+    # Fetch community roles in bulk
+    user_ids = [u["id"] for u in users]
+    community_roles = {}
+    if user_ids:
+        placeholders = ",".join(["%s"] * len(user_ids))
+        rows = execute_query(
+            f"SELECT id, role FROM community_profiles WHERE id IN ({placeholders})",
+            user_ids
+        ) or []
+        community_roles = {str(r["id"]): r["role"] for r in rows}
+
     return {
         "users": [
             {
@@ -184,6 +195,7 @@ async def list_users(
                 "email": u.get("email", ""),
                 "provider": u.get("app_metadata", {}).get("provider", "email"),
                 "role": u.get("app_metadata", {}).get("role", "user"),
+                "community_role": community_roles.get(u["id"]),
                 "created_at": u.get("created_at"),
                 "last_sign_in_at": u.get("last_sign_in_at"),
                 "banned_until": u.get("banned_until"),
@@ -213,11 +225,16 @@ async def get_user_detail(user_id: str, user: dict = Depends(require_any_admin))
         (user_id,)
     ) or []
 
+    # Fetch community profile role
+    cp = execute_query("SELECT role FROM community_profiles WHERE id = %s", (user_id,))
+    community_role = cp[0]["role"] if cp else None
+
     return {
         "id": u["id"],
         "email": u.get("email", ""),
         "provider": u.get("app_metadata", {}).get("provider", "email"),
         "role": u.get("app_metadata", {}).get("role", "user"),
+        "community_role": community_role,
         "created_at": u.get("created_at"),
         "last_sign_in_at": u.get("last_sign_in_at"),
         "banned_until": u.get("banned_until"),
@@ -228,7 +245,7 @@ async def get_user_detail(user_id: str, user: dict = Depends(require_any_admin))
 
 @router.post("/users/{user_id}/role")
 async def update_user_role(user_id: str, body: dict, user: dict = Depends(require_super_admin)):
-    """Update a user's role. Super admin only."""
+    """Update a user's platform role. Super admin only."""
     new_role = body.get("role")
     if new_role not in ["super_admin", "admin", "moderator", "user"]:
         raise HTTPException(status_code=400, detail="Invalid role")
@@ -241,6 +258,28 @@ async def update_user_role(user_id: str, body: dict, user: dict = Depends(requir
 
     await log_audit(user["id"], "role_change", "user", user_id, {"new_role": new_role})
     return {"status": "success", "new_role": new_role}
+
+
+@router.post("/users/{user_id}/community-role")
+async def update_user_community_role(user_id: str, body: dict, user: dict = Depends(require_super_admin)):
+    """Update a user's community role (guru/learner). Super admin only."""
+    new_role = body.get("community_role")
+    if new_role not in ["guru", "learner", "expert", "member"]:
+        raise HTTPException(status_code=400, detail="Invalid community role. Must be guru, learner, expert, or member.")
+
+    # Upsert: update if profile exists, do nothing if not
+    existing = execute_query("SELECT id FROM community_profiles WHERE id = %s", (user_id,))
+    if not existing:
+        raise HTTPException(status_code=404, detail="Community profile not found for this user. The user must log in at least once.")
+
+    execute_query(
+        "UPDATE community_profiles SET role = %s WHERE id = %s",
+        (new_role, user_id),
+        fetch=False
+    )
+
+    await log_audit(user["id"], "community_role_change", "user", user_id, {"new_community_role": new_role})
+    return {"status": "success", "community_role": new_role}
 
 
 @router.post("/users/{user_id}/ban")

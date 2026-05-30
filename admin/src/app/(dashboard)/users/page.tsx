@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 interface User {
   id: string; email: string; provider: string; role: string;
+  community_role: string | null;
   created_at: string; last_sign_in_at: string | null; banned_until: string | null;
 }
 
@@ -52,6 +53,17 @@ export default function UsersPage() {
       await adminFetch(`/users/${userId}/role`, token, { method: "POST", body: JSON.stringify({ role: newRole }) });
       await fetchUsers();
       setSelected(null);
+    } catch (e: any) { alert("Failed: " + e.message); }
+    setActionLoading(false);
+  };
+
+  const handleCommunityRoleChange = async (userId: string, newCommunityRole: string) => {
+    if (!confirm(`Set community role to "${newCommunityRole}" for this user?`)) return;
+    setActionLoading(true);
+    try {
+      await adminFetch(`/users/${userId}/community-role`, token, { method: "POST", body: JSON.stringify({ community_role: newCommunityRole }) });
+      await fetchUsers();
+      setSelected(prev => prev ? { ...prev, community_role: newCommunityRole } : prev);
     } catch (e: any) { alert("Failed: " + e.message); }
     setActionLoading(false);
   };
@@ -224,6 +236,22 @@ export default function UsersPage() {
                     <span className="text-sm font-medium" style={{ color: "var(--admin-text)" }}>{item.value}</span>
                   </div>
                 ))}
+
+                {/* Community Role display */}
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px", paddingBottom: "16px", borderBottom: "1px solid rgba(184, 134, 11, 0.25)" }}>
+                  <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--admin-text-dim)", letterSpacing: "0.05em" }}>Community Identity</span>
+                  {selected.community_role ? (
+                    <span className={`self-start px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                      selected.community_role === "guru" || selected.community_role === "expert"
+                        ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/25"
+                        : "bg-blue-500/10 text-blue-400 border-blue-500/25"
+                    }`}>
+                      {selected.community_role === "guru" || selected.community_role === "expert" ? "Guru" : "Learner"}
+                    </span>
+                  ) : (
+                    <span className="text-sm" style={{ color: "var(--admin-text-dim)" }}>No community profile yet</span>
+                  )}
+                </div>
               </div>
 
               {/* Actions — super_admin only */}
@@ -244,6 +272,28 @@ export default function UsersPage() {
                       </div>
                     </div>
                   </div>
+
+                  {/* Community Role — Guru / Learner */}
+                  {selected.community_role && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                      <p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--admin-text-dim)", letterSpacing: "0.05em" }}>Community Identity</p>
+                      <p className="text-xs" style={{ color: "var(--admin-text-dim)" }}>Reassign Guru / Learner tag</p>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px" }}>
+                        {(["guru", "learner"] as const).map(cr => (
+                          <button key={cr} onClick={() => handleCommunityRoleChange(selected.id, cr)} disabled={actionLoading || selected.community_role === cr}
+                            className={`px-4 py-2.5 rounded-lg text-xs font-medium border transition-all text-center disabled:opacity-30 ${
+                              cr === "guru"
+                                ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/25 hover:bg-yellow-500/20"
+                                : "bg-blue-500/10 text-blue-400 border-blue-500/25 hover:bg-blue-500/20"
+                            } ${
+                              selected.community_role === cr ? "border-2 font-bold" : ""
+                            }`}>
+                            {cr === "guru" ? "Guru" : "Learner"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <div style={{ display: "flex", flexDirection: "column", gap: "16px", paddingTop: "8px" }}>
                     <button onClick={() => handleBan(selected.id, !selected.banned_until)} disabled={actionLoading}

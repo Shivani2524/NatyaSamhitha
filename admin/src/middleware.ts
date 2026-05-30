@@ -25,11 +25,6 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // Bypass auth in development to allow local UI design/styling
-  if (process.env.NODE_ENV === "development") {
-    return response;
-  }
-
   const { data: { user } } = await supabase.auth.getUser();
 
   // Not authenticated → redirect to login

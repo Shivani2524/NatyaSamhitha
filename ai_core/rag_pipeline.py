@@ -32,7 +32,7 @@ async def process_query(query: str, history: Optional[list] = None) -> Dict[str,
     query_embedding = get_query_embedding(query)
 
     # 2. Retrieve relevant shlokas
-    retrieved_shlokas = search_shlokas(query, query_embedding, top_k=3)
+    retrieved_shlokas = search_shlokas(query, query_embedding, top_k=5)
 
     # 3. Generate response using Groq
     explanation = await generate_rag_response(query, retrieved_shlokas, history)
@@ -54,5 +54,5 @@ async def process_query_for_stream(query: str) -> List[Dict[str, Any]]:
     The streaming endpoint handles the LLM call itself via stream_explanation().
     """
     query_embedding = get_query_embedding(query)
-    retrieved_shlokas = search_shlokas(query, query_embedding, top_k=3)
+    retrieved_shlokas = search_shlokas(query, query_embedding, top_k=5)
     return retrieved_shlokas

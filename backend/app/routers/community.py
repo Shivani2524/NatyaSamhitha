@@ -106,9 +106,12 @@ def ensure_community_profile(user_data: dict) -> dict:
 
     display_name = meta_display_name if meta_display_name else username.replace("_", " ").title()
     avatar_url = meta_avatar_url if meta_avatar_url else f"https://api.dicebear.com/7.x/adventurer/svg?seed={username}"
-    role = user_data.get("app_metadata", {}).get("role", "member")
-    if role not in ["expert", "moderator", "member"]:
-        role = "member"
+    role = user_data.get("app_metadata", {}).get("role")
+    if not role:
+        role = user_data.get("user_metadata", {}).get("role")
+    
+    if role not in ["expert", "moderator", "member", "guru", "learner"]:
+        role = "learner"
 
     logger.info("creating_community_profile", user_id=user_id, username=username)
     execute_query(

@@ -573,9 +573,14 @@ export default function CommunityPage() {
                         <span className="text-sm font-semibold text-[var(--foreground)]">
                           {post.display_name}
                         </span>
-                        {post.user_role === "expert" && (
+                        {(post.user_role === "expert" || post.user_role === "guru") && (
                           <span className="flex items-center gap-0.5 bg-yellow-500/10 text-yellow-500 text-[10.5px] px-1.5 py-0.2 rounded-full border border-yellow-500/20 font-nav uppercase font-semibold">
                             <Award className="w-2.5 h-2.5" /> Guru
+                          </span>
+                        )}
+                        {(post.user_role === "member" || post.user_role === "learner") && (
+                          <span className="flex items-center gap-0.5 bg-blue-500/10 text-blue-400 text-[10.5px] px-1.5 py-0.2 rounded-full border border-blue-500/20 font-nav uppercase font-semibold">
+                            <BookOpen className="w-2.5 h-2.5" /> Learner
                           </span>
                         )}
                       </div>

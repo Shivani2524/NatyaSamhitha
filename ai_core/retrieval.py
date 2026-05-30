@@ -62,7 +62,7 @@ def cohere_rerank(query: str, documents: List[str], cohere_api_key: str) -> List
         raise e
 
 
-def search_shlokas(query_str: str, query_embedding: list[float], top_k: int = 3) -> List[Dict[str, Any]]:
+def search_shlokas(query_str: str, query_embedding: list[float], top_k: int = 5) -> List[Dict[str, Any]]:
     """
     Perform a two-stage retrieval:
       1. Cosine similarity search on the shlokas table using pgvector (top 15).
@@ -80,15 +80,14 @@ def search_shlokas(query_str: str, query_embedding: list[float], top_k: int = 3)
     # Format embedding for pgvector
     embedding_str = "[" + ",".join(str(v) for v in query_embedding) + "]"
 
-    # Stage 1: Fast Vector Search (Recall) - fetch 15 candidates
-    candidate_k = 15
+    # Stage 1: Fast Vector Search (Recall) - fetch 25 candidates for wider coverage
+    candidate_k = 25
     query = """
     SELECT s.id, s.shloka_index, s.shloka_iast, s.sanskrit, s.transliteration,
            s.translation, s.explanation, s.application, s.chapter, s.category,
            1 - (s.embedding <=> %s::vector) as similarity
     FROM shlokas s
     JOIN documents d ON s.document_id = d.id
-    WHERE LOWER(d.source_type) != 'pdf'
     ORDER BY s.embedding <=> %s::vector
     LIMIT %s;
     """

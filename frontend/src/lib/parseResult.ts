@@ -8,8 +8,13 @@
 export function parseAIResponse(raw: string): string {
   if (!raw) return "";
 
+  // 0. Strip ALL HTML tags from raw AI output — the AI must never emit HTML.
+  //    This is a hard safety net: <br/>, <br>, or any stray tag is removed here
+  //    before any further processing. Rendering is handled exclusively by this parser.
+  let processed = raw.replace(/<[^>]+>/g, "");
+
   // 1. Strip structural emojis
-  let processed = raw.replace(
+  processed = processed.replace(
     /[\u{1F300}-\u{1F9FF}]|[\u{2700}-\u{27BF}]|[\u{1F600}-\u{1F64F}]|[\u{1F680}-\u{1F6FF}]|[\u{2600}-\u{26FF}]|[\u{1F1E6}-\u{1F1FF}]|💫|🌠|✨|📜|🪷|✦|🤲|🌀|📚/gu,
     ""
   );
