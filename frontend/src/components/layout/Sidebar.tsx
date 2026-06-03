@@ -52,14 +52,14 @@ export function Sidebar() {
 
   const filteredSavedItems = savedItems;
 
-  if (pathname === "/login") {
+  if (pathname === "/login" || pathname?.startsWith("/community")) {
     return null;
   }
 
   return (
     <>
       {/* Toggle Button (Visible only when closed) */}
-      {!sidebarOpen && (
+      {!sidebarOpen && pathname !== "/settings" && (
         <button
           onClick={toggleSidebar}
           className="fixed top-6 left-6 z-[70] p-3 rounded-xl bg-[var(--maroon-black)]/80 backdrop-blur-md border border-[var(--gold-royal)]/30 text-[var(--gold-bright)] shadow-xl hover:bg-[var(--maroon-deep)] transition-all duration-300"
@@ -98,7 +98,7 @@ export function Sidebar() {
       >
         <div className="w-[280px] flex flex-col h-full">
           {/* Header Area */}
-          <div className="p-6 border-b border-[var(--gold-royal)]/10 flex items-center gap-3 shrink-0">
+          <div className="h-[76px] px-6 border-b border-[var(--gold-royal)]/10 flex items-center gap-3 shrink-0">
             <button
               onClick={toggleSidebar}
               className="p-1 rounded-lg text-[var(--gold-bright)] hover:bg-[var(--glass-gold)] transition-colors"

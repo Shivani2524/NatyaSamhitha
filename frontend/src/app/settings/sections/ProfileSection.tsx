@@ -29,6 +29,7 @@ export function ProfileSection() {
 
   // Password change
   const [showPwSection, setShowPwSection] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
@@ -204,15 +205,42 @@ export function ProfileSection() {
 
   const handlePasswordChange = async () => {
     setPwMsg(null);
-    if (newPassword.length < 6) { setPwMsg({ type: "error", text: "Password must be at least 6 characters." }); return; }
-    if (newPassword !== confirmPassword) { setPwMsg({ type: "error", text: "Passwords do not match." }); return; }
+    if (!currentPassword) {
+      setPwMsg({ type: "error", text: "Current password is required." });
+      return;
+    }
+    if (newPassword.length < 6) {
+      setPwMsg({ type: "error", text: "Password must be at least 6 characters." });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwMsg({ type: "error", text: "Passwords do not match." });
+      return;
+    }
     setPwLoading(true);
+
+    // Verify current password first by signing in
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email: user?.email,
+      password: currentPassword,
+    });
+
+    if (signInError) {
+      setPwLoading(false);
+      setPwMsg({ type: "error", text: "Current password in Incorrect" });
+      return;
+    }
+
     const { error } = await supabase.auth.updateUser({ password: newPassword });
     setPwLoading(false);
-    if (error) { setPwMsg({ type: "error", text: error.message }); }
-    else {
-      setPwMsg({ type: "success", text: "Password updated successfully." });
-      setNewPassword(""); setConfirmPassword(""); setShowPwSection(false);
+    if (error) {
+      setPwMsg({ type: "error", text: error.message });
+    } else {
+      setPwMsg({ type: "success", text: "Password Changed successfully" });
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setShowPwSection(false);
       setTimeout(() => setPwMsg(null), 3000);
     }
   };
@@ -282,7 +310,7 @@ export function ProfileSection() {
         <div className="space-y-1">
           <label className="text-xs text-[var(--muted-foreground)] uppercase tracking-wider font-nav">Email Address</label>
           <p className="text-sm text-[var(--foreground)]/70 font-body bg-[var(--muted)] border border-[var(--border)] rounded-lg px-3 py-2">
-            {user ? (user.email || "Not provided (Phone login)") : "Loading..."}
+            {user ? ((user.email ? user.email.toLowerCase() : "") || "Not provided (Phone login)") : "Loading..."}
           </p>
         </div>
 
@@ -296,6 +324,13 @@ export function ProfileSection() {
           </button>
           {showPwSection && (
             <div className="space-y-3 p-4 rounded-xl bg-[var(--card)] border border-[var(--gold-royal)]/15">
+              <input
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Current password"
+                className="w-full bg-[var(--muted)] border border-[var(--gold-royal)]/20 rounded-lg px-3 py-2 text-sm text-[var(--foreground)] font-body focus:outline-none focus:border-[var(--gold-bright)]/50"
+              />
               <div className="relative">
                 <input
                   type={showPw ? "text" : "password"} value={newPassword}

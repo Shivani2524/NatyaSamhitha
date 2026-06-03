@@ -45,7 +45,7 @@ export default function QueriesPage() {
         {[
           { label: "Slow Queries (>5s)", value: flagged.slow_queries, icon: Clock, color: "#f59e0b", filterKey: "slow" },
           { label: "Negative Feedback", value: flagged.negative_feedback, icon: ThumbsDown, color: "#ef4444", filterKey: "negative" },
-          { label: "Empty Responses", value: flagged.empty_responses, icon: AlertTriangle, color: "#f97316", filterKey: "" },
+          { label: "Empty Responses", value: flagged.empty_responses, icon: AlertTriangle, color: "#f97316", filterKey: "empty" },
         ].map(c => (
           <button key={c.label} onClick={() => { setFilter(f => f === c.filterKey ? "" : c.filterKey); setPage(1); }}
             className="rounded-xl text-left transition-all gold-glow-hover flex flex-col cursor-pointer"

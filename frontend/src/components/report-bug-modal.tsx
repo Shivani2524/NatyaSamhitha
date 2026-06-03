@@ -206,10 +206,7 @@ export function ReportBugModal() {
                     <div className="w-16 h-16 rounded-full bg-[#FFFFFF]/10 text-[#FFD700] flex items-center justify-center mb-2 border border-[#FFD700]">
                       <CheckCircle2 className="w-8 h-8" />
                     </div>
-                    <h3 className="font-nav text-xl text-[#FFD700] uppercase tracking-widest">Report Submitted</h3>
-                    <p className="text-sm font-body text-[#FFFFFF]">
-                      Thank you for helping us improve Natya Samhita! We will get back to you soon.
-                    </p>
+                    <h3 className="font-nav text-xl text-[#FFD700] uppercase tracking-widest">Submitted</h3>
                   </motion.div>
                 ) : (
                   <form onSubmit={handleSubmit} className="space-y-5">

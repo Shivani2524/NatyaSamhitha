@@ -46,7 +46,7 @@ def cohere_rerank(query: str, documents: List[str], cohere_api_key: str) -> List
     req = urllib.request.Request(url, data=req_body, headers=headers, method="POST")
     
     try:
-        with urllib.request.urlopen(req, timeout=5) as response:
+        with urllib.request.urlopen(req, timeout=ai_settings.COHERE_REQUEST_TIMEOUT) as response:
             resp_body = response.read().decode("utf-8")
             resp_json = json.loads(resp_body)
             

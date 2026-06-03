@@ -57,4 +57,13 @@ class AISettings:
     EMBEDDING_DIMENSION: int = 768
     RERANKER_MODEL_NAME: str = "BAAI/bge-reranker-base"
 
+    # Simulated Latency (seconds)
+    RETRIEVAL_LATENCY_DELAY: float = float(_clean(os.getenv("RETRIEVAL_LATENCY_DELAY", "0.0")) or "0.0")
+    GENERATION_LATENCY_DELAY: float = float(_clean(os.getenv("GENERATION_LATENCY_DELAY", "0.0")) or "0.0")
+
+    # Request timeouts (seconds)
+    LLM_REQUEST_TIMEOUT: int = int(_clean(os.getenv("LLM_REQUEST_TIMEOUT", "45")) or "45")
+    LLM_STREAM_TIMEOUT: int = int(_clean(os.getenv("LLM_STREAM_TIMEOUT", "30")) or "30")
+    COHERE_REQUEST_TIMEOUT: int = int(_clean(os.getenv("COHERE_REQUEST_TIMEOUT", "30")) or "30")
+
 ai_settings = AISettings()

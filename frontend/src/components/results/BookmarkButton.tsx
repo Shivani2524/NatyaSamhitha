@@ -16,6 +16,10 @@ export function BookmarkButton({ item, className }: BookmarkButtonProps) {
 
   const handleToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (isSaved) {
+      alert("Already saved");
+      return;
+    }
     toggleSavedItem({
       ...item,
       timestamp: Date.now(),

@@ -132,9 +132,9 @@ export default function UsersPage() {
                     <div className="flex items-center gap-2">
                       <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold"
                         style={{ background: "var(--admin-gold-dim)", color: "var(--admin-gold)" }}>
-                        {u.email[0].toUpperCase()}
+                        {u.email ? u.email[0].toUpperCase() : "?"}
                       </div>
-                      <span className="truncate max-w-[200px]">{u.email}</span>
+                      <span className="truncate max-w-[200px]">{u.email || "No Email"}</span>
                     </div>
                   </td>
                   <td className="px-4 py-3" style={{ color: "var(--admin-text-muted)" }}>{u.provider}</td>
@@ -205,11 +205,11 @@ export default function UsersPage() {
                     color: "var(--admin-gold)", 
                     borderColor: "rgba(212,160,32,0.3)"
                   }}>
-                  {selected.email[0].toUpperCase()}
+                  {selected.email ? selected.email[0].toUpperCase() : "?"}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-base sm:text-lg truncate" style={{ color: "var(--admin-text)" }} title={selected.email}>
-                    {selected.email}
+                  <p className="font-semibold text-base sm:text-lg truncate" style={{ color: "var(--admin-text)" }} title={selected.email || "No Email"}>
+                    {selected.email || "No Email"}
                   </p>
                   <div className="mt-2 flex items-center gap-2">
                     <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${getRoleBadgeColor(selected.role)}`}>

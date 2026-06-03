@@ -7,10 +7,13 @@ Coordinates the full Retrieval-Augmented Generation pipeline:
 import uuid
 from typing import Dict, Any, List, Optional
 
+import asyncio
+from ai_core.config import ai_settings
 from ai_core.embeddings import get_query_embedding
 from ai_core.retrieval import search_shlokas
 from ai_core.llm import generate_rag_response
 from ai_core.utils import format_shloka
+from ai_core.prompts import get_search_query
 
 
 async def process_query(query: str, history: Optional[list] = None) -> Dict[str, Any]:
@@ -28,11 +31,18 @@ async def process_query(query: str, history: Optional[list] = None) -> Dict[str,
     """
     query_id = str(uuid.uuid4())
 
+    # Determine the actual search query for retrieval (uses history if query is meta/brevity instruction)
+    search_query = get_search_query(query, history)
+
     # 1. Generate query embedding
-    query_embedding = get_query_embedding(query)
+    query_embedding = get_query_embedding(search_query)
+
+    # Simulated retrieval latency
+    if ai_settings.RETRIEVAL_LATENCY_DELAY > 0:
+        await asyncio.sleep(ai_settings.RETRIEVAL_LATENCY_DELAY)
 
     # 2. Retrieve relevant shlokas
-    retrieved_shlokas = search_shlokas(query, query_embedding, top_k=5)
+    retrieved_shlokas = search_shlokas(search_query, query_embedding, top_k=5)
 
     # 3. Generate response using Groq
     explanation = await generate_rag_response(query, retrieved_shlokas, history)
@@ -48,11 +58,17 @@ async def process_query(query: str, history: Optional[list] = None) -> Dict[str,
     }
 
 
-async def process_query_for_stream(query: str) -> List[Dict[str, Any]]:
+async def process_query_for_stream(query: str, history: Optional[list] = None) -> List[Dict[str, Any]]:
     """
     Returns retrieved shlokas for use by the streaming endpoint.
     The streaming endpoint handles the LLM call itself via stream_explanation().
     """
-    query_embedding = get_query_embedding(query)
-    retrieved_shlokas = search_shlokas(query, query_embedding, top_k=5)
+    search_query = get_search_query(query, history)
+    query_embedding = get_query_embedding(search_query)
+
+    # Simulated retrieval latency
+    if ai_settings.RETRIEVAL_LATENCY_DELAY > 0:
+        await asyncio.sleep(ai_settings.RETRIEVAL_LATENCY_DELAY)
+
+    retrieved_shlokas = search_shlokas(search_query, query_embedding, top_k=5)
     return retrieved_shlokas

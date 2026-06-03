@@ -24,6 +24,21 @@ async def submit_feedback(request: Request, body: FeedbackRequest):
             (body.query_id, body.feedback, body.user_id),
             fetch=False
         )
+        
+        # Update query_logs feedback column to keep it in sync for admin query monitor
+        try:
+            execute_query(
+                """
+                UPDATE query_logs
+                SET feedback = %s
+                WHERE id = %s::uuid
+                """,
+                (body.feedback, body.query_id),
+                fetch=False
+            )
+        except Exception as ue:
+            logger.warning("failed_to_update_query_logs_feedback", error=str(ue), query_id=body.query_id)
+
         logger.info("feedback_logged", query_id=body.query_id, feedback=body.feedback, user_id=body.user_id)
         return {"status": "success"}
     except Exception as e:

@@ -505,7 +505,11 @@ export default function PostDetailPage({ params }: PageProps) {
               </button>
 
               <button
-                onClick={() =>
+                onClick={() => {
+                  if (savedItems.some((i) => i.id === reply.id)) {
+                    alert("Already saved");
+                    return;
+                  }
                   toggleSavedItem({
                     id: reply.id,
                     sessionId: `community_post_${post?.id || ""}`,
@@ -513,8 +517,8 @@ export default function PostDetailPage({ params }: PageProps) {
                     blockType: "community_comment",
                     content: reply.content,
                     timestamp: Date.now(),
-                  })
-                }
+                  });
+                }}
                 className={`flex items-center gap-1 hover:text-[var(--gold-bright)] transition-colors ${
                   savedItems.some((i) => i.id === reply.id) ? "text-[var(--gold-bright)] font-semibold" : ""
                 }`}
@@ -819,7 +823,11 @@ export default function PostDetailPage({ params }: PageProps) {
                   </button>
 
                   <button
-                    onClick={() =>
+                    onClick={() => {
+                      if (savedItems.some((i) => i.id === post.id)) {
+                        alert("Already saved");
+                        return;
+                      }
                       toggleSavedItem({
                         id: post.id,
                         sessionId: "community",
@@ -827,8 +835,8 @@ export default function PostDetailPage({ params }: PageProps) {
                         blockType: "community_post",
                         content: post.content,
                         timestamp: Date.now(),
-                      })
-                    }
+                      });
+                    }}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--card)]/40 hover:text-[var(--gold-bright)] transition-all ${
                       savedItems.some((i) => i.id === post.id) ? "text-[var(--gold-bright)] border border-[var(--gold-bright)]/30 font-semibold" : ""
                     }`}

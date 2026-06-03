@@ -148,7 +148,15 @@ async def get_dashboard(user: dict = Depends(require_any_admin)):
             for r in feedback_trend
         ],
         "recent_activity": {
-            "queries": [{"text": r["query_text"][:100], "time": str(r["created_at"])} for r in recent_queries],
+            "queries": [
+                {
+                    "query_text": r["query_text"][:100],
+                    "created_at": str(r["created_at"]),
+                    "text": r["query_text"][:100],
+                    "time": str(r["created_at"])
+                }
+                for r in recent_queries
+            ],
             "feedback": [{"query_id": r["query_id"], "feedback": r["feedback"], "time": str(r["created_at"])} for r in recent_feedback],
         }
     }
@@ -444,6 +452,8 @@ async def list_queries(
         conditions.append("latency_ms > 5000")
     elif filter_type == "negative":
         conditions.append("feedback = -1")
+    elif filter_type == "empty":
+        conditions.append("(response_text IS NULL OR response_text = '')")
 
     where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
     total = execute_query(f"SELECT COUNT(*) as count FROM query_logs {where}", params)

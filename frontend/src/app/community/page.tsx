@@ -87,6 +87,7 @@ export default function CommunityPage() {
   const [filterType, setFilterType] = useState<string>("latest");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
+  const [activeMobileTab, setActiveMobileTab] = useState<"channels" | "feed" | "chat">("feed");
 
   // Create Post Modal State
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -338,23 +339,65 @@ export default function CommunityPage() {
     <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[var(--background)]">
       <Header showBack={true} backUrl="/" title="Community" />
 
+      {/* Mobile Tab Bar */}
+      <div className="lg:hidden flex border-b border-[var(--gold-royal)]/15 bg-[var(--background)] shrink-0 z-10">
+        <button
+          onClick={() => setActiveMobileTab("channels")}
+          className={`flex-1 py-3 text-center font-nav text-xs uppercase tracking-wider transition-all duration-300 border-b-2 ${
+            activeMobileTab === "channels"
+              ? "text-[var(--gold-bright)] border-[var(--gold-bright)] font-bold bg-[var(--gold-bright)]/5"
+              : "text-[var(--text-cream)]/70 border-transparent hover:text-[var(--gold-bright)]"
+          }`}
+        >
+          Channels
+        </button>
+        <button
+          onClick={() => setActiveMobileTab("feed")}
+          className={`flex-1 py-3 text-center font-nav text-xs uppercase tracking-wider transition-all duration-300 border-b-2 ${
+            activeMobileTab === "feed"
+              ? "text-[var(--gold-bright)] border-[var(--gold-bright)] font-bold bg-[var(--gold-bright)]/5"
+              : "text-[var(--text-cream)]/70 border-transparent hover:text-[var(--gold-bright)]"
+          }`}
+        >
+          Discussions
+        </button>
+        <button
+          onClick={() => setActiveMobileTab("chat")}
+          className={`flex-1 py-3 text-center font-nav text-xs uppercase tracking-wider transition-all duration-300 border-b-2 ${
+            activeMobileTab === "chat"
+              ? "text-[var(--gold-bright)] border-[var(--gold-bright)] font-bold bg-[var(--gold-bright)]/5"
+              : "text-[var(--text-cream)]/70 border-transparent hover:text-[var(--gold-bright)]"
+          }`}
+        >
+          Live Chat
+        </button>
+      </div>
+
       {/* Main Container */}
       <div className="flex-1 flex flex-col lg:flex-row h-full overflow-hidden p-4 lg:p-6 gap-6">
         
         {/* ==========================================
             LEFT SIDEBAR: Categories & Channels
             ========================================== */}
-        <div className="w-full lg:w-64 flex flex-col shrink-0 glass-maroon p-4 rounded-2xl border border-[var(--gold-royal)]/15">
-          <div className="flex items-center gap-2.5 mb-5 px-1.5">
+        <div className={`
+          ${activeMobileTab === "channels" ? "flex flex-1" : "hidden lg:flex"}
+          w-full lg:w-64 flex-col lg:shrink-0 glass-maroon p-4 rounded-2xl border border-[var(--gold-royal)]/15 h-full overflow-hidden
+        `}>
+          <div className="flex items-center gap-2.5 mb-5 px-1.5 shrink-0">
             <BookOpen className="w-5 h-5 text-[var(--gold-bright)]" />
             <h2 className="font-nav text-sm tracking-[0.2em] uppercase font-bold text-[var(--gold-bright)]">
               Channels
             </h2>
           </div>
 
-          <div className="flex lg:flex-col gap-2 overflow-x-auto lg:overflow-y-auto pr-1 pb-2 lg:pb-0 scrollbar-hide flex-1">
+          <div className="flex flex-col gap-2 overflow-y-auto pr-1 pb-2 scrollbar-hide flex-1">
             <button
-              onClick={() => setSelectedChannel(null)}
+              onClick={() => {
+                setSelectedChannel(null);
+                if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                  setActiveMobileTab("feed");
+                }
+              }}
               className={`
                 flex items-center gap-3 px-4 py-2.5 rounded-xl font-nav text-sm tracking-[0.12em] text-left uppercase whitespace-nowrap transition-all duration-300
                 ${
@@ -371,7 +414,12 @@ export default function CommunityPage() {
             {channels.map((chan) => (
               <button
                 key={chan.id}
-                onClick={() => setSelectedChannel(chan.id)}
+                onClick={() => {
+                  setSelectedChannel(chan.id);
+                  if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                    setActiveMobileTab("feed");
+                  }
+                }}
                 title={chan.description}
                 className={`
                   flex items-center gap-3 px-4 py-2.5 rounded-xl font-nav text-sm tracking-[0.12em] text-left uppercase whitespace-nowrap transition-all duration-300
@@ -389,7 +437,7 @@ export default function CommunityPage() {
 
           {/* User profile widget at the bottom */}
           {profile && (
-            <div className="mt-auto border-t border-[var(--gold-royal)]/10 pt-4 flex items-center gap-3">
+            <div className="mt-auto border-t border-[var(--gold-royal)]/10 pt-4 flex items-center gap-3 shrink-0">
               <img
                 src={profile.avatar_url}
                 alt={profile.display_name}
@@ -399,7 +447,7 @@ export default function CommunityPage() {
                 <p className="text-sm font-semibold text-[var(--foreground)] truncate leading-tight">
                   {profile.display_name}
                 </p>
-                <p className="text-[11px] text-[var(--gold-pale)] tracking-wider uppercase font-nav leading-none mt-0.5">
+                <p className="text-[11px] text-[var(--gold-pale)] tracking-wider lowercase font-body leading-none mt-0.5">
                   @{profile.username}
                 </p>
               </div>
@@ -410,7 +458,10 @@ export default function CommunityPage() {
         {/* ==========================================
             MIDDLE FEED: Main Discussion Content
             ========================================== */}
-        <div className="flex-1 flex flex-col h-full overflow-hidden">
+        <div className={`
+          ${activeMobileTab === "feed" ? "flex" : "hidden lg:flex"}
+          flex-1 flex-col h-full overflow-hidden
+        `}>
           {/* Top filter and Search Section */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
             {/* Search Bar */}
@@ -540,6 +591,10 @@ export default function CommunityPage() {
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
+                          if (savedItems.some(i => i.id === post.id)) {
+                            alert("Already saved");
+                            return;
+                          }
                           toggleSavedItem({
                             id: post.id,
                             sessionId: "community",
@@ -646,7 +701,10 @@ export default function CommunityPage() {
         {/* ==========================================
             RIGHT COLUMN: Live Chat Rooms & Active Users
             ========================================== */}
-        <div className="w-full lg:w-80 flex flex-col shrink-0 h-full overflow-hidden p-4 rounded-2xl glass-maroon border border-[var(--gold-royal)]/15">
+        <div className={`
+          ${activeMobileTab === "chat" ? "flex flex-1" : "hidden lg:flex"}
+          w-full lg:w-80 flex-col lg:shrink-0 h-full overflow-hidden p-4 rounded-2xl glass-maroon border border-[var(--gold-royal)]/15
+        `}>
           
           {/* Chat room selector */}
           <div className="flex items-center justify-between mb-4 border-b border-[var(--gold-royal)]/10 pb-3 shrink-0">
@@ -883,6 +941,14 @@ export default function CommunityPage() {
           </div>
         )}
       </AnimatePresence>
+
+      {/* Sloka 2: Center bottom of community page in desktop view */}
+      <div className="hidden md:block w-full py-4 border-t border-[var(--gold-royal)]/15 bg-[var(--background)] text-center shrink-0 z-10">
+        <p className="font-sanskrit text-[1.1rem] font-medium text-[var(--gold-bright)] leading-relaxed select-none">
+          श्रद्धावाँल्लभते ज्ञानं तत्परः संयतेन्द्रियः ।<br />
+          ज्ञानं लब्ध्वा परां शान्तिमचिरेणाधिगच्छति ॥
+        </p>
+      </div>
     </div>
   );
 }

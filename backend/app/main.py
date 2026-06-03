@@ -52,7 +52,26 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 async def lifespan(app: FastAPI):
     """Startup / shutdown lifecycle hook."""
     logger.info("server_started", version="0.2.0", docs="/docs")
+    try:
+        from app.services.database import execute_query
+        execute_query("UPDATE community_profiles SET username = LOWER(username)", fetch=False)
+        logger.info("db_usernames_lowercased_on_startup")
+    except Exception as e:
+        logger.error("db_usernames_lowercase_startup_failed", error=str(e))
+
+    # Spawn automated self-healing worker loop
+    import asyncio
+    from app.services.auto_heal import self_healing_worker_loop
+    healing_task = asyncio.create_task(self_healing_worker_loop())
+
     yield
+
+    logger.info("cancelling_self_healing_worker")
+    healing_task.cancel()
+    try:
+        await healing_task
+    except asyncio.CancelledError:
+        pass
     logger.info("server_shutdown")
 
 

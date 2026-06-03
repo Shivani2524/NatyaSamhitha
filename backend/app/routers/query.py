@@ -153,7 +153,7 @@ async def stream_query(request: Request, body: QueryRequest):
         )
 
     # Retrieve relevant shlokas for context
-    retrieved_shlokas = await process_query_for_stream(body.query)
+    retrieved_shlokas = await process_query_for_stream(body.query, history=body.history)
     formatted_shlokas = [format_shloka(s) for s in retrieved_shlokas]
 
     async def generate():

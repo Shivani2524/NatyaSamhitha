@@ -91,18 +91,22 @@ def ensure_community_profile(user_data: dict) -> dict:
         return profile
 
     # Otherwise, auto-create a profile
-    email = user_data.get("email", "")
-    username = email.split("@")[0] if email else f"dancer_{str(user_id)[:8]}"
+    email = user_data.get("email", "").lower()
+    meta_username = user_metadata.get("username")
+    if meta_username:
+        username = meta_username
+    else:
+        username = email.split("@")[0] if email else f"dancer_{str(user_id)[:8]}"
     
     # Clean username (keep alpha-numeric and underscores)
-    username = "".join(c for c in username if c.isalnum() or c == "_")
+    username = "".join(c for c in username if c.isalnum() or c == "_").lower()
     if not username:
         username = f"dancer_{str(user_id)[:8]}"
 
     # Deduplicate username
     check = execute_query("SELECT 1 FROM community_profiles WHERE username = %s", (username,))
-    if check:
-        username = f"{username}_{str(uuid.uuid4())[:4]}"
+    if check and not meta_username:
+        username = f"{username}_{str(uuid.uuid4())[:4]}".lower()
 
     display_name = meta_display_name if meta_display_name else username.replace("_", " ").title()
     avatar_url = meta_avatar_url if meta_avatar_url else f"https://api.dicebear.com/7.x/adventurer/svg?seed={username}"
@@ -145,8 +149,16 @@ async def get_channels():
 
 
 # ==============================================================================
-# 2. PROFILE SYNC / UPDATE
+# 2. PROFILE SYNC / UPDATE / CHECK
 # ==============================================================================
+@router.get("/username/check")
+async def check_username_availability(username: str = Query(..., min_length=3, max_length=30)):
+    """Check if a username is already taken (case-insensitive)."""
+    check = execute_query(
+        "SELECT 1 FROM community_profiles WHERE LOWER(username) = %s",
+        (username.lower(),)
+    )
+    return {"available": not bool(check)}
 @router.get("/profile/sync")
 async def sync_profile(current_user: dict = Depends(get_current_user)):
     """Sync/retrieve the authenticated user's community profile."""

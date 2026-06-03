@@ -101,11 +101,19 @@ export function HeroSection({ children, chips }: HeroSectionProps) {
             variants={heroChips}
             initial="hidden"
             animate="visible"
-            className="w-full"
+            className="w-full hidden sm:block"
           >
             {chips}
           </motion.div>
         )}
+      </div>
+
+      {/* Sloka 1: Center bottom in desktop view only */}
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 hidden md:block text-center z-10 max-w-2xl px-4 pointer-events-none select-none">
+        <p className="font-sanskrit text-lg font-medium text-[var(--gold-bright)] leading-relaxed drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">
+          प्रतिबोधविदितं मतममृतत्वं हि विन्दते ।<br />
+          आत्मना विन्दते वीर्यं विद्यया विन्दतेऽमृतम् ॥
+        </p>
       </div>
 
     </section>

@@ -55,7 +55,11 @@ export function SecuritySection() {
           onClick={() => {
             const state = useAppStore.getState();
             const sid = state.activeSessionId;
-            if (sid) {
+            const session = sid ? state.sessions[sid] : null;
+            const hasMessages = session && session.messages && session.messages.length > 0;
+            if (!hasMessages) {
+              alert("No conversation to export");
+            } else {
               window.dispatchEvent(new CustomEvent("open-export-modal", { detail: { sessionId: sid } }));
             }
           }}

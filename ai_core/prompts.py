@@ -39,6 +39,57 @@ def build_context_string(context_shlokas: List[Dict[str, Any]]) -> str:
     return "\n".join(context_parts)
 
 
+def is_meta_query_simple(query: str) -> bool:
+    """
+    Check if a query is purely a meta instruction (e.g. asking for brevity, details,
+    translation, or referring back to the previous answer) without introducing a new topic.
+    """
+    q_clean = query.lower().strip("?.! ")
+    meta_indicators = [
+        "brief", "short", "summariz", "summaris", "concise", "nutshell",
+        "elaborate", "explain detail", "more detail", "clarify", "explain the",
+        "what does that mean", "translate", "meaning of", "definition and example",
+        "definition and application"
+    ]
+    if len(q_clean.split()) <= 6:
+        if any(ind in q_clean for ind in meta_indicators):
+            return True
+    
+    meta_phrases = [
+        "give it in brief", "make it brief", "make it short", 
+        "explain in brief", "can you make it brief", "can you make it short",
+        "give a brief answer", "give brief answer", "give definition and example",
+        "give definition and application", "only definition and example"
+    ]
+    if any(phrase in q_clean for phrase in meta_phrases):
+        return True
+        
+    return False
+
+
+def get_search_query(query: str, history: Optional[list]) -> str:
+    """
+    If the current query is a meta-query/instruction, returns the last topic query
+    from the history. Otherwise, returns the current query.
+    """
+    if not history:
+        return query
+
+    if is_meta_query_simple(query):
+        # Scan history backwards for the last non-meta user query
+        for msg in reversed(history):
+            if msg.get("role") == "user":
+                prev_query = msg.get("content", "")
+                if not is_meta_query_simple(prev_query):
+                    return prev_query
+        # Fallback to first user query in history
+        for msg in history:
+            if msg.get("role") == "user":
+                return msg.get("content", "")
+
+    return query
+
+
 def build_messages(
     query: str,
     context_str: str,
@@ -142,6 +193,11 @@ def build_messages(
     detail_instruction = ""
     lower_query = query.lower()
 
+    # Check if user specifically requested a short/brief answer
+    is_short_requested = any(k in lower_query for k in [
+        "short", "brief", "concise", "summary", "summarize", "summarise", "nutshell"
+    ]) or "definition and example" in lower_query or "definition and application" in lower_query
+
     if any(k in lower_query for k in [
         "detail",
         "depth",
@@ -154,16 +210,16 @@ The user requested a detailed explanation.
 Provide deeper explanation while still using ONLY retrieved data.
 """
 
-    elif any(k in lower_query for k in [
-        "simple",
-        "brief",
-        "short",
-        "summary",
-        "concise"
-    ]):
+    elif is_short_requested:
         detail_instruction += """
-The user requested a concise explanation.
-Keep the explanation short and simple.
+The user requested a short/brief answer.
+CRITICAL FORMATTING RULE FOR SHORT/BRIEF ANSWERS:
+You MUST ONLY provide a definition of the concept and an example or practical application related to it.
+Specifically:
+1. Provide the definition in the **OVERVIEW** section.
+2. Provide the example/application in the **PRACTICAL APPLICATION** section.
+3. You MUST completely OMIT the **KEY POINTS**, **RELATED CONCEPTS**, and **ADDITIONAL NOTES** sections from your response. Do not include their headers or content.
+4. You may include the **Sloka** section if a relevant shloka is retrieved, but nothing else.
 """
 
     if any(k in lower_query for k in [

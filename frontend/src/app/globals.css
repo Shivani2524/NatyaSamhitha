@@ -573,9 +573,15 @@ html.light .ai-response .comparison-table tbody tr:hover {
   margin-bottom: 0.5rem;
 }
 .ai-response .related-topics {
-  margin-top: 1.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--divider-color);
+  display: none;
+}
+@media (min-width: 640px) {
+  .ai-response .related-topics {
+    display: block;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--divider-color);
+  }
 }
 .ai-response .related-questions {
   display: flex;

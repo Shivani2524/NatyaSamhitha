@@ -26,6 +26,40 @@ FALLBACK_MODELS = [
 ]
 
 
+# Global flag to toggle local offline fallback
+FORCE_OFFLINE_FALLBACK = False
+
+
+def generate_local_fallback_response(query: str, context_shlokas: List[Dict[str, Any]]) -> str:
+    """Generate a structured response using context shlokas from the local database."""
+    if not context_shlokas:
+        return (
+            "This is an automated response from our local knowledge base.\n\n"
+            "I'm sorry, but we could not find any relevant dance-related shlokas for your query in our database. "
+            "Please try rephrasing your question or asking about topics like Drishti Bhedas, Shiro Bhedas, or mudras."
+        )
+    
+    resp = "This is an automated response from our local knowledge base.\n\n"
+    resp += "We found the following relevant Shlokas from our database:\n\n"
+    for i, s in enumerate(context_shlokas, 1):
+        sanskrit = s.get("sanskrit") or s.get("shloka_iast") or ""
+        translation = s.get("translation") or ""
+        explanation = s.get("explanation") or ""
+        chapter = s.get("chapter") or ""
+        category = s.get("category") or ""
+        
+        resp += f"### {i}. {category or 'Shloka'} ({chapter or 'Reference'})\n"
+        if sanskrit:
+            resp += f"**Sanskrit:** *{sanskrit}*\n"
+        if translation:
+            resp += f"**Translation:** {translation}\n"
+        if explanation:
+            resp += f"**Meaning & Explanation:** {explanation}\n"
+        resp += "\n"
+        
+    return resp
+
+
 def _make_client() -> AsyncOpenAI:
     return AsyncOpenAI(
         api_key=ai_settings.OPENROUTER_API_KEY,
@@ -38,12 +72,21 @@ async def generate_rag_response(query: str, context_shlokas: List[Dict[str, Any]
     
     Tries the primary model, then falls back to reliable alternatives if failures or timeouts occur.
     """
+    global FORCE_OFFLINE_FALLBACK
+    if FORCE_OFFLINE_FALLBACK:
+        logger.info("force_offline_fallback_active_generating_local_response")
+        return generate_local_fallback_response(query, context_shlokas)
+
     client = _make_client()
     context_str = build_context_string(context_shlokas)
     messages = build_messages(query, context_str, history)
 
     models_to_try = [ai_settings.LLM_MODEL] + FALLBACK_MODELS
     last_error: Exception | None = None
+
+    if ai_settings.GENERATION_LATENCY_DELAY > 0:
+        logger.info("simulating_generation_latency", delay=ai_settings.GENERATION_LATENCY_DELAY)
+        await asyncio.sleep(ai_settings.GENERATION_LATENCY_DELAY)
 
     for model in models_to_try:
         for attempt in range(2):  # try twice per model
@@ -55,7 +98,7 @@ async def generate_rag_response(query: str, context_shlokas: List[Dict[str, Any]
                         max_tokens=2000,
                         temperature=0.3,
                     ),
-                    timeout=45,  # 45 seconds timeout per call to avoid hanging
+                    timeout=ai_settings.LLM_REQUEST_TIMEOUT,
                 )
                 if response.choices and response.choices[0].message.content:
                     return response.choices[0].message.content
@@ -70,11 +113,21 @@ async def generate_rag_response(query: str, context_shlokas: List[Dict[str, Any]
                 await asyncio.sleep(1)
 
     logger.error("openrouter_all_attempts_failed", error=str(last_error))
-    return "I apologize, but I am currently unable to generate a detailed explanation due to an external service error. Please try again in a moment."
+    logger.info("generating_local_fallback_response_due_to_failures")
+    return generate_local_fallback_response(query, context_shlokas)
 
 
 async def stream_explanation(query: str, context_shlokas: List[Dict[str, Any]], history: Optional[list] = None) -> AsyncGenerator[str, None]:
     """Stream the RAG explanation token-by-token via OpenRouter's streaming API, using fallbacks if startup fails."""
+    global FORCE_OFFLINE_FALLBACK
+    if FORCE_OFFLINE_FALLBACK:
+        logger.info("force_offline_fallback_active_streaming_local_response")
+        fallback_text = generate_local_fallback_response(query, context_shlokas)
+        for chunk in [fallback_text[i:i+40] for i in range(0, len(fallback_text), 40)]:
+            yield chunk
+            await asyncio.sleep(0.005)
+        return
+
     client = _make_client()
     context_str = build_context_string(context_shlokas)
     messages = build_messages(query, context_str, history)
@@ -82,6 +135,10 @@ async def stream_explanation(query: str, context_shlokas: List[Dict[str, Any]], 
     models_to_try = [ai_settings.LLM_MODEL] + FALLBACK_MODELS
     last_error = None
     started_streaming = False
+
+    if ai_settings.GENERATION_LATENCY_DELAY > 0:
+        logger.info("simulating_stream_generation_latency", delay=ai_settings.GENERATION_LATENCY_DELAY)
+        await asyncio.sleep(ai_settings.GENERATION_LATENCY_DELAY)
 
     for model in models_to_try:
         try:
@@ -93,7 +150,7 @@ async def stream_explanation(query: str, context_shlokas: List[Dict[str, Any]], 
                     temperature=0.3,
                     stream=True,
                 ),
-                timeout=30,  # 30 seconds to establish connection and start streaming
+                timeout=ai_settings.LLM_STREAM_TIMEOUT,
             )
             async for chunk in stream:
                 if not chunk.choices:
@@ -118,4 +175,7 @@ async def stream_explanation(query: str, context_shlokas: List[Dict[str, Any]], 
             return
 
     logger.error("openrouter_stream_all_attempts_failed", error=str(last_error))
-    yield "I apologize, but I am currently unable to generate a detailed explanation due to an external service error. Please try again."
+    fallback_text = generate_local_fallback_response(query, context_shlokas)
+    for chunk in [fallback_text[i:i+40] for i in range(0, len(fallback_text), 40)]:
+        yield chunk
+        await asyncio.sleep(0.005)

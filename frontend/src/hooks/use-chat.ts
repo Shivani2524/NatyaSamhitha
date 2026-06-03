@@ -24,6 +24,13 @@ export function useChat() {
 
     const store = useAppStore.getState();
     const userId = getUserId();
+    const session = store.sessions[currentSessionId];
+    const history = session
+      ? session.messages
+          .filter((m) => !m.isLoading)
+          .map((m) => ({ role: m.role, content: m.content }))
+      : [];
+
     const userMessage: ChatMessage = { id: Date.now().toString(), role: "user", content: query };
     const assistantMessageId = (Date.now() + 1).toString();
     const assistantMessage: ChatMessage = { id: assistantMessageId, role: "assistant", content: "", isLoading: true, slokas: [] };
@@ -36,7 +43,7 @@ export function useChat() {
       const res = await fetch(`${API_BASE}/api/v1/query/stream`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query, history: [], user_id: userId }),
+        body: JSON.stringify({ query, history, user_id: userId }),
       });
 
       if (!res.ok) {
@@ -199,6 +206,15 @@ export function useChat() {
     // 2. Update the user message content with the new query
     store.updateMessageInSession(currentSessionId, messageId, { content: newQuery });
 
+    // 2b. Extract history (all messages before the edited one)
+    const session = store.sessions[currentSessionId];
+    const history = session
+      ? session.messages
+          .slice(0, -1) // exclude the last message which is the updated user message
+          .filter((m) => !m.isLoading)
+          .map((m) => ({ role: m.role, content: m.content }))
+      : [];
+
     // 3. Create and append a new assistant message placeholder
     const assistantMessageId = (Date.now() + 1).toString();
     const assistantMessage: ChatMessage = { id: assistantMessageId, role: "assistant", content: "", isLoading: true, slokas: [] };
@@ -209,7 +225,7 @@ export function useChat() {
       const res = await fetch(`${API_BASE}/api/v1/query`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: newQuery, history: [] }),
+        body: JSON.stringify({ query: newQuery, history }),
       });
       if (res.ok) {
         const json: QueryResponse = await res.json();

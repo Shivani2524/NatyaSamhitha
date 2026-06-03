@@ -94,18 +94,40 @@ function AuthContent() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name) return triggerError("name", "Full name is required");
+    if (!name) return triggerError("name", "Username is required");
+    
+    // Check for special characters
+    const specialCharsRegex = /[^a-zA-Z0-9\s_-]/;
+    if (specialCharsRegex.test(name)) {
+      return triggerError("name", "Invalid Fullname");
+    }
+
     if (!email) return triggerError("email", "Email is required");
     if (password.length < 8) return triggerError("password", "Password must be at least 8 characters");
     if (password !== confirmPassword) return triggerError("confirmPassword", "Passwords do not match");
     if (!agreeTerms) return triggerError("terms", "You must agree to the terms");
 
     setLoading(true); setError(null); setSuccess(null);
+
+    // Check username availability
+    try {
+      const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const checkRes = await fetch(`${API_BASE}/api/v1/community/username/check?username=${encodeURIComponent(name)}`);
+      const checkData = await checkRes.json();
+      if (checkData && checkData.available === false) {
+        triggerError("name", "Username unavailable");
+        setLoading(false);
+        return;
+      }
+    } catch (err) {
+      console.error("Error checking username availability:", err);
+    }
+
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { full_name: name, role },
+        data: { username: name, full_name: name, role },
         emailRedirectTo: `${window.location.origin}/auth/callback?next=${redirect}`,
       },
     });
@@ -116,11 +138,7 @@ function AuthContent() {
       // If email confirmations are disabled, we get a session immediately
       router.push(redirect);
     } else {
-      setSuccess("Account created! Verification code sent.");
-      setOtpEmail(email);
-      setOtpType("signup");
-      setOtpToken("");
-      setMode("otp");
+      setSuccess("Account created successfully!");
       setLoading(false);
     }
   };
@@ -504,8 +522,8 @@ function AuthContent() {
 
                     <form onSubmit={handleRegister} className="space-y-2">
                       <motion.div variants={shakeVariants} animate={shakeField === "name" ? "shake" : ""}>
-                        <label htmlFor="reg-name" className={labelClass}>Full Name</label>
-                        <input id="reg-name" type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Raj" className={inputClass("name")} autoComplete="off" />
+                        <label htmlFor="reg-name" className={labelClass}>username</label>
+                        <input id="reg-name" type="text" value={name} onChange={e => setName(e.target.value)} placeholder="username" className={inputClass("name")} autoComplete="off" />
                       </motion.div>
 
                       <motion.div variants={shakeVariants} animate={shakeField === "email" ? "shake" : ""}>
