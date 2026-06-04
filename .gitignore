@@ -47,3 +47,23 @@ data/*.pdf
 
 # Temporary documentation / Reports
 progress_report_*.md
+
+# Local overrides
+docker-compose.override.yml
+
+# Python test coverage
+.coverage
+htmlcov/
+
+# Test results and reports
+test-results/
+tests/test-results/
+tests/reports/
+
+# Test node modules
+tests/node_modules/
+
+# Backup and temp files
+*.bak
+*.tmp
+*~

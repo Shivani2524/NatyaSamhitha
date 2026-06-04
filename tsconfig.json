@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "baseUrl": ".",
+    "paths": {
+      "@playwright/test": ["tests/node_modules/@playwright/test"],
+      "@playwright/test/*": ["tests/node_modules/@playwright/test/*"]
+    }
+  },
+  "include": [
+    "tests/e2e/**/*.ts",
+    "tests/playwright.config.ts"
+  ]
+}

@@ -171,6 +171,7 @@ export function SearchBar({
             ref(e);
             (inputRef as React.MutableRefObject<HTMLInputElement | null>).current = e;
           }}
+          data-search-input=""
           type="text"
           autoFocus={autoFocus}
           placeholder={

@@ -25,3 +25,14 @@ backend/venv/
 
 # Ignore local datasets (stored in container or mounted separately if needed)
 data/
+
+# Ignore local overrides
+docker-compose.override.yml
+
+# Ignore test results and reports
+.coverage
+test-results/
+tests/test-results/
+tests/reports/
+test cases.md
+*.bak
