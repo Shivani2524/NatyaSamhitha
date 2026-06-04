@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useCallback, useState } from "react";
+import { useRef, useCallback, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -73,11 +73,9 @@ export function SearchBar({
 
   // Notify parent of input changes for type-ahead filtering
   const queryValue = watch("query");
-  const prevQueryRef = useRef(defaultValue);
-  if (queryValue !== prevQueryRef.current) {
-    prevQueryRef.current = queryValue;
+  useEffect(() => {
     onInputChange?.(queryValue);
-  }
+  }, [queryValue, onInputChange]);
 
   const { play: playChime } = useSound();
 
