@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useCallback, useState, useEffect } from "react";
+import { useRef, useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -24,6 +24,8 @@ interface SearchBarProps {
   autoFocus?: boolean;
   onVoiceResult?: (transcript: string) => void;
   onSearch?: (query: string) => void;
+  onInputFocus?: () => void;
+  onInputChange?: (text: string) => void;
 }
 
 /**
@@ -41,10 +43,13 @@ export function SearchBar({
   autoFocus = false,
   onVoiceResult,
   onSearch,
+  onInputFocus,
+  onInputChange,
 }: SearchBarProps) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const hasFiredFocusRef = useRef(false);
 
   // Magnetic glow state (only for non-compact mode)
   const [glowPos, setGlowPos] = useState({ x: 50, y: 50 });
@@ -61,19 +66,28 @@ export function SearchBar({
     [compact]
   );
 
-  const { register, handleSubmit, setValue } = useForm<SearchForm>({
+  const { register, handleSubmit, setValue, watch } = useForm<SearchForm>({
     resolver: zodResolver(searchSchema),
     defaultValues: { query: defaultValue },
   });
+
+  // Notify parent of input changes for type-ahead filtering
+  const queryValue = watch("query");
+  const prevQueryRef = useRef(defaultValue);
+  if (queryValue !== prevQueryRef.current) {
+    prevQueryRef.current = queryValue;
+    onInputChange?.(queryValue);
+  }
 
   const { play: playChime } = useSound();
 
   const onSubmit = (data: SearchForm) => {
     playChime();
-    inputRef.current?.blur(); // Dismiss soft keyboard & clear focus to prevent WebView scroll-yanking on mobile
+    inputRef.current?.blur();
     if (onSearch) {
       onSearch(data.query);
-      setValue("query", ""); // Clear for next inquiry
+      setValue("query", "");
+      onInputChange?.("");
     } else {
       router.push(`/results?q=${encodeURIComponent(data.query)}`);
     }
@@ -168,6 +182,12 @@ export function SearchBar({
           }
           autoComplete="off"
           aria-label="Ask anything about Natya Shastra"
+          onFocus={() => {
+            if (onInputFocus && !hasFiredFocusRef.current) {
+              hasFiredFocusRef.current = true;
+              onInputFocus();
+            }
+          }}
           className={`
             w-full bg-transparent outline-none relative z-10
             font-body

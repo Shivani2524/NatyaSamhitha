@@ -59,10 +59,10 @@ export function ShortcutsSection() {
           <div className="rounded-xl overflow-hidden border border-[var(--border)]">
             {group.shortcuts.map((shortcut, i) => (
               <div key={shortcut.keys}
-                className={`flex items-center justify-between px-4 py-3 ${i > 0 ? "border-t border-[var(--border)]" : ""} bg-[var(--card)] hover:bg-[var(--accent)] transition-colors`}
+                className={`flex items-center justify-between gap-4 px-4 py-3 ${i > 0 ? "border-t border-[var(--border)]" : ""} bg-[var(--card)] hover:bg-[var(--accent)] transition-colors`}
               >
-                <span className="text-sm text-[var(--foreground)]/70 font-body">{shortcut.action}</span>
-                <kbd className="px-2.5 py-1 rounded-md bg-[var(--muted)] text-[var(--gold-pale)] text-xs font-mono border border-[var(--border)]">
+                <span className="text-xs sm:text-sm text-[var(--foreground)]/70 font-body">{shortcut.action}</span>
+                <kbd className="px-2.5 py-1 rounded-md bg-[var(--muted)] text-[var(--gold-pale)] text-xs font-mono border border-[var(--border)] shrink-0">
                   {shortcut.keys}
                 </kbd>
               </div>

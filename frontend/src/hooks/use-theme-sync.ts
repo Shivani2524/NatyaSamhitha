@@ -32,7 +32,7 @@ export function useThemeSync() {
       // Also update the meta theme-color for mobile browsers
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute("content", mode === "dark" ? "#3B0505" : "#FBF3E4");
+        meta.setAttribute("content", mode === "dark" ? "#160F0B" : "#FBF3E4");
       }
     }
 

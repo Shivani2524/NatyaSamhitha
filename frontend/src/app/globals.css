@@ -51,12 +51,13 @@
 
 /* ─── Sacred Design Tokens ─── */
 :root {
-  /* Core maroon-gold palette (Updated to Deep Dark Crimson Maroon) */
-  --maroon-black:   #120202;
-  --maroon-deep:    #1C0404;
-  --maroon-rich:    #2A0505;
-  --burgundy:       #2A0505;
-  --wine:           #1C0404;
+  /* Core brown-gold palette (Updated to rich dark brown to match background image) */
+  --maroon-black:   #160F0B;
+  --maroon-deep:    #201610;
+  --maroon-rich:    #2B1D15;
+  --maroon-light:   #36251A;
+  --burgundy:       #2B1D15;
+  --wine:           #201610;
 
   /* Rich Accents */
   --peacock-blue:   #095C73;
@@ -75,8 +76,8 @@
 
   /* Glass effects */
   --glass-gold:     rgba(184, 134, 11, 0.08);
-  --glass-maroon:   rgba(18, 2, 2, 0.85);
-  --glass-maroon-65: rgba(28, 4, 4, 0.65);
+  --glass-maroon:   rgba(22, 15, 11, 0.85);
+  --glass-maroon-65: rgba(32, 22, 16, 0.65);
   --glass-peacock:  rgba(9, 92, 115, 0.15);
 
   /* Glow effects */
@@ -100,23 +101,23 @@
   --text-muted-gold: #B8860B;
 
   /* shadcn/ui tokens */
-  --background: #120202;
+  --background: #160F0B;
   --foreground: #FBF3E4;
-  --card: #1C0404;
+  --card: #201610;
   --card-foreground: #FBF3E4;
-  --popover: #1C0404;
+  --popover: #201610;
   --popover-foreground: #FBF3E4;
   --primary: #B8860B;
-  --primary-foreground: #120202;
-  --secondary: #0D0101;
+  --primary-foreground: #160F0B;
+  --secondary: #110B08;
   --secondary-foreground: #FBF3E4;
-  --muted: #0D0101;
+  --muted: #110B08;
   --muted-foreground: #B8860B;
-  --accent: #0D0101;
+  --accent: #110B08;
   --accent-foreground: #FBF3E4;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #2D0505;
-  --input: #2D0505;
+  --border: #35251B;
+  --input: #35251B;
   --ring: #B8860B;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -124,33 +125,34 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.75rem;
-  --sidebar: #180303;
+  --sidebar: #160F0B;
   --sidebar-foreground: #D4B896;
   --sidebar-primary: #B8860B;
-  --sidebar-primary-foreground: #0D0101;
-  --sidebar-accent: #2A0505;
+  --sidebar-primary-foreground: #110B08;
+  --sidebar-accent: #2B1D15;
   --sidebar-accent-foreground: #F0DFC0;
   --sidebar-border: transparent;
   --sidebar-ring: #B8860B;
   --text-cream: #F0DFC0;
   --gold-royal: #DAA520;
   --gold-bright: #FFD700;
-  --divider-color: #3D0808;
+  --divider-color: #422E21;
   --link-color: #D4956A;
-  --highlight-bg: #1C0404;
-  --response-surface: #3D0808;
+  --highlight-bg: #201610;
+  --response-surface: #422E21;
   --shloka-box-bg: #FDF6E3; /* Cream for dark theme */
   --shloka-box-text: #120F01; /* Dark text for dark theme */
   --inverted-bg: #F0DFC0;
-  --inverted-text: #120202;
+  --inverted-text: #160F0B;
 }
 
 /* ─── Light Theme Override ─── */
 html.light {
-  /* Core palette — warm parchment & terracotta */
+  /* Core palette — warm parchment & sandalwood brown */
   --maroon-black:   #FBF3E4;
   --maroon-deep:    #F5ECD8;
   --maroon-rich:    #E8D5A3;
+  --maroon-light:   #E8D5A3;
 
   /* Gold & Accents stay rich */
   --gold-bright:    #8B6914;
@@ -158,8 +160,8 @@ html.light {
   --gold-pale:      #6B4F10;
   --bronze-temple:  #705510;
 
-  --cream-warm:     #3B0505;
-  --cream-light:    #4A0505;
+  --cream-warm:     #2A1B0E;
+  --cream-light:    #3A2514;
 
   /* Glass effects — subtle */
   --glass-gold:     rgba(139, 105, 20, 0.08);
@@ -171,45 +173,45 @@ html.light {
   --glow-diya:      rgba(200, 120, 40, 0.12);
 
   /* Text — dark on light */
-  --text-primary:   #2D0404;
-  --text-cream:     #3B0505;
+  --text-primary:   #2A1B0E;
+  --text-cream:     #2A1B0E;
   --text-muted-gold: #8B6914;
-  --shloka-box-bg: #6B0F1A; /* Maroon for light theme */
+  --shloka-box-bg: #5C3D24; /* Rich brown for light theme */
   --shloka-box-text: #FFFFFF; /* White text for light theme */
 
   /* shadcn/ui tokens */
   --background: #FBF3E4;
-  --foreground: #3B0505;
+  --foreground: #2A1B0E;
   --card: #F5ECD8;
-  --card-foreground: #3B0505;
+  --card-foreground: #2A1B0E;
   --popover: #F5ECD8;
-  --popover-foreground: #3B0505;
+  --popover-foreground: #2A1B0E;
   --primary: #8B6914;
   --primary-foreground: #FBF3E4;
   --secondary: #F0E6D0;
-  --secondary-foreground: #3B0505;
+  --secondary-foreground: #2A1B0E;
   --muted: #F0E6D0;
   --muted-foreground: #8B6914;
   --accent: #F0E6D0;
-  --accent-foreground: #3B0505;
+  --accent-foreground: #2A1B0E;
   --border: #E0D0B0;
   --input: #E0D0B0;
   --ring: #8B6914;
 
   /* Sidebar */
   --sidebar: #F5ECD8;
-  --sidebar-foreground: #4A0505;
+  --sidebar-foreground: #3A2514;
   --sidebar-primary: #8B6914;
   --sidebar-primary-foreground: #FBF3E4;
   --sidebar-accent: #F0E6D0;
-  --sidebar-accent-foreground: #3B0505;
+  --sidebar-accent-foreground: #2A1B0E;
   --sidebar-border: #E0D0B0;
   --sidebar-ring: #8B6914;
 
   --divider-color: #E0D0B0;
   --link-color: #8B4513;
   --highlight-bg: #F0E6D0;
-  --inverted-bg: #5A0606;
+  --inverted-bg: #462C17;
   --inverted-text: #F0DFC0;
 }
 
@@ -218,15 +220,17 @@ html.light {
     @apply border-border outline-ring/50;
   }
   body {
-    background: var(--background);
+    background: var(--background) url('/NS%20dark%20.jpg') no-repeat center center fixed;
+    background-size: cover;
     color: #F0DFC0;
     font-family: var(--font-body), serif;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
   }
   html.light body {
-    background: linear-gradient(135deg, #FBF3E4 0%, #F5ECD8 40%, #F0E6D0 100%);
-    color: #3B0505;
+    background: var(--background) url('/NS%20ligh.jpg') no-repeat center center fixed;
+    background-size: cover;
+    color: #2A1B0E;
   }
   html {
     font-family: var(--font-body), serif;
@@ -264,7 +268,7 @@ html.light {
 
 /* ─── Glass effects (low-end optimized) ─── */
 .glass-maroon {
-  background: var(--sidebar);
+  background: var(--background);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -327,7 +331,7 @@ html {
 }
 
 ::-webkit-scrollbar-track {
-  background: #1A0505;
+  background: #201610;
 }
 
 ::-webkit-scrollbar-thumb {
@@ -352,7 +356,7 @@ html.light ::-webkit-scrollbar-thumb:hover {
 
 /* Light theme component overrides */
 html.light .glass-maroon {
-  background: #F5ECD8;
+  background: var(--background);
 }
 html.light .glass-card {
   background: #FFFFFF;
@@ -360,11 +364,11 @@ html.light .glass-card {
 }
 html.light .manuscript-page {
   background: #FBF3E4;
-  color: #3B0505;
+  color: #2A1B0E;
 }
 html.light ::selection {
   background-color: rgba(139, 105, 20, 0.25);
-  color: #3B0505;
+  color: #2A1B0E;
 }
 
 /* ─── Hide scrollbar ─── */

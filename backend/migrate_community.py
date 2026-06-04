@@ -144,15 +144,12 @@ def run_community_migration():
             # Seed default channels
             print("Seeding community_channels...")
             channels = [
-                ("bharatanatyam", "Bharatanatyam", "Discussions, theory, mudras, and practice tips for Bharatanatyam."),
-                ("kuchipudi", "Kuchipudi", "Explore the expressions, footwork, and techniques of Kuchipudi dance."),
-                ("kathak", "Kathak", "Kathak chakkars, tatkar footwork, padhant, and performance discussions."),
-                ("mudras", "Mudras", "Detailed discussions on Single Hand (Asamyuta) and Double Hand (Samyuta) Mudras."),
-                ("theory", "Theory", "Sanskrit texts, Natya Shastra chapters, Abhinaya Darpana, and historic references."),
-                ("practice-tips", "Practice Tips", "Daily warmups, endurance training, foot care, and keeping rhythm (Tala)."),
-                ("costume-makeup", "Costume & Makeup", "Ghungroo care, classical jewelry, saree draping, and stage makeup tips."),
-                ("competitions-events", "Competitions & Events", "Local and national classical dance festivals, sabhas, workshops, and contests."),
-                ("beginner-help", "Beginner Help", "A welcoming space for anyone starting their classical dance journey.")
+                ("beginner-help", "Beginner Help", "A welcoming space for anyone starting their dance journey."),
+                ("competitions-events", "Competition and Events", "Dance festivals, performances, workshops, and contests."),
+                ("makeup", "Makeup", "Stage makeup, costume styling, ornaments, and hair styling tips."),
+                ("practice-tips", "Practice Tips", "Daily warmups, conditioning, foot care, and rhythm training."),
+                ("theory", "Theory", "Historic reference texts, terminology, structures, and concepts."),
+                ("other", "Other", "Choose or enter your own custom domain or specialized dance style.")
             ]
             for cid, name, desc in channels:
                 cur.execute("""
@@ -229,7 +226,7 @@ def run_community_migration():
                 INSERT INTO community_posts (id, channel_id, user_id, title, content, hashtags)
                 VALUES (
                     '92222222-2222-2222-2222-222222222222', 
-                    'kathak', 
+                    'practice-tips', 
                     '22222222-2222-2222-2222-222222222222', 
                     'How do you improve balance and spot during fast chakkars?', 
                     'I am working on a Kathak tarana, but when doing 9 consecutive chakkars (turns), I get incredibly dizzy and lose my spot. How do professional dancers maintain perfect balance and speed? Any specific drills?',

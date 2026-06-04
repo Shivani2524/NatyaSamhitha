@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Clock, History, Plus, X, Menu, Bookmark, Trash2, ChevronDown, ChevronUp, Settings, Shield, Bug, Users } from "lucide-react";
 import { useAppStore } from "@/lib/store";
 import { createBrowserClient } from "@supabase/ssr";
+import { DailyShloka } from "@/components/daily-shloka";
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -157,6 +158,19 @@ export function Sidebar() {
                 Community
               </button>
             </div>
+
+            {/* Daily Shloka */}
+            <DailyShloka
+              variant="sidebar"
+              onShlokaClick={(query) => {
+                const sessionId = Date.now().toString();
+                useAppStore.getState().addRecentSearch(query);
+                const email = useAppStore.getState().userSettings.email;
+                useAppStore.getState().createNewSession(sessionId, query, email);
+                router.push(`/results?sessionId=${sessionId}&q=${encodeURIComponent(query)}`);
+                if (typeof window !== "undefined" && window.innerWidth < 768) setSidebarOpen(false);
+              }}
+            />
 
             {/* Saved Items Section */}
             <div className="space-y-4">

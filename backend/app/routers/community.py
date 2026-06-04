@@ -31,6 +31,7 @@ class PostCreate(BaseModel):
     content: str = Field(..., min_length=10)
     media_urls: Optional[List[str]] = []
     hashtags: Optional[List[str]] = []
+    custom_channel_name: Optional[str] = None
 
 class PostEdit(BaseModel):
     title: Optional[str] = None
@@ -46,8 +47,8 @@ class ReplyEdit(BaseModel):
     content: str = Field(..., min_length=2)
 
 class ProfileUpdate(BaseModel):
-    username: str = Field(..., min_length=3, max_length=30)
-    display_name: str = Field(..., min_length=2, max_length=50)
+    username: Optional[str] = Field(None, min_length=3, max_length=30)
+    display_name: Optional[str] = Field(None, min_length=2, max_length=50)
     avatar_url: Optional[str] = None
 
 class ChatMessageCreate(BaseModel):
@@ -72,9 +73,13 @@ def ensure_community_profile(user_data: dict) -> dict:
     if profiles:
         profile = profiles[0]
         updated_display_name = meta_display_name if meta_display_name else profile.get("display_name")
-        updated_avatar_url = meta_avatar_url if meta_avatar_url else profile.get("avatar_url")
+        db_avatar = profile.get("avatar_url")
+        if db_avatar and db_avatar.startswith("data:image/") and (not meta_avatar_url or not meta_avatar_url.startswith("data:image/")):
+            updated_avatar_url = db_avatar
+        else:
+            updated_avatar_url = meta_avatar_url if meta_avatar_url else db_avatar
         
-        if (updated_display_name != profile.get("display_name")) or (updated_avatar_url != profile.get("avatar_url")):
+        if (updated_display_name != profile.get("display_name")) or (updated_avatar_url != db_avatar):
             execute_query(
                 """
                 UPDATE community_profiles
@@ -172,25 +177,42 @@ async def update_profile(
 ):
     """Update user's community profile details (username, display name, avatar)."""
     user_id = current_user.get("id")
-    ensure_community_profile(current_user)
+    profile = ensure_community_profile(current_user)
+
+    update_data = data.dict(exclude_unset=True)
+    if not update_data:
+        return {"status": "success", "profile": profile}
 
     # Check username uniqueness if changing
-    check_username = execute_query(
-        "SELECT 1 FROM community_profiles WHERE username = %s AND id != %s",
-        (data.username.lower(), user_id)
-    )
-    if check_username:
-        raise HTTPException(status_code=400, detail="Username is already taken")
+    if "username" in update_data and update_data["username"]:
+        new_username = update_data["username"].lower()
+        if new_username != profile.get("username"):
+            check_username = execute_query(
+                "SELECT 1 FROM community_profiles WHERE username = %s AND id != %s",
+                (new_username, user_id)
+            )
+            if check_username:
+                raise HTTPException(status_code=400, detail="Username is already taken")
+            update_data["username"] = new_username
+        else:
+            update_data.pop("username")
 
-    execute_query(
-        """
+    if not update_data:
+        return {"status": "success", "profile": profile}
+
+    set_clause = []
+    params = []
+    for key, value in update_data.items():
+        set_clause.append(f"{key} = %s")
+        params.append(value)
+
+    params.append(user_id)
+    query = f"""
         UPDATE community_profiles
-        SET username = %s, display_name = %s, avatar_url = %s
+        SET {', '.join(set_clause)}
         WHERE id = %s
-        """,
-        (data.username.lower(), data.display_name, data.avatar_url, user_id),
-        fetch=False
-    )
+    """
+    execute_query(query, tuple(params), fetch=False)
 
     updated = execute_query("SELECT * FROM community_profiles WHERE id = %s", (user_id,))
     return {"status": "success", "profile": updated[0]}
@@ -202,7 +224,7 @@ async def update_profile(
 @router.get("/posts")
 async def get_posts(
     channel_id: Optional[str] = None,
-    filter_type: str = Query("latest", enum=["latest", "trending", "most_starred", "most_answered", "saved"]),
+    filter_type: str = Query("latest", enum=["latest", "trending", "most_starred", "most_answered", "saved", "unresolved"]),
     search: Optional[str] = None,
     current_user: Optional[dict] = Depends(get_optional_current_user)
 ):
@@ -252,8 +274,12 @@ async def get_posts(
         """
         params.append(user_id)
 
+    # Apply Unresolved Filter
+    if filter_type == "unresolved":
+        query_str += " AND p.best_answer_id IS NULL"
+
     # Apply Sorting/Filtering based on filter_type
-    if filter_type == "latest":
+    if filter_type == "latest" or filter_type == "unresolved":
         query_str += " ORDER BY p.created_at DESC"
     elif filter_type == "trending":
         # Sort by comments count + star count weighted, then by age
@@ -347,8 +373,25 @@ async def create_post(
     profile = ensure_community_profile(current_user)
     user_id = profile["id"]
 
+    channel_id = data.channel_id
+    if channel_id == "other" and data.custom_channel_name:
+        # Create a clean ID from custom_channel_name
+        clean_id = "".join(c for c in data.custom_channel_name.lower() if c.isalnum() or c in "-_ ").strip().replace(" ", "-")
+        if not clean_id:
+            clean_id = "custom-domain"
+        # Check if already exists
+        channel = execute_query("SELECT id FROM community_channels WHERE id = %s", (clean_id,))
+        if not channel:
+            # Insert new channel
+            execute_query(
+                "INSERT INTO community_channels (id, name, description) VALUES (%s, %s, %s)",
+                (clean_id, data.custom_channel_name.strip(), f"Custom category: {data.custom_channel_name}"),
+                fetch=False
+            )
+        channel_id = clean_id
+
     # Verify channel exists
-    channel = execute_query("SELECT 1 FROM community_channels WHERE id = %s", (data.channel_id,))
+    channel = execute_query("SELECT 1 FROM community_channels WHERE id = %s", (channel_id,))
     if not channel:
         raise HTTPException(status_code=404, detail="Selected channel/category does not exist")
 
@@ -362,7 +405,7 @@ async def create_post(
         VALUES (%s, %s, %s, %s, %s, %s)
         RETURNING id
         """,
-        (data.channel_id, user_id, data.title, data.content, data.media_urls, clean_hashtags)
+        (channel_id, user_id, data.title, data.content, data.media_urls, clean_hashtags)
     )
 
     if not res:
@@ -763,6 +806,41 @@ async def mark_best_answer(
         )
 
     return {"status": "success", "message": "Best answer selected successfully"}
+
+
+@router.get("/stats")
+async def get_community_stats():
+    """Retrieve aggregate stats on community posts, resolved doubts, and active users."""
+    counts = execute_query(
+        """
+        SELECT 
+            COUNT(*)::int as total_posts,
+            COUNT(CASE WHEN best_answer_id IS NOT NULL THEN 1 END)::int as solved_posts,
+            (SELECT COUNT(*)::int FROM community_profiles) as total_users
+        FROM community_posts
+        """
+    )
+    
+    if not counts:
+        return {
+            "total_posts": 0,
+            "solved_posts": 0,
+            "total_users": 0,
+            "resolution_rate": 0
+        }
+        
+    total_posts = counts[0]["total_posts"]
+    solved_posts = counts[0]["solved_posts"]
+    total_users = counts[0]["total_users"]
+    
+    resolution_rate = int((solved_posts / total_posts) * 100) if total_posts > 0 else 0
+    
+    return {
+        "total_posts": total_posts,
+        "solved_posts": solved_posts,
+        "total_users": total_users,
+        "resolution_rate": resolution_rate
+    }
 
 
 # ==============================================================================

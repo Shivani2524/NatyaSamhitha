@@ -250,7 +250,7 @@ export const useAppStore = create<AppState>()(
       // User Settings
       userSettings: {
         fontSize: "medium",
-        theme: "dark",
+        theme: "system",
         defaultScript: "devanagari",
         dailyShloka: true,
         inlineTranslation: "hover",

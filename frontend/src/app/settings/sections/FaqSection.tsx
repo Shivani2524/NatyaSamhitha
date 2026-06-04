@@ -6,11 +6,11 @@ import { motion, AnimatePresence } from "framer-motion";
 
 const faqs = [
   { q: "What is Natya Samhita?", a: "Natya Samhita is an AI-powered research tool for exploring the Natya Shastra and related Sanskrit texts. It uses Retrieval-Augmented Generation (RAG) to provide accurate, source-backed responses." },
-  { q: "Is this app free?", a: "Yes, Natya Samhita is completely free and open-source. There are no subscription plans or paywalls." },
+  { q: "Is this app free?", a: "Yes, Natya Samhita is completely free. There are no subscription plans or paywalls." },
   { q: "Can I copy the shlokas?", a: "To protect the integrity of the texts, direct copying is disabled. You can export conversations as watermarked PDFs through the secure export feature." },
   { q: "What scripts are supported?", a: "We support both Devanagari (देवनागरी) and IAST (International Alphabet of Sanskrit Transliteration). You can toggle between them or set a default in Preferences." },
   { q: "How accurate are the translations?", a: "Translations are AI-generated using retrieval-augmented generation from verified source texts. While we strive for accuracy, always cross-reference with a scholar for critical academic research." },
-  { q: "How do I report a bug?", a: "Use the 'Report a Bug' link in the About section, or raise an issue on our GitHub repository at github.com/Alonzo-Spark/natyaSamhita." },
+  { q: "How do I report a bug?", a: "Use the 'Report a Bug' button in the About section to submit feedback and bug reports directly." },
 ];
 
 export function FaqSection() {

@@ -21,7 +21,8 @@ import {
   X,
   Shield,
   Loader,
-  ChevronRight
+  ChevronRight,
+  HelpCircle
 } from "lucide-react";
 import { Header } from "@/components/header";
 import { createBrowserClient } from "@supabase/ssr";
@@ -95,14 +96,23 @@ export default function CommunityPage() {
   const [newPostContent, setNewPostContent] = useState<string>("");
   const [newPostChannel, setNewPostChannel] = useState<string>("");
   const [newPostTags, setNewPostTags] = useState<string>("");
+  const [customChannelName, setCustomChannelName] = useState<string>("");
   const [submittingPost, setSubmittingPost] = useState<boolean>(false);
 
-  // Chat Room State
-  const [chatRoom, setChatRoom] = useState<string>("general");
-  const [chatMessages, setChatMessages] = useState<ChatMsg[]>([]);
-  const [newChatMessage, setNewChatMessage] = useState<string>("");
-  const [sendingChat, setSendingChat] = useState<boolean>(false);
-  const chatEndRef = useRef<HTMLDivElement>(null);
+  // Peer Help Desk State
+  const [unresolvedDoubts, setUnresolvedDoubts] = useState<Post[]>([]);
+  const [loadingUnresolved, setLoadingUnresolved] = useState<boolean>(true);
+  const [communityStats, setCommunityStats] = useState<{
+    total_posts: number;
+    solved_posts: number;
+    total_users: number;
+    resolution_rate: number;
+  }>({
+    total_posts: 0,
+    solved_posts: 0,
+    total_users: 0,
+    resolution_rate: 0
+  });
 
   // Fetch Session on Mount
   useEffect(() => {
@@ -254,6 +264,7 @@ export default function CommunityPage() {
           title: newPostTitle,
           content: newPostContent,
           hashtags: tagsArray,
+          custom_channel_name: newPostChannel === "other" ? customChannelName : undefined,
         }),
       });
 
@@ -263,10 +274,19 @@ export default function CommunityPage() {
         setNewPostContent("");
         setNewPostChannel("");
         setNewPostTags("");
+        setCustomChannelName("");
         fetchPosts();
+        fetchChannels();
       } else {
         const err = await res.json();
-        alert(err.detail || "Failed to submit post");
+        const errMsg = err.detail
+          ? typeof err.detail === "string"
+            ? err.detail
+            : Array.isArray(err.detail)
+            ? err.detail.map((d: any) => `${d.loc ? d.loc[d.loc.length - 1] : ""}: ${d.msg}`).join("\n")
+            : JSON.stringify(err.detail)
+          : "Failed to submit post";
+        alert(errMsg);
       }
     } catch (err) {
       console.error("Error submitting post:", err);
@@ -275,65 +295,39 @@ export default function CommunityPage() {
     }
   };
 
-  // Chat logic
+  // Peer Help Desk Logic
   useEffect(() => {
-    fetchChatMessages();
-    const interval = setInterval(fetchChatMessages, 4000); // Poll chat messages
-    return () => clearInterval(interval);
-  }, [chatRoom]);
+    fetchUnresolvedDoubts();
+    fetchCommunityStats();
+  }, [posts]); // Refresh stats and doubts when post list updates
 
-  const fetchChatMessages = async () => {
+  const fetchUnresolvedDoubts = async () => {
+    setLoadingUnresolved(true);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/community/chat/${chatRoom}`);
+      const res = await fetch(`${API_BASE}/api/v1/community/posts?filter_type=unresolved`);
       if (res.ok) {
         const data = await res.json();
-        setChatMessages(data);
+        // Take the top 4 unresolved doubts
+        setUnresolvedDoubts(data.slice(0, 4));
       }
     } catch (err) {
-      console.error("Error fetching chat messages:", err);
-    }
-  };
-
-  const handleSendChatMessage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newChatMessage.trim()) return;
-
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) {
-      router.push("/login?redirect=/community");
-      return;
-    }
-
-    setSendingChat(true);
-    const textToSend = newChatMessage;
-    setNewChatMessage("");
-
-    try {
-      const res = await fetch(`${API_BASE}/api/v1/community/chat/${chatRoom}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ message: textToSend }),
-      });
-
-      if (res.ok) {
-        const json = await res.json();
-        setChatMessages((prev) => [...prev, json.message]);
-        setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
-      }
-    } catch (err) {
-      console.error("Error sending chat message:", err);
+      console.error("Error fetching unresolved doubts:", err);
     } finally {
-      setSendingChat(false);
+      setLoadingUnresolved(false);
     }
   };
 
-  // Scroll to bottom of chat
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [chatMessages]);
+  const fetchCommunityStats = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/v1/community/stats`);
+      if (res.ok) {
+        const data = await res.json();
+        setCommunityStats(data);
+      }
+    } catch (err) {
+      console.error("Error fetching community stats:", err);
+    }
+  };
 
   return (
     <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[var(--background)]">
@@ -699,98 +693,126 @@ export default function CommunityPage() {
         </div>
 
         {/* ==========================================
-            RIGHT COLUMN: Live Chat Rooms & Active Users
+            RIGHT COLUMN: Peer Help Desk & Unresolved Doubts
             ========================================== */}
         <div className={`
           ${activeMobileTab === "chat" ? "flex flex-1" : "hidden lg:flex"}
           w-full lg:w-80 flex-col lg:shrink-0 h-full overflow-hidden p-4 rounded-2xl glass-maroon border border-[var(--gold-royal)]/15
         `}>
           
-          {/* Chat room selector */}
+          {/* Header */}
           <div className="flex items-center justify-between mb-4 border-b border-[var(--gold-royal)]/10 pb-3 shrink-0">
             <div className="flex items-center gap-2">
-              <MessageSquare className="w-4.5 h-4.5 text-[var(--gold-bright)]" />
+              <HelpCircle className="w-4.5 h-4.5 text-[var(--gold-bright)] animate-pulse" />
               <h2 className="font-nav text-sm tracking-[0.2em] uppercase font-bold text-[var(--gold-bright)]">
-                Live Chat
+                Help Desk
               </h2>
             </div>
-            
-            <select
-              value={chatRoom}
-              onChange={(e) => setChatRoom(e.target.value)}
-              className="
-                bg-[var(--card)]/60 text-xs tracking-wider uppercase font-nav text-[var(--gold-bright)] 
-                border border-[var(--gold-royal)]/30 rounded-lg px-2.5 py-1 focus:outline-none focus:border-[var(--gold-bright)]
-              "
-            >
-              <option value="general" style={{ backgroundColor: "#1e0f0f", color: "#F5C878" }}># General Chat</option>
-              <option value="practice" style={{ backgroundColor: "#1e0f0f", color: "#F5C878" }}># Practice Tips</option>
-              <option value="events" style={{ backgroundColor: "#1e0f0f", color: "#F5C878" }}># Competitions</option>
-              <option value="help" style={{ backgroundColor: "#1e0f0f", color: "#F5C878" }}># Beginner Help</option>
-            </select>
+            <span className="text-[10px] uppercase font-semibold font-nav text-yellow-500/90 bg-yellow-500/10 px-2 py-0.5 rounded border border-yellow-500/20">
+              P2P Solving
+            </span>
           </div>
 
-          {/* Chat Feed */}
+          {/* Community Stats Widget */}
+          <div className="bg-gradient-to-br from-[var(--gold-royal)]/10 to-transparent p-3.5 rounded-xl border border-[var(--gold-royal)]/10 mb-4 shrink-0">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-[var(--muted-foreground)] uppercase tracking-wider font-semibold">
+                Doubt Resolution
+              </span>
+              <span className="text-sm font-bold text-[var(--gold-bright)] drop-shadow-[0_0_8px_rgba(245,200,120,0.3)]">
+                {communityStats.resolution_rate}%
+              </span>
+            </div>
+            {/* Progress bar */}
+            <div className="w-full bg-[var(--maroon-black)]/60 rounded-full h-1.5 border border-[var(--gold-royal)]/10 mb-2">
+              <div 
+                className="bg-gradient-to-r from-yellow-600 to-[var(--gold-bright)] h-full rounded-full transition-all duration-500" 
+                style={{ width: `${communityStats.resolution_rate}%` }}
+              />
+            </div>
+            <div className="flex justify-between text-[11px] text-[var(--muted-foreground)]">
+              <span>{communityStats.solved_posts} solved doubts</span>
+              <span>{communityStats.total_posts} total</span>
+            </div>
+          </div>
+
+          {/* Title for Doubts Section */}
+          <div className="flex items-center gap-1.5 mb-2.5 px-1 shrink-0">
+            <Sparkles className="w-3.5 h-3.5 text-yellow-500" />
+            <span className="text-xs uppercase font-semibold tracking-wider text-[var(--gold-bright)]">
+              Open Doubts (Help a Dancer)
+            </span>
+          </div>
+
+          {/* Unresolved doubts feed */}
           <div className="flex-1 overflow-y-auto space-y-3 pr-1 py-1 scrollbar-hide text-sm">
-            {chatMessages.length === 0 ? (
-              <div className="text-center py-10 text-[var(--muted-foreground)]">
-                <p className="italic">No messages yet. Send one to start the conversation!</p>
+            {loadingUnresolved ? (
+              <div className="flex flex-col items-center justify-center py-12 text-[var(--muted-foreground)] gap-2">
+                <Loader className="w-6 h-6 animate-spin text-[var(--gold-bright)]" />
+                <span className="text-xs italic">Loading open doubts...</span>
+              </div>
+            ) : unresolvedDoubts.length === 0 ? (
+              <div className="text-center py-10 text-[var(--muted-foreground)] border border-dashed border-[var(--gold-royal)]/10 rounded-xl p-4">
+                <CheckCircle className="w-6 h-6 text-green-500/80 mx-auto mb-2" />
+                <p className="font-semibold text-xs text-[var(--foreground)] mb-1">All Caught Up!</p>
+                <p className="text-[11px] leading-relaxed">Every doubt has been solved. Check back later or ask a new doubt!</p>
               </div>
             ) : (
-              chatMessages.map((msg) => (
-                <div key={msg.id} className="flex gap-2.5 items-start bg-[var(--card)]/20 p-2.5 rounded-xl border border-[var(--gold-royal)]/5 relative group/msg">
-                  <img
-                    src={msg.avatar_url || `https://api.dicebear.com/7.x/adventurer/svg?seed=${msg.username}`}
-                    alt={msg.display_name}
-                    className="w-7 h-7 rounded-full border border-[var(--gold-royal)]/10 shrink-0 mt-0.5"
-                  />
-                  <div className="overflow-hidden flex-1 pr-6">
-                    <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
-                      <span className="font-semibold text-[var(--foreground)] text-sm">
-                        {msg.display_name}
-                      </span>
-                      <span className="text-xs text-[var(--muted-foreground)]">
-                        @{msg.username}
-                      </span>
-                    </div>
-                    <p className="text-[0.92rem] text-[var(--text-primary)]/90 leading-normal break-words">
-                      {msg.message}
-                    </p>
+              unresolvedDoubts.map((doubt) => (
+                <motion.div
+                  key={doubt.id}
+                  whileHover={{ scale: 1.02 }}
+                  onClick={() => router.push(`/community/post/${doubt.id}`)}
+                  className="
+                    flex flex-col gap-2 bg-[var(--card)]/20 p-3 rounded-xl border border-[var(--gold-royal)]/10 
+                    hover:border-[var(--gold-bright)]/40 hover:bg-[var(--card)]/40 cursor-pointer transition-all duration-200
+                  "
+                >
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="text-[10px] text-[var(--gold-bright)] bg-[var(--gold-royal)]/5 px-2 py-0.5 rounded border border-[var(--gold-royal)]/25 font-nav font-medium">
+                      #{doubt.channel_name.toLowerCase()}
+                    </span>
+                    <span className="text-[10px] text-[var(--muted-foreground)]">
+                      {doubt.replies_count === 0 ? "No answers yet" : `${doubt.replies_count} replies`}
+                    </span>
                   </div>
 
+                  <h3 className="font-semibold text-sm text-[var(--foreground)] line-clamp-2 leading-snug group-hover:text-[var(--gold-bright)]">
+                    {doubt.title}
+                  </h3>
 
-                </div>
+                  <div className="flex items-center gap-2 mt-1 border-t border-[var(--gold-royal)]/5 pt-2">
+                    <img
+                      src={doubt.avatar_url || `https://api.dicebear.com/7.x/adventurer/svg?seed=${doubt.username}`}
+                      alt={doubt.display_name}
+                      className="w-5 h-5 rounded-full border border-[var(--gold-royal)]/10 shrink-0"
+                    />
+                    <div className="flex items-center justify-between w-full">
+                      <span className="text-[11px] font-medium text-[var(--muted-foreground)] truncate max-w-[100px]">
+                        {doubt.display_name}
+                      </span>
+                      <span className="flex items-center gap-0.5 text-[10px] text-[var(--gold-bright)] font-semibold hover:underline">
+                        Solve Doubt <ChevronRight className="w-2.5 h-2.5" />
+                      </span>
+                    </div>
+                  </div>
+                </motion.div>
               ))
             )}
-            <div ref={chatEndRef} />
           </div>
 
-          {/* Chat Form */}
-          <form onSubmit={handleSendChatMessage} className="mt-3 flex gap-2 shrink-0">
-            <input
-              type="text"
-              placeholder={currentUser ? "Share your thoughts..." : "Login to chat"}
-              value={newChatMessage}
-              disabled={!currentUser}
-              onChange={(e) => setNewChatMessage(e.target.value)}
-              className="
-                flex-1 bg-[var(--card)]/40 border border-[var(--gold-royal)]/15 rounded-xl px-3 py-2 text-sm
-                focus:outline-none focus:border-[var(--gold-bright)]/60 text-[var(--foreground)]
-                disabled:opacity-50 disabled:cursor-not-allowed
-              "
-            />
-            <button
-              type="submit"
-              disabled={sendingChat || !currentUser}
-              className="
-                p-2 rounded-xl bg-[var(--gold-bright)] text-[var(--maroon-black)] hover:scale-[1.03] active:scale-95
-                disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200
-              "
-              aria-label="Send chat message"
-            >
-              {sendingChat ? <Loader className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-            </button>
-          </form>
+          {/* Gamified Call To Action Widget */}
+          <div className="mt-4 p-3 bg-gradient-to-r from-[var(--gold-royal)]/10 to-[var(--gold-royal)]/5 border border-[var(--gold-royal)]/15 rounded-xl text-center shrink-0">
+            <div className="flex justify-center gap-1.5 mb-1.5">
+              <Award className="w-4 h-4 text-yellow-500 animate-bounce" />
+              <span className="text-xs font-bold text-[var(--gold-bright)] font-nav tracking-wide uppercase">
+                Earn Guru Status
+              </span>
+            </div>
+            <p className="text-[11px] leading-relaxed text-[var(--muted-foreground)]">
+              Submit the **Best Answer** on your peers' doubts to build reputation and gain verified Guru badges!
+            </p>
+          </div>
         </div>
 
       </div>
@@ -883,6 +905,26 @@ export default function CommunityPage() {
                   </select>
                 </div>
 
+                {newPostChannel === "other" && (
+                  <div className="mt-3 animate-[fadeIn_0.3s_ease-out]">
+                    <label className="block text-xs font-nav uppercase tracking-wider text-[var(--gold-bright)] mb-1.5">
+                      Custom Category Name / Specialized Domain
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Sattriya, Mohiniyattam, Folk"
+                      value={customChannelName}
+                      onChange={(e) => setCustomChannelName(e.target.value)}
+                      className="
+                        w-full px-4 py-2.5 rounded-xl border border-[var(--gold-royal)]/20
+                        bg-[var(--card)]/30 text-base font-body text-[var(--foreground)]
+                        focus:outline-none focus:border-[var(--gold-bright)]/60
+                      "
+                    />
+                  </div>
+                )}
+
                 {/* Content */}
                 <div>
                   <label className="block text-sm font-nav uppercase tracking-wider text-[var(--gold-bright)] mb-1.5">
@@ -909,7 +951,7 @@ export default function CommunityPage() {
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. balance, kathak, beginner"
+                    placeholder="e.g. balance, makeup, beginner"
                     value={newPostTags}
                     onChange={(e) => setNewPostTags(e.target.value)}
                     className="

@@ -100,11 +100,34 @@ function isValidShloka(sanskrit: string, translation: string): boolean {
   return true;
 }
 
-export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string) => void }) {
+export function DailyShloka({ onShlokaClick, variant = "default" }: { onShlokaClick?: (query: string) => void; variant?: "default" | "sidebar" }) {
   const { userSettings, scriptMode } = useAppStore();
   const [shlokas, setShlokas] = useState(() => getDefaultShlokas(getWindowIndex()));
   const [fadeKey, setFadeKey] = useState(0);
   const [selectedShloka, setSelectedShloka] = useState<typeof SHLOKA_POOL[0] | null>(null);
+
+  const selectedDevanagariText = selectedShloka ? formatShlokaText(selectedShloka.devanagari) : "";
+  const selectedDevanagariLines = selectedDevanagariText.split("\n");
+  const maxDevanagariLength = selectedShloka ? Math.max(...selectedDevanagariLines.map(l => l.length), 0) : 0;
+
+  const selectedRawIast = selectedShloka ? (selectedShloka.iast || devanagariToIast(selectedShloka.devanagari)) : "";
+  const selectedIastText = formatShlokaText(selectedRawIast);
+  const selectedIastLines = selectedIastText.split("\n");
+  const maxIastLength = selectedShloka ? Math.max(...selectedIastLines.map(l => l.length), 0) : 0;
+
+  let devanagariFontClass = "text-xl sm:text-2xl md:text-3xl lg:text-4xl leading-[1.8]";
+  if (maxDevanagariLength > 40) {
+    devanagariFontClass = "text-lg sm:text-xl md:text-[1.35rem] lg:text-2xl leading-[2.0]";
+  } else if (maxDevanagariLength > 30) {
+    devanagariFontClass = "text-xl sm:text-2xl md:text-[1.65rem] lg:text-3xl leading-[1.9]";
+  }
+
+  let iastFontClass = "text-base sm:text-lg md:text-xl lg:text-2xl leading-relaxed";
+  if (maxIastLength > 45) {
+    iastFontClass = "text-xs sm:text-sm md:text-base lg:text-lg leading-relaxed";
+  } else if (maxIastLength > 35) {
+    iastFontClass = "text-sm sm:text-base md:text-lg lg:text-xl leading-relaxed";
+  }
 
   useEffect(() => {
     let mounted = true;
@@ -190,6 +213,114 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
 
   if (!userSettings.dailyShloka) return null;
 
+  // ─── Sidebar compact variant ───
+  if (variant === "sidebar") {
+    return (
+      <>
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 px-2 text-[0.85rem] font-nav tracking-[0.25em] text-[var(--gold-bright)] font-semibold uppercase">
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>Daily Verse</span>
+          </div>
+          {shlokas.map((shloka, i) => (
+            <div
+              key={`${fadeKey}-${i}`}
+              onClick={() => setSelectedShloka(shloka)}
+              className="group relative px-4 py-3.5 rounded-xl bg-[var(--card)]/40 border border-[var(--gold-royal)]/15 cursor-pointer hover:bg-[var(--card)]/60 hover:border-[var(--gold-royal)]/30 transition-all duration-200 active:scale-[0.98]"
+            >
+              <p className="font-sanskrit text-sm leading-[1.7] text-[var(--gold-pale)] font-medium line-clamp-2 text-center select-none">
+                {formatShlokaText(shloka.devanagari)}
+              </p>
+              <p className="mt-1 text-[10px] text-[var(--gold-pale)]/50 italic text-center truncate select-none">
+                {shloka.source || "Nāṭyaśāstra"}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {/* Modal — same full-screen overlay */}
+        <AnimatePresence>
+          {selectedShloka && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setSelectedShloka(null)}
+                className="absolute inset-0 bg-black/60 dark:bg-[#120300]/80 backdrop-blur-sm"
+              />
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                transition={{ type: "spring", duration: 0.5 }}
+                className="relative w-full max-w-2xl bg-[var(--card)] border border-[var(--gold-royal)]/30 rounded-2xl p-8 shadow-2xl overflow-hidden"
+              >
+                <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-transparent via-[var(--gold-royal)] to-transparent" />
+                <div className="flex flex-col items-center text-center space-y-6 pt-2">
+                  <div className="flex items-center gap-2 text-[var(--gold-royal)]/80">
+                    <Sparkles className="w-4 h-4 text-[var(--gold-bright)] animate-pulse" />
+                    <span className="text-xs font-nav uppercase tracking-[0.25em]">SACRED VERSE INSIGHT</span>
+                    <Sparkles className="w-4 h-4 text-[var(--gold-bright)] animate-pulse" />
+                  </div>
+                  <div className="relative px-8 py-6 rounded-xl bg-black/40 border border-[var(--gold-royal)]/20 w-full flex justify-center shadow-inner overflow-hidden">
+                    <div className="absolute top-2 left-2 w-2.5 h-2.5 border-t border-l border-[var(--gold-royal)]/40" />
+                    <div className="absolute top-2 right-2 w-2.5 h-2.5 border-t border-r border-[var(--gold-royal)]/40" />
+                    <div className="absolute bottom-2 left-2 w-2.5 h-2.5 border-b border-l border-[var(--gold-royal)]/40" />
+                    <div className="absolute bottom-2 right-2 w-2.5 h-2.5 border-b border-r border-[var(--gold-royal)]/40" />
+                    <p
+                      className={`font-sanskrit ${devanagariFontClass} text-[#C9A84C] font-normal tracking-wide whitespace-pre-wrap break-words max-w-full overflow-hidden text-center w-full select-all`}
+                      style={{ wordBreak: "break-word", overflowWrap: "anywhere" }}
+                    >
+                      {selectedDevanagariText}
+                    </p>
+                  </div>
+                  <div className="relative space-y-3 w-full bg-black/20 py-5 px-6 rounded-xl border border-[var(--gold-royal)]/15 flex flex-col items-center shadow-inner overflow-hidden">
+                    <div className="absolute top-2 left-2 w-2 h-2 border-t border-l border-[var(--gold-royal)]/25" />
+                    <div className="absolute top-2 right-2 w-2 h-2 border-t border-r border-[var(--gold-royal)]/25" />
+                    <div className="absolute bottom-2 left-2 w-2 h-2 border-b border-l border-[var(--gold-royal)]/25" />
+                    <div className="absolute bottom-2 right-2 w-2 h-2 border-b border-r border-[var(--gold-royal)]/25" />
+                    <span className="block font-nav uppercase tracking-[0.25em] text-[10px] text-[var(--gold-bright)]/70 font-semibold">Transliteration</span>
+                    <p
+                      className={`font-['var(--font-eb-garamond)'] ${iastFontClass} text-[var(--gold-pale)]/85 leading-relaxed italic select-all whitespace-pre-wrap break-words max-w-full overflow-hidden text-center w-full`}
+                      style={{ wordBreak: "break-word", overflowWrap: "anywhere" }}
+                    >
+                      {selectedIastText}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[var(--gold-royal)]/10 border border-[var(--gold-royal)]/20">
+                    <span className="font-nav text-xs sm:text-sm tracking-widest text-[var(--gold-bright)] uppercase font-medium">
+                      Source: {selectedShloka.source}
+                    </span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-3 w-full pt-2">
+                    <button
+                      onClick={() => {
+                        setSelectedShloka(null);
+                        onShlokaClick?.(`Explain the meaning of this sloka: ${selectedShloka.devanagari}`);
+                      }}
+                      className="flex-1 py-3.5 px-5 rounded-xl font-nav uppercase tracking-widest text-xs sm:text-sm font-bold border border-[var(--gold-bright)]/40 text-[var(--gold-bright)] dark:text-[#ffe9a0] bg-[var(--gold-royal)]/10 dark:bg-[rgba(200,120,10,0.35)] hover:bg-[var(--gold-royal)]/20 dark:hover:bg-[rgba(200,120,10,0.55)] active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2"
+                    >
+                      <BookOpen className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+                      Know More
+                    </button>
+                    <button
+                      onClick={() => setSelectedShloka(null)}
+                      className="py-3.5 px-6 rounded-xl font-nav uppercase tracking-widest text-xs sm:text-sm border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 transition-all text-[var(--text-primary)] dark:text-white font-semibold"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+      </>
+    );
+  }
+
+  // ─── Default (hero) variant ───
   return (
     <div className="w-full max-w-2xl mx-auto mt-6 space-y-3">
       <div className="flex items-center justify-center gap-2 text-[var(--gold-bright)]">
@@ -205,7 +336,6 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
           onClick={() => setSelectedShloka(shloka)}
           className="group relative px-8 py-6 rounded-xl bg-[var(--card)]/50 border border-[var(--gold-royal)]/10 space-y-4 cursor-pointer hover:bg-[var(--card)]/70 transition-all duration-300 hover:scale-[1.01] hover:border-[var(--gold-royal)]/30 active:scale-[0.99] flex flex-col items-center shadow-md overflow-hidden"
         >
-          {/* Decorative corner highlights for the preview card */}
           <div className="absolute top-2 left-2 w-2 h-2 border-t border-l border-[var(--gold-royal)]/15 group-hover:border-[var(--gold-royal)]/30 transition-colors" />
           <div className="absolute top-2 right-2 w-2 h-2 border-t border-r border-[var(--gold-royal)]/15 group-hover:border-[var(--gold-royal)]/30 transition-colors" />
           <div className="absolute bottom-2 left-2 w-2 h-2 border-b border-l border-[var(--gold-royal)]/15 group-hover:border-[var(--gold-royal)]/30 transition-colors" />
@@ -259,8 +389,14 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
                   <div className="absolute bottom-2 left-2 w-2.5 h-2.5 border-b border-l border-[var(--gold-royal)]/40" />
                   <div className="absolute bottom-2 right-2 w-2.5 h-2.5 border-b border-r border-[var(--gold-royal)]/40" />
 
-                  <p className="font-sanskrit text-xl sm:text-2xl md:text-3xl lg:text-4xl leading-[1.8] text-[#C9A84C] font-normal tracking-wide whitespace-pre-line text-center w-full select-all">
-                    {formatShlokaText(selectedShloka.devanagari)}
+                  <p 
+                    className={`font-sanskrit ${devanagariFontClass} text-[#C9A84C] font-normal tracking-wide whitespace-pre-wrap break-words max-w-full overflow-hidden text-center w-full select-all`}
+                    style={{
+                      wordBreak: "break-word",
+                      overflowWrap: "anywhere"
+                    }}
+                  >
+                    {selectedDevanagariText}
                   </p>
                 </div>
 
@@ -275,8 +411,14 @@ export function DailyShloka({ onShlokaClick }: { onShlokaClick?: (query: string)
                   <span className="block font-nav uppercase tracking-[0.25em] text-[10px] text-[var(--gold-bright)]/70 font-semibold">
                     Transliteration
                   </span>
-                  <p className="font-['var(--font-eb-garamond)'] text-base sm:text-lg md:text-xl lg:text-2xl text-[var(--gold-pale)]/85 leading-relaxed italic select-all whitespace-pre-line text-center w-full">
-                    {formatShlokaText(selectedShloka.iast || devanagariToIast(selectedShloka.devanagari))}
+                  <p 
+                    className={`font-['var(--font-eb-garamond)'] ${iastFontClass} text-[var(--gold-pale)]/85 leading-relaxed italic select-all whitespace-pre-wrap break-words max-w-full overflow-hidden text-center w-full`}
+                    style={{
+                      wordBreak: "break-word",
+                      overflowWrap: "anywhere"
+                    }}
+                  >
+                    {selectedIastText}
                   </p>
                 </div>
 

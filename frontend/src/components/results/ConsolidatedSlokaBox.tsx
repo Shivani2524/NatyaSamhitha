@@ -178,11 +178,13 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
                       className={`
                         ${isDevanagari ? "font-sanskrit text-2xl sm:text-3xl md:text-4xl leading-[2.2]" : "font-body text-lg sm:text-xl md:text-2xl leading-[1.9] italic"}
                         text-[#C9A84C] font-medium text-center
-                        whitespace-pre-line tracking-wide relative z-10
+                        whitespace-pre-wrap break-words tracking-wide relative z-10 max-w-full overflow-hidden
                       `}
                       lang={isDevanagari ? "sa" : "sa-Latn"}
                       style={{
                         textShadow: "0 1px 3px rgba(200, 146, 42, 0.1), 0 0 20px rgba(244, 193, 70, 0.15)",
+                        wordBreak: "break-word",
+                        overflowWrap: "anywhere",
                       }}
                     >
                       {formatShlokaText(primaryText)}
@@ -198,7 +200,13 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
                     }
                     if (!translitText) return null;
                     return (
-                      <p className="text-sm text-[#C9A84C] italic leading-relaxed font-body text-center px-4 whitespace-pre-line">
+                      <p 
+                        className="text-sm text-[#C9A84C] italic leading-relaxed font-body text-center px-4 whitespace-pre-wrap break-words max-w-full overflow-hidden"
+                        style={{
+                          wordBreak: "break-word",
+                          overflowWrap: "anywhere"
+                        }}
+                      >
                         {formatShlokaText(translitText)}
                       </p>
                     );

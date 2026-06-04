@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Bug, Heart } from "lucide-react";
+import { Bug, Heart } from "lucide-react";
 
 export function AboutSection() {
   return (
@@ -22,15 +22,6 @@ export function AboutSection() {
 
       {/* Links */}
       <div className="space-y-2">
-        <a href="https://github.com/Alonzo-Spark/natyaSamhita" target="_blank" rel="noopener"
-          className="flex items-center gap-3 p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]/70 hover:text-[var(--gold-bright)] hover:bg-[var(--accent)] transition-all"
-        >
-          <ExternalLink className="w-5 h-5" />
-          <div>
-            <p className="text-sm font-body font-medium">GitHub Repository</p>
-            <p className="text-xs text-[var(--muted-foreground)]">View source code and contribute</p>
-          </div>
-        </a>
         <button 
           onClick={() => {
             if (typeof window !== "undefined") {

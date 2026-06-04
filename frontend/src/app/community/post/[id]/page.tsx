@@ -393,7 +393,14 @@ export default function PostDetailPage({ params }: PageProps) {
         fetchPostDetail();
       } else {
         const err = await res.json();
-        alert(err.detail || "Failed to update discussion");
+        const errMsg = err.detail
+          ? typeof err.detail === "string"
+            ? err.detail
+            : Array.isArray(err.detail)
+            ? err.detail.map((d: any) => `${d.loc ? d.loc[d.loc.length - 1] : ""}: ${d.msg}`).join("\n")
+            : JSON.stringify(err.detail)
+          : "Failed to update discussion";
+        alert(errMsg);
       }
     } catch (err) {
       console.error("Error saving post edit:", err);

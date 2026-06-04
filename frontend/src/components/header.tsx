@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { motion } from "framer-motion";
+import { useAppStore } from "@/lib/store";
 
 interface HeaderProps {
   showBack?: boolean;
@@ -11,18 +12,21 @@ interface HeaderProps {
 }
 
 export function Header({ showBack = false, backUrl = "/", title }: HeaderProps) {
+  const sidebarOpen = useAppStore((s) => s.sidebarOpen);
+
   return (
     <motion.header
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className="
+      className={`
         sticky top-0 z-50
         flex items-center gap-3
-        px-4 py-3.5
+        py-3.5 pr-4 transition-all duration-300
         bg-[var(--background)]/95 backdrop-blur-md
         border-b border-[var(--gold-royal)]/15
-      "
+        ${!sidebarOpen ? "pl-20" : "pl-4"}
+      `}
     >
       {showBack && (
         <Link

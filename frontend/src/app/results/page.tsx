@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, User, ThumbsUp, ThumbsDown, Edit2, Check, X } from "lucide-react";
 import Link from "next/link";
 import { SearchBar } from "@/components/search/SearchBar";
+import { HistorySuggestions } from "@/components/search/HistorySuggestions";
 import { ConsolidatedSlokaBox } from "@/components/results/ConsolidatedSlokaBox";
 import { ScriptToggle } from "@/components/script-toggle";
 
@@ -408,10 +409,11 @@ function ChatUI() {
   const router = useRouter();
 
   const { messages, sendMessage, editMessage, isTyping } = useChat();
-  const { setActiveSessionId, sessions } = useAppStore();
+  const { setActiveSessionId, sessions, sidebarOpen } = useAppStore();
   const hasSentInitialRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [inputText, setInputText] = useState("");
 
 
   useEffect(() => {
@@ -464,8 +466,19 @@ function ChatUI() {
 
   const handleNewInquiry = (query: string) => {
     if (query.trim() && sessionId && !isTyping) {
+      // Ensure session exists before sending
+      const state = useAppStore.getState();
+      if (!state.sessions[sessionId]) {
+        state.createNewSession(sessionId, query, state.userSettings.email);
+      }
+      state.addRecentSearch(query);
       sendMessage(query, sessionId);
+      setInputText("");
     }
+  };
+
+  const handleSuggestionSelect = (query: string) => {
+    handleNewInquiry(query);
   };
 
   // Event delegation for dynamically injected "related topic" links
@@ -598,7 +611,7 @@ function ChatUI() {
 
           <div className="max-w-5xl mx-auto w-full">
           {/* Header with Back Button */}
-          <div className="flex items-center gap-4 mb-10">
+          <div className={`flex items-center gap-4 mb-10 transition-all duration-300 ${!sidebarOpen ? "pl-14 sm:pl-10 lg:pl-0" : ""}`}>
             <button
               onClick={() => router.push("/")}
               className="
@@ -625,10 +638,16 @@ function ChatUI() {
           </div>
 
           {messages.length === 0 && !isTyping && (
-            <div className="flex justify-center items-center h-[60vh] opacity-50">
-              <p className="font-nav text-sm tracking-widest text-[var(--gold-royal)]">
-                Waiting for inquiry...
-              </p>
+            <div className="flex flex-col justify-center items-center h-[60vh] gap-6">
+              <HistorySuggestions
+                onSelect={handleSuggestionSelect}
+                filterText={inputText}
+              />
+              {inputText.trim() === "" && (
+                <p className="font-nav text-xs tracking-widest text-[var(--gold-royal)]/40 mt-4">
+                  Ask a question or pick from your history
+                </p>
+              )}
             </div>
           )}
 
@@ -652,8 +671,10 @@ function ChatUI() {
           <div className="bg-[var(--sidebar)] border border-[var(--gold-royal)]/20 p-1.5 rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.6)]">
             <SearchBar
               compact
+              autoFocus
               onSearch={handleNewInquiry}
               onVoiceResult={handleNewInquiry}
+              onInputChange={setInputText}
             />
           </div>
         </div>

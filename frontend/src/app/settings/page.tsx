@@ -54,22 +54,22 @@ export default function SettingsPage() {
     <div className="h-screen flex flex-col bg-[var(--maroon-black)] overflow-hidden">
       {/* Top bar */}
       <div className="shrink-0 h-[76px] px-6 border-b border-[var(--gold-royal)]/15 flex items-center gap-4">
-        {sidebarOpen ? (
-          <button
-            onClick={() => router.back()}
-            className="p-2 rounded-lg text-[var(--gold-bright)] hover:bg-[var(--glass-gold)] transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-        ) : (
+        {!sidebarOpen && (
           <button
             onClick={toggleSidebar}
-            className="p-3 rounded-xl bg-[var(--maroon-black)]/80 backdrop-blur-md border border-[var(--gold-royal)]/30 text-[var(--gold-bright)] shadow-xl hover:bg-[var(--maroon-deep)] transition-all duration-300"
+            className="p-2 rounded-lg text-[var(--gold-bright)] hover:bg-[var(--glass-gold)] transition-colors"
             aria-label="Open Sidebar"
           >
             <Menu className="w-5 h-5" />
           </button>
         )}
+        <button
+          onClick={() => router.back()}
+          className="p-2 rounded-lg text-[var(--gold-bright)] hover:bg-[var(--glass-gold)] transition-colors"
+          aria-label="Back"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
         <h1 className="font-nav text-xl tracking-[0.15em] uppercase text-[var(--gold-bright)] font-bold">
           Settings
         </h1>

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { LogOut, Eye, EyeOff, Loader2, Check, Camera, Image as ImageIcon, Trash2, X } from "lucide-react";
+import { LogOut, Eye, EyeOff, Loader2, Check, Camera, Image as ImageIcon, Trash2, X, ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -19,8 +19,8 @@ export function ProfileSection() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [enlarged, setEnlarged] = useState(false);
-  const [showOptions, setShowOptions] = useState(false);
-  const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [showActionsModal, setShowActionsModal] = useState(false);
+  const [actionsStep, setActionsStep] = useState<"main" | "change">("main");
 
   // Camera state
   const [showCamera, setShowCamera] = useState(false);
@@ -37,10 +37,30 @@ export function ProfileSection() {
   const [pwMsg, setPwMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data, error }) => {
+    supabase.auth.getUser().then(async ({ data, error }) => {
       if (data?.user) {
         setUser(data.user);
         setDisplayName(data.user.user_metadata?.display_name || data.user.email?.split("@")[0] || "");
+        
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session) {
+            const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+            const res = await fetch(`${API_BASE}/api/v1/community/profile/sync`, {
+              headers: { Authorization: `Bearer ${session.access_token}` }
+            });
+            if (res.ok) {
+              const resData = await res.json();
+              if (resData.profile?.avatar_url) {
+                setAvatarUrl(resData.profile.avatar_url);
+                return;
+              }
+            }
+          }
+        } catch (e) {
+          console.error("Failed to load community profile avatar:", e);
+        }
+
         setAvatarUrl(data.user.user_metadata?.avatar_url || null);
       } else {
         router.push("/login");
@@ -93,16 +113,8 @@ export function ProfileSection() {
   };
 
   const handleAvatarClick = () => {
-    if (clickTimeoutRef.current) {
-      clearTimeout(clickTimeoutRef.current);
-      clickTimeoutRef.current = null;
-      setShowOptions(true);
-    } else {
-      clickTimeoutRef.current = setTimeout(() => {
-        setEnlarged(true);
-        clickTimeoutRef.current = null;
-      }, 250);
-    }
+    setActionsStep("main");
+    setShowActionsModal(true);
   };
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -110,7 +122,7 @@ export function ProfileSection() {
     if (!file) return;
 
     setUploadingAvatar(true);
-    setShowOptions(false);
+    setShowActionsModal(false);
     
     const reader = new FileReader();
     reader.onload = (event) => {
@@ -119,8 +131,8 @@ export function ProfileSection() {
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
         
-        // Resize to 150x150 max to prevent JWT header overflow (HTTP 431)
-        const MAX_SIZE = 150;
+        // Resize to 500x500 max to ensure sharp image quality
+        const MAX_SIZE = 500;
         let width = img.width;
         let height = img.height;
         
@@ -140,10 +152,28 @@ export function ProfileSection() {
         canvas.height = height;
         if (ctx) {
           ctx.drawImage(img, 0, 0, width, height);
-          const base64Avatar = canvas.toDataURL("image/webp", 0.7);
+          const base64Avatar = canvas.toDataURL("image/webp", 0.85);
           setAvatarUrl(base64Avatar);
-          await supabase.auth.updateUser({ data: { avatar_url: base64Avatar } });
-          await syncWithCommunity();
+          
+          try {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session) {
+              const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+              await fetch(`${API_BASE}/api/v1/community/profile/update`, {
+                method: "PUT",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${session.access_token}`
+                },
+                body: JSON.stringify({ avatar_url: base64Avatar })
+              });
+            }
+          } catch (err) {
+            console.error("Failed to update database profile avatar:", err);
+          }
+
+          // Clear auth metadata to avoid HTTP 431
+          await supabase.auth.updateUser({ data: { avatar_url: null } });
         }
         setUploadingAvatar(false);
       };
@@ -156,7 +186,7 @@ export function ProfileSection() {
   };
 
   const startCamera = async () => {
-    setShowOptions(false);
+    setShowActionsModal(false);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
       setCameraStream(stream);
@@ -185,19 +215,38 @@ export function ProfileSection() {
       const startX = (video.videoWidth - size) / 2;
       const startY = (video.videoHeight - size) / 2;
       
-      canvas.width = 150;
-      canvas.height = 150;
+      const TARGET_SIZE = 500;
+      canvas.width = TARGET_SIZE;
+      canvas.height = TARGET_SIZE;
       const ctx = canvas.getContext("2d");
       
       if (ctx) {
-        ctx.drawImage(video, startX, startY, size, size, 0, 0, 150, 150);
-        const base64Avatar = canvas.toDataURL("image/webp", 0.7);
+        ctx.drawImage(video, startX, startY, size, size, 0, 0, TARGET_SIZE, TARGET_SIZE);
+        const base64Avatar = canvas.toDataURL("image/webp", 0.85);
         
         stopCamera();
         setUploadingAvatar(true);
         setAvatarUrl(base64Avatar);
-        await supabase.auth.updateUser({ data: { avatar_url: base64Avatar } });
-        await syncWithCommunity();
+
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session) {
+            const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+            await fetch(`${API_BASE}/api/v1/community/profile/update`, {
+              method: "PUT",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${session.access_token}`
+              },
+              body: JSON.stringify({ avatar_url: base64Avatar })
+            });
+          }
+        } catch (err) {
+          console.error("Failed to update database profile avatar from camera:", err);
+        }
+
+        // Clear auth metadata to avoid HTTP 431
+        await supabase.auth.updateUser({ data: { avatar_url: null } });
         setUploadingAvatar(false);
       }
     }
@@ -264,7 +313,7 @@ export function ProfileSection() {
           <div 
             onClick={handleAvatarClick}
             className="relative w-16 h-16 rounded-full bg-[var(--gold-royal)]/20 border-2 border-[var(--gold-royal)]/40 flex items-center justify-center text-[var(--gold-bright)] font-nav text-xl font-bold tracking-wider cursor-pointer group overflow-hidden"
-            title="Click once to view, double click to change"
+            title="Click to view or change profile picture"
           >
             {uploadingAvatar ? (
               <Loader2 className="w-5 h-5 animate-spin text-[var(--gold-bright)]" />
@@ -400,61 +449,131 @@ export function ProfileSection() {
             </button>
             
             <p className="absolute bottom-10 text-white/50 text-sm font-body font-medium tracking-wide">
-              Double-click profile to change photo
+              Click background or close button to return
             </p>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Profile Options Modal */}
+      {/* Profile Actions Modal */}
       <AnimatePresence>
-        {showOptions && (
+        {showActionsModal && (
           <motion.div 
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4"
-            onClick={() => setShowOptions(false)}
+            onClick={() => setShowActionsModal(false)}
           >
             <motion.div 
               initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, y: 20 }}
-              className="bg-[var(--maroon-black)] border border-[var(--gold-royal)]/30 rounded-2xl p-6 w-full max-w-sm shadow-xl"
+              className="bg-[var(--maroon-black)] border border-[var(--gold-royal)]/30 rounded-2xl p-6 w-full max-w-sm shadow-xl overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="font-nav text-lg text-[var(--gold-bright)] uppercase tracking-widest">Change Photo</h3>
-                <button onClick={() => setShowOptions(false)} className="text-[var(--gold-royal)]/60 hover:text-[var(--gold-bright)] transition-colors">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              
-              <div className="space-y-3">
-                <button 
-                  onClick={startCamera}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-[var(--gold-royal)]/10 text-[var(--gold-bright)] hover:bg-[var(--gold-royal)]/20 transition-colors font-body text-sm"
-                >
-                  <Camera className="w-5 h-5" /> Camera
-                </button>
-                
-                <button 
-                  onClick={() => { fileInputRef.current?.click(); setShowOptions(false); }}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-[var(--gold-royal)]/10 text-[var(--gold-bright)] hover:bg-[var(--gold-royal)]/20 transition-colors font-body text-sm"
-                >
-                  <ImageIcon className="w-5 h-5" /> Choose from Gallery / Files
-                </button>
-                
-                {avatarUrl && (
-                  <button 
-                    onClick={async () => {
-                      setAvatarUrl(null);
-                      await supabase.auth.updateUser({ data: { avatar_url: null } });
-                      await syncWithCommunity();
-                      setShowOptions(false);
-                    }}
-                    className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-red-500/20 text-red-400 hover:bg-red-500/10 transition-colors font-body text-sm mt-4"
+              <AnimatePresence mode="wait">
+                {actionsStep === "main" ? (
+                  <motion.div
+                    key="main"
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 20 }}
+                    transition={{ duration: 0.15 }}
+                    className="space-y-4"
                   >
-                    <Trash2 className="w-5 h-5" /> Remove Photo
-                  </button>
+                    <div className="flex items-center justify-between mb-2">
+                      <h3 className="font-nav text-lg text-[var(--gold-bright)] uppercase tracking-widest">Profile Picture</h3>
+                      <button onClick={() => setShowActionsModal(false)} className="text-[var(--gold-royal)]/60 hover:text-[var(--gold-bright)] transition-colors">
+                        <X className="w-5 h-5" />
+                      </button>
+                    </div>
+
+                    <div className="space-y-3">
+                      <button 
+                        onClick={() => {
+                          setEnlarged(true);
+                          setShowActionsModal(false);
+                        }}
+                        className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl bg-[var(--gold-royal)]/10 text-[var(--gold-bright)] hover:bg-[var(--gold-royal)]/20 transition-all font-body text-sm font-medium border border-[var(--gold-royal)]/10 hover:border-[var(--gold-royal)]/30"
+                      >
+                        <Eye className="w-5 h-5 text-[var(--gold-bright)]/80" /> View Profile Picture
+                      </button>
+                      
+                      <button 
+                        onClick={() => setActionsStep("change")}
+                        className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl bg-[var(--gold-royal)]/10 text-[var(--gold-bright)] hover:bg-[var(--gold-royal)]/20 transition-all font-body text-sm font-medium border border-[var(--gold-royal)]/10 hover:border-[var(--gold-royal)]/30"
+                      >
+                        <Camera className="w-5 h-5 text-[var(--gold-bright)]/80" /> Change Profile Picture
+                      </button>
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="change"
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    transition={{ duration: 0.15 }}
+                    className="space-y-4"
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <button 
+                        onClick={() => setActionsStep("main")} 
+                        className="flex items-center gap-1 text-[var(--gold-royal)]/80 hover:text-[var(--gold-bright)] transition-colors text-sm font-nav uppercase tracking-wider"
+                      >
+                        <ChevronLeft className="w-4 h-4" /> Back
+                      </button>
+                      <button onClick={() => setShowActionsModal(false)} className="text-[var(--gold-royal)]/60 hover:text-[var(--gold-bright)] transition-colors">
+                        <X className="w-5 h-5" />
+                      </button>
+                    </div>
+
+                    <h3 className="font-nav text-base text-[var(--gold-bright)] uppercase tracking-widest mb-1">Change Picture</h3>
+
+                    <div className="space-y-3">
+                      <button 
+                        onClick={startCamera}
+                        className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-[var(--gold-royal)]/10 text-[var(--gold-bright)] hover:bg-[var(--gold-royal)]/20 transition-all font-body text-sm border border-[var(--gold-royal)]/10 hover:border-[var(--gold-royal)]/30"
+                      >
+                        <Camera className="w-5 h-5 text-[var(--gold-bright)]/80" /> Take Photo
+                      </button>
+                      
+                      <button 
+                        onClick={() => { fileInputRef.current?.click(); setShowActionsModal(false); }}
+                        className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-[var(--gold-royal)]/10 text-[var(--gold-bright)] hover:bg-[var(--gold-royal)]/20 transition-all font-body text-sm border border-[var(--gold-royal)]/10 hover:border-[var(--gold-royal)]/30"
+                      >
+                        <ImageIcon className="w-5 h-5 text-[var(--gold-bright)]/80" /> Choose from Gallery / Files
+                      </button>
+                      
+                      {avatarUrl && (
+                        <button 
+                          onClick={async () => {
+                            setAvatarUrl(null);
+                            try {
+                              const { data: { session } } = await supabase.auth.getSession();
+                              if (session) {
+                                const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+                                await fetch(`${API_BASE}/api/v1/community/profile/update`, {
+                                  method: "PUT",
+                                  headers: {
+                                    "Content-Type": "application/json",
+                                    Authorization: `Bearer ${session.access_token}`
+                                  },
+                                  body: JSON.stringify({ avatar_url: null })
+                                });
+                              }
+                            } catch (err) {
+                              console.error("Failed to clear database avatar:", err);
+                            }
+                            await supabase.auth.updateUser({ data: { avatar_url: null } });
+                            setShowActionsModal(false);
+                          }}
+                          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-red-500/20 text-red-400 hover:bg-red-500/10 transition-colors font-body text-sm mt-4"
+                        >
+                          <Trash2 className="w-5 h-5" /> Remove Photo
+                        </button>
+                      )}
+                    </div>
+                  </motion.div>
                 )}
-              </div>
+              </AnimatePresence>
             </motion.div>
           </motion.div>
         )}

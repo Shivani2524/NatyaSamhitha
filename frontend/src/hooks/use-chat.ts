@@ -9,7 +9,7 @@ import { getUserId } from "@/lib/user-id";
  * Direct backend URL for streaming — bypasses Next.js rewrite proxy
  * to avoid response buffering in development.
  */
-const API_BASE = typeof window !== "undefined" ? "" : (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000");
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
 export function useChat() {
   const { activeSessionId, sessions, addMessageToSession, updateMessageInSession } = useAppStore();
@@ -27,7 +27,7 @@ export function useChat() {
     const session = store.sessions[currentSessionId];
     const history = session
       ? session.messages
-          .filter((m) => !m.isLoading)
+          .filter((m) => !m.isLoading && (m.role === "user" || m.role === "assistant"))
           .map((m) => ({ role: m.role, content: m.content }))
       : [];
 
@@ -200,20 +200,22 @@ export function useChat() {
 
     const store = useAppStore.getState();
     
+    // Capture history before this edited message
+    const session = store.sessions[currentSessionId];
+    const messageIndex = session ? session.messages.findIndex((m) => m.id === messageId) : -1;
+    const historyMessages = messageIndex !== -1 ? session.messages.slice(0, messageIndex) : [];
+    const history = historyMessages
+      .filter((msg) => !msg.isLoading && (msg.role === "user" || msg.role === "assistant"))
+      .map((msg) => ({
+        role: msg.role,
+        content: msg.content,
+      }));
+
     // 1. Truncate session messages up to this user message (inclusive)
     store.truncateSessionMessages(currentSessionId, messageId);
     
     // 2. Update the user message content with the new query
     store.updateMessageInSession(currentSessionId, messageId, { content: newQuery });
-
-    // 2b. Extract history (all messages before the edited one)
-    const session = store.sessions[currentSessionId];
-    const history = session
-      ? session.messages
-          .slice(0, -1) // exclude the last message which is the updated user message
-          .filter((m) => !m.isLoading)
-          .map((m) => ({ role: m.role, content: m.content }))
-      : [];
 
     // 3. Create and append a new assistant message placeholder
     const assistantMessageId = (Date.now() + 1).toString();
