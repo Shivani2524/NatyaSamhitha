@@ -1,7 +1,7 @@
 """
-AI Core Module — Natya Samhitha
+AI Core Module — Natya Samhita
 ================================
-Standalone AI/LLM pipeline for the Natya Samhitha platform.
+Standalone AI/LLM pipeline for the Natya Samhita platform.
 This module is fully independent and has ZERO imports from the backend.
 
 Public API:

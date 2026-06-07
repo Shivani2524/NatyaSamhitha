@@ -199,7 +199,7 @@ function HastaBorderStrip({
                     <img
                       src={img}
                       alt={`Hasta ${idx}`}
-                      className="w-full h-full object-contain mix-blend-screen opacity-85 transition-opacity duration-300 group-hover/hasta:opacity-100"
+                      className="w-full h-full object-contain mix-blend-normal dark:mix-blend-screen opacity-85 transition-opacity duration-300 group-hover/hasta:opacity-100"
                       draggable={false}
                     />
                   </div>
@@ -219,7 +219,7 @@ function HastaBorderStrip({
                     <img
                       src={img}
                       alt={`Hasta ${idx}`}
-                      className="w-full h-full object-contain mix-blend-screen opacity-85 transition-opacity duration-300 group-hover/hasta:opacity-100"
+                      className="w-full h-full object-contain mix-blend-normal dark:mix-blend-screen opacity-85 transition-opacity duration-300 group-hover/hasta:opacity-100"
                       draggable={false}
                     />
                   </div>

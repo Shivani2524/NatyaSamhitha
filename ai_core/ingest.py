@@ -1,5 +1,5 @@
 """
-PDF Ingestion Pipeline for Natya Samhitha
+PDF Ingestion Pipeline for Natya Samhita
 
 This script:
 1. Converts PDF pages to images using PyMuPDF

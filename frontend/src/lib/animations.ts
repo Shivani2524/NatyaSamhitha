@@ -1,5 +1,5 @@
 /**
- * Natya Samhitha — Shared Framer Motion Animation Variants
+ * Natya Samhita — Shared Framer Motion Animation Variants
  *
  * Easing curves inspired by silk draping and temple architecture.
  * Use these throughout the application for consistent sacred motion.

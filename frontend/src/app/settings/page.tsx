@@ -64,7 +64,7 @@ export default function SettingsPage() {
           </button>
         )}
         <button
-          onClick={() => router.back()}
+          onClick={() => router.push("/")}
           className="p-2 rounded-lg text-[var(--gold-bright)] hover:bg-[var(--glass-gold)] transition-colors"
           aria-label="Back"
         >

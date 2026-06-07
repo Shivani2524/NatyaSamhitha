@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Clock, History, Plus, X, Menu, Bookmark, Trash2, ChevronDown, ChevronUp, Settings, Shield, Bug, Users } from "lucide-react";
@@ -23,6 +24,7 @@ export function Sidebar() {
   } = useAppStore();
   const [savedOpen, setSavedOpen] = useState(true);
   const [isAdminUser, setIsAdminUser] = useState(false);
+
 
   // Check if user has an admin role for the admin portal link
   useEffect(() => {
@@ -109,13 +111,18 @@ export function Sidebar() {
             </button>
             <Link
               href="/"
-              className="group"
+              className="group flex items-center"
               aria-label="Natya Samhita Home"
               onClick={() => typeof window !== "undefined" && window.innerWidth < 768 && setSidebarOpen(false)}
             >
-              <span className="font-nav text-[1rem] tracking-[0.1em] uppercase text-[var(--gold-bright)] font-bold">
-                Natya Samhita
-              </span>
+              <Image
+                src="/Natya Samhita heading.png"
+                alt="Natya Samhita"
+                width={150}
+                height={47}
+                className="object-contain h-[44px] w-auto"
+                priority
+              />
             </Link>
           </div>
 

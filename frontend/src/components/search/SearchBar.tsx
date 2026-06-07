@@ -130,7 +130,7 @@ export function SearchBar({
           ${
             compact
               ? "px-3 py-2 glass-card"
-              : `px-4 py-2.5 bg-[var(--maroon-light)]
+              : `px-4 py-2.5 bg-[var(--search-bg)] backdrop-blur-md
                  spun-gold-border
                  shadow-lg shadow-[var(--shadow-deep)]
                  focus-within:shadow-[0_0_0_4px_var(--glow-gold),0_0_32px_var(--glow-diya)]`
@@ -192,8 +192,8 @@ export function SearchBar({
             font-body
             ${
               compact
-                ? "ml-2 text-sm text-[var(--gold-royal)] placeholder:text-[var(--gold-royal)]/50"
-                : "ml-3 text-base text-[var(--gold-royal)] placeholder:text-[var(--gold-royal)]/50"
+                ? "ml-2 text-sm text-[var(--search-text)] placeholder:text-[var(--search-placeholder)]"
+                : "ml-3 text-base text-[var(--search-text)] placeholder:text-[var(--search-placeholder)]"
             }
           `}
         />

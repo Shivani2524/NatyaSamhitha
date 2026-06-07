@@ -144,15 +144,20 @@
   --shloka-box-text: #120F01; /* Dark text for dark theme */
   --inverted-bg: #F0DFC0;
   --inverted-text: #160F0B;
+
+  /* Search Portal */
+  --search-bg:          rgba(32, 22, 16, 0.95);
+  --search-text:        #E8D5A3;
+  --search-placeholder: rgba(232, 213, 163, 0.5);
 }
 
 /* ─── Light Theme Override ─── */
 html.light {
   /* Core palette — warm parchment & sandalwood brown */
-  --maroon-black:   #FBF3E4;
-  --maroon-deep:    #F5ECD8;
-  --maroon-rich:    #E8D5A3;
-  --maroon-light:   #E8D5A3;
+  --maroon-black:   #DFB088;
+  --maroon-deep:    #EAD2B8;
+  --maroon-rich:    #C29468;
+  --maroon-light:   #B5875B;
 
   /* Gold & Accents stay rich */
   --gold-bright:    #8B6914;
@@ -160,15 +165,16 @@ html.light {
   --gold-pale:      #6B4F10;
   --bronze-temple:  #705510;
 
+  /* Text colors on light theme remain very dark brown for contrast */
   --cream-warm:     #2A1B0E;
   --cream-light:    #3A2514;
 
-  /* Glass effects — subtle */
+  /* Glass effects — warm sandalwood glass */
   --glass-gold:     rgba(139, 105, 20, 0.08);
-  --glass-maroon:   rgba(251, 243, 228, 0.90);
-  --glass-maroon-65: rgba(251, 243, 228, 0.75);
+  --glass-maroon:   rgba(223, 176, 136, 0.90);
+  --glass-maroon-65: rgba(223, 176, 136, 0.75);
 
-  /* Glow effects — toned down for light */
+  /* Glow effects — warm golden light */
   --glow-gold:      rgba(139, 105, 20, 0.2);
   --glow-diya:      rgba(200, 120, 40, 0.12);
 
@@ -180,39 +186,47 @@ html.light {
   --shloka-box-text: #FFFFFF; /* White text for light theme */
 
   /* shadcn/ui tokens */
-  --background: #FBF3E4;
+  --background: #DFB088;
   --foreground: #2A1B0E;
-  --card: #F5ECD8;
+  --card: #EAD2B8;
   --card-foreground: #2A1B0E;
-  --popover: #F5ECD8;
+  --popover: #EAD2B8;
   --popover-foreground: #2A1B0E;
   --primary: #8B6914;
-  --primary-foreground: #FBF3E4;
-  --secondary: #F0E6D0;
+  --primary-foreground: #DFB088;
+  --secondary: #E3BFA0;
   --secondary-foreground: #2A1B0E;
-  --muted: #F0E6D0;
+  --muted: #E3BFA0;
   --muted-foreground: #8B6914;
-  --accent: #F0E6D0;
+  --accent: #E3BFA0;
   --accent-foreground: #2A1B0E;
-  --border: #E0D0B0;
-  --input: #E0D0B0;
+  --border: #B5875B;
+  --input: #B5875B;
   --ring: #8B6914;
 
   /* Sidebar */
-  --sidebar: #F5ECD8;
+  --sidebar: #EAD2B8;
   --sidebar-foreground: #3A2514;
   --sidebar-primary: #8B6914;
-  --sidebar-primary-foreground: #FBF3E4;
-  --sidebar-accent: #F0E6D0;
+  --sidebar-primary-foreground: #DFB088;
+  --sidebar-accent: #E3BFA0;
   --sidebar-accent-foreground: #2A1B0E;
-  --sidebar-border: #E0D0B0;
+  --sidebar-border: #B5875B;
   --sidebar-ring: #8B6914;
 
-  --divider-color: #E0D0B0;
+  --divider-color: #B5875B;
   --link-color: #8B4513;
-  --highlight-bg: #F0E6D0;
+  --highlight-bg: #E3BFA0;
   --inverted-bg: #462C17;
   --inverted-text: #F0DFC0;
+
+  /* Search Portal */
+  --search-bg:          rgba(253, 246, 226, 0.85);
+  --search-text:        #2A1B0E;
+  --search-placeholder: rgba(42, 27, 14, 0.5);
+  --spun-gold-start:    rgba(139, 105, 20, 0.4);
+  --spun-gold-mid:      rgba(139, 105, 20, 0.15);
+  --spun-gold-end:      rgba(139, 105, 20, 0);
 }
 
 @layer base {
@@ -220,7 +234,7 @@ html.light {
     @apply border-border outline-ring/50;
   }
   body {
-    background: var(--background) url('/NS%20dark%20.jpg') no-repeat center center fixed;
+    background: #080400 url('/nataraj-dark-background-v5.png') no-repeat center center fixed;
     background-size: cover;
     color: #F0DFC0;
     font-family: var(--font-body), serif;
@@ -228,7 +242,7 @@ html.light {
     -webkit-font-smoothing: antialiased;
   }
   html.light body {
-    background: var(--background) url('/NS%20ligh.jpg') no-repeat center center fixed;
+    background: linear-gradient(rgba(42, 27, 14, 0.08), rgba(42, 27, 14, 0.08)), #DFB088 url('/nataraj-light-background-v5.png') no-repeat center center fixed;
     background-size: cover;
     color: #2A1B0E;
   }
@@ -359,11 +373,11 @@ html.light .glass-maroon {
   background: var(--background);
 }
 html.light .glass-card {
-  background: #FFFFFF;
+  background: var(--card);
   border-color: rgba(139, 105, 20, 0.2);
 }
 html.light .manuscript-page {
-  background: #FBF3E4;
+  background: #FDF6E2;
   color: #2A1B0E;
 }
 html.light ::selection {
@@ -647,7 +661,7 @@ html.light .ai-response .comparison-table tbody tr:hover {
   white-space: normal;
   opacity: 0;
   pointer-events: none;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.1s cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 100;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(184, 134, 11, 0.2);
   text-align: left;
@@ -682,7 +696,6 @@ html.light .ai-response .comparison-table tbody tr:hover {
 .term-tooltip:focus .tooltip-content {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
-  transition-delay: 1s;
 }
 
 /* ─── Bob animation for topic chips ─── */
@@ -994,4 +1007,65 @@ input:-webkit-autofill:active {
   -webkit-box-shadow: 0 0 0 30px rgba(25, 2, 2, 0.95) inset !important;
   -webkit-text-fill-color: #ffe9a0 !important;
   transition: background-color 5000s ease-in-out 0s;
+}
+
+/* ─── Hero Section Responsive Layout ─── */
+.hero-content-container {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+}
+
+/* Default mobile/small viewports: keep it higher up so it doesn't overflow */
+@media (max-height: 600px) {
+  .hero-content-container {
+    top: calc(50% + 1cm);
+  }
+}
+
+/* Viewports around 601px - 750px (e.g. 1317x649 viewport) */
+@media (min-height: 601px) and (max-height: 750px) {
+  .hero-content-container {
+    top: calc(50% + 2cm);
+  }
+}
+
+/* Viewports around 751px - 900px */
+@media (min-height: 751px) and (max-height: 900px) {
+  .hero-content-container {
+    top: calc(50% + 3cm);
+  }
+}
+
+/* Large viewports: 3 to 5 cm below the half-way line */
+@media (min-height: 901px) {
+  .hero-content-container {
+    top: calc(50% + 4cm);
+  }
+}
+
+/* Responsive search bar spacing */
+.hero-search-wrapper {
+  width: 100%;
+}
+@media (max-height: 600px) {
+  .hero-search-wrapper {
+    margin-top: 0.5rem; /* 8px */
+  }
+}
+@media (min-height: 601px) and (max-height: 750px) {
+  .hero-search-wrapper {
+    margin-top: 1rem; /* 16px */
+  }
+}
+@media (min-height: 751px) {
+  .hero-search-wrapper {
+    margin-top: 1.5rem; /* 24px */
+  }
 }

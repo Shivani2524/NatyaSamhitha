@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Batch Ingestion Script for Natya Samhitha
+Batch Ingestion Script for Natya Samhita
 
 Processes all PDF files in the data/ folder through the Vision OCR pipeline.
 Each PDF is converted to images, sent to Claude Sonnet for extraction,
