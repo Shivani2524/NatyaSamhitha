@@ -41,7 +41,7 @@ export function ResultCard({ shloka, index }: ResultCardProps) {
 
         {/* Shloka text (Sanskrit & English in one line, gold color) */}
         {(shloka.sanskrit || shloka.shloka_iast || shloka.transliteration) && (
-          <div className="mb-4 p-3 rounded-xl border border-yellow-600/30" style={{ backgroundColor: "var(--sidebar)", color: "var(--gold-bright)" }}>
+          <div className="mb-4 p-3 rounded-xl border border-yellow-600/30" style={{ backgroundColor: "var(--background)", color: "var(--gold-bright)" }}>
             <p className="font-medium text-center flex flex-wrap justify-center items-center gap-x-2.5">
               {shloka.sanskrit && (
                 <span className="font-serif text-lg font-bold" style={{ color: "var(--gold-bright)" }}>

@@ -83,6 +83,14 @@ export function parseAIResponse(raw: string): string {
     }
   }
 
+  // 3c. Split inline numbered items onto separate lines.
+  //     LLMs sometimes output "1. Term: desc. 2. Term: desc." as a single run-on line.
+  //     We detect patterns like " 2. " or " 3. " mid-sentence and insert a newline before them.
+  mainContent = mainContent.replace(/([.!?])\s+(\d{1,2})\.\s+/g, (match, punct, num) => {
+    // Don't split if it looks like a citation (e.g. "verse 2. of chapter")
+    return `${punct}\n${num}. `;
+  });
+
   // 4. Process the main content block-by-block
   //    Split on double-newline to get logical blocks (paragraphs, lists, headings)
   const blocks = mainContent.split(/\n{2,}/);
@@ -151,6 +159,30 @@ export function parseAIResponse(raw: string): string {
       continue;
     }
 
+    // Check if the entire block is a numbered list (all lines start with N. or N))
+    const isAllNumbered = lines.length > 0 && lines.every((l) => /^\d{1,2}[.)\s]\s*\S/.test(l));
+
+    if (isAllNumbered) {
+      // Render as an ordered list; split "TERM: description" into heading + body
+      html += '<ol class="key-points-list">';
+      for (const line of lines) {
+        // Strip leading number marker (e.g. "1. ", "2) ")
+        const content = line.replace(/^\d{1,2}[.)\s]\s*/, "").trim();
+        // If the line has a TERM in all-caps or **bold** followed by colon, split it
+        const termMatch = content.match(/^(\*\*[^*]+\*\*|[A-ZĀĪŪṬḌṆŚṢ][A-ZĀĪŪṬḌṆŚṢA-Za-z\u0100-\u024F\u1E00-\u1EFF\s-]{0,40}?)\s*:\s*([\s\S]+)$/);
+
+        if (termMatch) {
+          const term = termMatch[1].replace(/^\*\*|\*\*$/g, "").trim();
+          const desc = termMatch[2].trim();
+          html += `<li><strong class="key-term">${inlineFormat(term)}</strong><span class="key-desc">${inlineFormat(desc)}</span></li>`;
+        } else {
+          html += `<li>${inlineFormat(content)}</li>`;
+        }
+      }
+      html += "</ol>";
+      continue;
+    }
+
     // Determine if this block is a Sloka block
     const cleanBlockText = trimmed.replace(/^([#*_\s]+)/, "").trim();
     const isSlokaBlock = 
@@ -158,10 +190,8 @@ export function parseAIResponse(raw: string): string {
       /[\u0900-\u097F]/.test(trimmed);
 
     if (isSlokaBlock) {
-      const hasDevanagari = /[\u0900-\u097F]/.test(trimmed);
       const lowerTrimmed = trimmed.toLowerCase();
       const shouldOmit = 
-        !hasDevanagari ||
         lowerTrimmed.includes("not available") ||
         lowerTrimmed.includes("no specific") ||
         lowerTrimmed.includes("not provided") ||

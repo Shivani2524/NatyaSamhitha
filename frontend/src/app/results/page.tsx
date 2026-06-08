@@ -338,14 +338,14 @@ function ChatMessageBubble({
       animate={{ opacity: 1, y: 0 }}
       className="flex justify-center mb-8 w-full"
     >
-      <div className="relative w-full max-w-4xl group">
+      <div className="relative w-full max-w-4xl group flex flex-col gap-6">
         <div
           className="
             w-full flex flex-col
             rounded-2xl overflow-visible
             bg-[var(--card)]
             border border-[var(--gold-royal)]/20
-            shadow-[0_20px_50px_-10px_rgba(0,0,0,0.5)]
+            shadow-[0_20px_50px_-10px_rgba(0,0,0,0.25)]
             px-6 py-6 sm:px-8 sm:py-8
             relative z-20
           "
@@ -395,6 +395,10 @@ function ChatMessageBubble({
             />
           )}
         </div>
+
+        {msg.slokas && msg.slokas.length > 0 && (
+          <ConsolidatedSlokaBox slokas={msg.slokas} />
+        )}
       </div>
     </motion.div>
   );
@@ -581,7 +585,7 @@ function ChatUI() {
         <HastaBorderStrip 
           allImages={leftImages} 
           direction="down" 
-          className="hidden md:flex bg-[var(--background)] shadow-[4px_0_30px_rgba(0,0,0,0.3)]" 
+          className="hidden md:flex bg-transparent" 
         />
 
       {/* Nataraja background watermark */}
@@ -668,7 +672,7 @@ function ChatUI() {
       {/* Search Bar Area (Pinned to Bottom of center panel) */}
       <div className="absolute bottom-6 left-0 right-0 z-50 pointer-events-none flex justify-center w-full px-4">
         <div className="w-full max-w-sm pointer-events-auto">
-          <div className="bg-[var(--sidebar)] border border-[var(--gold-royal)]/20 p-1.5 rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.6)]">
+          <div className="bg-[var(--background)]/90 backdrop-blur-md border border-[var(--gold-royal)]/20 p-1.5 rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.25)]">
             <SearchBar
               compact
               autoFocus
@@ -685,7 +689,7 @@ function ChatUI() {
       <HastaBorderStrip 
         allImages={rightImages} 
         direction="up" 
-        className="hidden md:flex bg-[var(--background)] shadow-[-4px_0_30px_rgba(0,0,0,0.3)]" 
+        className="hidden md:flex bg-transparent" 
       />
       </div>
     </div>

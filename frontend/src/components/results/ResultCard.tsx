@@ -79,7 +79,7 @@ const renderExplanation = (text: string) => {
           <div key={`shloka-${i}`}>
             <div 
               className="p-3 rounded-md my-3 border border-yellow-600/30 text-center"
-              style={{ backgroundColor: "var(--sidebar)", color: "var(--gold-bright)" }}
+              style={{ backgroundColor: "var(--background)", color: "var(--gold-bright)" }}
             >
               <p className="font-medium inline-flex flex-wrap justify-center items-center gap-x-2.5">
                 {shlokaText && (
@@ -182,7 +182,7 @@ export function ResultCard({ sloka, index }: ResultCardProps) {
             animate="visible"
             transition={{ delay: index * 0.12 + 0.2 }}
             className="sacred-content mb-6 p-5 sm:p-6 rounded-xl border border-[#5A0606] relative overflow-hidden"
-            style={{ backgroundColor: "var(--sidebar)" }}
+            style={{ backgroundColor: "var(--background)" }}
           >
             {/* Subtle light effect inside the sloka box */}
             <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/5 to-transparent pointer-events-none" />

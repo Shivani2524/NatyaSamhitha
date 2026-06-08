@@ -72,7 +72,7 @@ export function TopicChips({ onSuggestionTap }: TopicChipsProps) {
             onClick={() => onSuggestionTap(topic)}
             className="
               px-5 py-2.5 rounded-full
-              bg-[var(--sidebar)]
+              bg-transparent
               border border-[var(--gold-royal)]/40
               font-body text-xs sm:text-sm font-semibold tracking-wide
               text-[var(--gold-bright)]
@@ -98,7 +98,7 @@ export function TopicChips({ onSuggestionTap }: TopicChipsProps) {
             onClick={() => onSuggestionTap(topic)}
             className="
               px-5 py-2.5 rounded-full
-              bg-[var(--sidebar)]
+              bg-transparent
               border border-[var(--gold-royal)]/40
               font-body text-xs sm:text-sm font-semibold tracking-wide
               text-[var(--gold-bright)]
