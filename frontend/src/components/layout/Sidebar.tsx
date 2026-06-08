@@ -313,7 +313,6 @@ export function Sidebar() {
           {/* Footer Area */}
           <div
             className="p-5 border-t border-[var(--gold-royal)]/10 shrink-0 space-y-3"
-            style={{ backgroundColor: "var(--sidebar)" }}
           >
             {isAdminUser && (
               <a

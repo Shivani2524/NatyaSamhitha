@@ -14,96 +14,111 @@ interface ConsolidatedSlokaBoxProps {
 }
 
 function isAcademicCommentary(text: string): boolean {
-  if (!text) return false;
-  const lowercase = text.toLowerCase();
-  
-  const indicators = [
-    "reads differently",
-    "reads as",
-    "not clear",
-    "explains these",
-    "explains this",
-    "explains as follows",
-    "connected with this word",
-    "variant reading",
-    "manuscript",
-    "footnote",
-    "ed. p.",
-    "see oka",
-    "jivananda",
-    "sivarama",
-    "tripathi",
-    "subandhu",
-    "vāsavadattā",
-  ];
-  
-  let matchCount = 0;
-  for (const indicator of indicators) {
-    if (lowercase.includes(indicator)) {
-      matchCount++;
-    }
-  }
-  
-  if (/\([^)]*\b(?:ed|p|pp)\b[^)]*\)/i.test(lowercase)) {
-    matchCount++;
-  }
-  
-  return matchCount >= 1;
+  if (!text) return true;
+  const cleaned = cleanTranslation(text);
+  return cleaned.length < 10;
 }
 
 function cleanTranslation(text: string): string {
   if (!text) return "";
-  
-  let cleaned = text;
 
-  // 1. Remove academic annotations and footnotes
-  // Remove superscripts
-  cleaned = cleaned.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, "");
+  // Footnote coordinate marker regex: e.g. "55-56 (C.56-57; K.53-54)."
+  const coordPattern = /\b\d+(?:-\d+)?\s*\([^)]*\b(?:[CKX]\.?|K\.\w+|[CKX]\s*[IVX]+|[CKX]\s*vīmara)\b[^)]*\)\.?/gi;
 
-  // Remove patterns like "K reads 88b differently." or "K reads differently..."
-  cleaned = cleaned.replace(/[A-Z]\s+reads\s+\w+\s+differently\.?/gi, "");
-  cleaned = cleaned.replace(/[A-Z]\s+reads\s+differently\.?/gi, "");
+  // Split the entire text by these coordinate markers
+  const parts = text.split(coordPattern);
 
-  // Remove patterns like "Cf. Lévi, p.61."
-  cleaned = cleaned.replace(/Cf\.\s+[A-Za-z]+,\s+p\.\d+\.?/g, "");
-  // General "Cf. [Text]"
-  cleaned = cleaned.replace(/Cf\.\s+[A-Z][a-z]+[a-zA-Z\s,.\d]+/g, "");
-
-  // Remove manuscript variations like "savitarkam, C. (savikalpam, K.)"
-  cleaned = cleaned.replace(/[a-z]+,\s+[A-Z]\.\s*\([^)]*\)\.?/gi, "");
-  cleaned = cleaned.replace(/[a-z]+,\s+[A-Z]\s*\([^)]*\)\.?/gi, "");
-  cleaned = cleaned.replace(/[a-z]+\s+[A-Z]\s*\([^)]*\)\.?/gi, "");
-
-  // Remove coordinate ranges/verse references like "88-90 (C.84-85; KXXV.93-94)." or "90-91 (C.86, K.XXV.95)."
-  cleaned = cleaned.replace(/\d+-\d+\s*\([^)]*\)\.?/g, "");
-  cleaned = cleaned.replace(/\d+-\d+\.?/g, "");
-
-  // Remove empty parentheses left over
-  cleaned = cleaned.replace(/\(\s*\)/g, "");
-
-  // 2. Remove specific academic commentary prefixes
-  cleaned = cleaned.replace(/But all this does not seem to fit in well with the examples of the \w+ available in extant dramas\.?/gi, "");
-
-  // 3. Clean up formatting: multiple spaces, dots, dangling punctuation
-  cleaned = cleaned.replace(/\s+/g, " ");
-  cleaned = cleaned.trim();
-
-  // If the result is empty or too short, return the original text but stripped of footnote symbols
-  if (cleaned.length < 10) {
-    return text.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, "").trim();
+  const subParts: string[] = [];
+  for (const part of parts) {
+    // Split by verse starts: e.g. "78. As"
+    const verseParts = part.split(/(?=\b\d+(?:-\d+)?\.\s+[A-Z])/);
+    for (const vp of verseParts) {
+      const trimmed = vp.trim();
+      if (trimmed) {
+        subParts.push(trimmed);
+      }
+    }
   }
 
-  return cleaned;
+  const cleanedLines: string[] = [];
+  let prevDropped = false;
+
+  for (const line of subParts) {
+    const cleaned = line.trim();
+    if (!cleaned) continue;
+
+    const isVerse = /^\d+(?:-\d+)?\.\s+[A-Z]/.test(cleaned);
+
+    const isFootnoteStart = 
+      /^[⁰¹²³⁴⁵⁶⁷⁸⁹*†‡]/.test(cleaned) ||
+      /^[CKX]\b\.?\s+(?:omits|reads|has)\b/i.test(cleaned) ||
+      /^(?:cf|see|read|reads|omits|has)\b/i.test(cleaned) ||
+      /^\d+\s*note\.?$/i.test(cleaned) ||
+      /^\d+\.?$/.test(cleaned);
+
+    const lowercase = cleaned.toLowerCase();
+    const isAcademic = 
+      lowercase.includes("reads differently") ||
+      lowercase.includes("reads as") ||
+      lowercase.includes("variant reading") ||
+      lowercase.includes("manuscript") ||
+      lowercase.includes("footnote") ||
+      lowercase.includes("sensible warning") ||
+      lowercase.includes("ms.") || lowercase.includes("mss.") ||
+      /^(?:dr|sd|nl|bhp)\b\.?\s*\b[ivx\d]/i.test(lowercase);
+
+    let shouldDrop = (isFootnoteStart || isAcademic) && !isVerse;
+
+    if (!shouldDrop && !isVerse && prevDropped) {
+      const firstChar = cleaned[0] || "";
+      const isFirstCharLower = firstChar === firstChar.toLowerCase() && firstChar !== firstChar.toUpperCase();
+      if (isFirstCharLower || ".,;:-([{)'\"".includes(firstChar)) {
+        shouldDrop = true;
+      }
+    }
+
+    if (shouldDrop) {
+      prevDropped = true;
+      continue;
+    }
+
+    prevDropped = false;
+
+    // Inline cleanups
+    let inlineCleaned = cleaned;
+    inlineCleaned = inlineCleaned.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹*†‡]/g, "");
+    inlineCleaned = inlineCleaned.replace(/\b\([^)]*\b(?:[CKX]\.?|K\.\w+|[CKX]\s*[IVX]+)\b[^)]*\)\.?/gi, "");
+    inlineCleaned = inlineCleaned.replace(/[a-z]+,\s+[A-Z]\b\.?\s*\([^)]*\)\.?/gi, "");
+    inlineCleaned = inlineCleaned.replace(/[a-z]+,\s+[A-Z]\b\s*\([^)]*\)\.?/gi, "");
+    inlineCleaned = inlineCleaned.replace(/[a-z]+\s+[A-Z]\b\s*\([^)]*\)\.?/gi, "");
+    inlineCleaned = inlineCleaned.replace(/\(\s*\)/g, "");
+    inlineCleaned = inlineCleaned.replace(/\[\s*\]/g, "");
+
+    inlineCleaned = inlineCleaned.replace(/\s+/g, " ").trim();
+    if (inlineCleaned) {
+      cleanedLines.push(inlineCleaned);
+    }
+  }
+
+  const result = cleanedLines.join(" ").replace(/\s+/g, " ").trim();
+
+  if (result.length < 10) {
+    const fallback = text.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹*†‡]/g, "");
+    return fallback.replace(/\s+/g, " ").trim();
+  }
+
+  return result;
 }
 
 export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
   const { scriptMode } = useAppStore();
 
-  // Filter only the unique slokas that have at least Devanagari or IAST text
+  // Filter only the unique slokas that have at least Devanagari, IAST, or Translation
   const validSlokas = slokas.filter(
     (s) =>
       (s.sanskrit && s.sanskrit.trim().length > 0) ||
-      (s.shloka_iast && s.shloka_iast.trim().length > 0)
+      (s.shloka_iast && s.shloka_iast.trim().length > 0) ||
+      (s.translation && s.translation.trim().length > 0)
   );
 
   const hasSlokas = validSlokas.length > 0;
@@ -172,24 +187,26 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
                   )}
 
                   {/* The Sacred Sanskrit Text Frame */}
-                  <div className="sacred-content p-6 sm:p-8 rounded-xl bg-black/25 border border-[#5A0606] relative overflow-hidden shadow-inner">
-                    <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/5 via-transparent to-transparent pointer-events-none" />
-                    <p
-                      className={`
-                        ${isDevanagari ? "font-sanskrit text-2xl sm:text-3xl md:text-4xl leading-[2.2]" : "font-body text-lg sm:text-xl md:text-2xl leading-[1.9] italic"}
-                        text-[#C9A84C] font-medium text-center
-                        whitespace-pre-wrap break-words tracking-wide relative z-10 max-w-full overflow-hidden
-                      `}
-                      lang={isDevanagari ? "sa" : "sa-Latn"}
-                      style={{
-                        textShadow: "0 1px 3px rgba(200, 146, 42, 0.1), 0 0 20px rgba(244, 193, 70, 0.15)",
-                        wordBreak: "break-word",
-                        overflowWrap: "anywhere",
-                      }}
-                    >
-                      {formatShlokaText(primaryText)}
-                    </p>
-                  </div>
+                  {primaryText && primaryText.trim().length > 0 && (
+                    <div className="sacred-content p-6 sm:p-8 rounded-xl bg-black/25 border border-[#5A0606] relative overflow-hidden shadow-inner">
+                      <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-white/5 via-transparent to-transparent pointer-events-none" />
+                      <p
+                        className={`
+                          ${isDevanagari ? "font-sanskrit text-2xl sm:text-3xl md:text-4xl leading-[2.2]" : "font-body text-lg sm:text-xl md:text-2xl leading-[1.9] italic"}
+                          text-[#C9A84C] font-medium text-center
+                          whitespace-pre-wrap break-words tracking-wide relative z-10 max-w-full overflow-hidden
+                        `}
+                        lang={isDevanagari ? "sa" : "sa-Latn"}
+                        style={{
+                          textShadow: "0 1px 3px rgba(200, 146, 42, 0.1), 0 0 20px rgba(244, 193, 70, 0.15)",
+                          wordBreak: "break-word",
+                          overflowWrap: "anywhere",
+                        }}
+                      >
+                        {formatShlokaText(primaryText)}
+                      </p>
+                    </div>
+                  )}
 
                   {/* Secondary transliteration for accessibility */}
                   {scriptMode === "devanagari" && (() => {
@@ -213,13 +230,17 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
                   })()}
 
                   {/* Combined Verse Translation directly underneath */}
-                  {sloka.translation && !isAcademicCommentary(sloka.translation) && (
-                    <div className="pt-2 pb-1 text-center px-4">
-                      <p className="text-[0.95rem] sm:text-base text-[var(--text-cream)]/90 leading-relaxed font-body italic">
-                        &ldquo;{cleanTranslation(sloka.translation)}&rdquo;
-                      </p>
-                    </div>
-                  )}
+                  {(() => {
+                    const cleaned = cleanTranslation(sloka.translation || "");
+                    if (!cleaned || cleaned.length < 10) return null;
+                    return (
+                      <div className="pt-2 pb-1 text-center px-4">
+                        <p className="text-[0.95rem] sm:text-base text-[var(--text-cream)]/90 leading-relaxed font-body italic">
+                          &ldquo;{cleaned}&rdquo;
+                        </p>
+                      </div>
+                    );
+                  })()}
                 </div>
               );
             })}

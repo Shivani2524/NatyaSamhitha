@@ -92,8 +92,8 @@
   --spun-gold-end:   rgba(184, 134, 11, 0);
 
   /* Shadows */
-  --shadow-warm:    rgba(184, 134, 11, 0.15);
-  --shadow-deep:    rgba(0, 0, 0, 0.5);
+  --shadow-warm:    rgba(184, 134, 11, 0.1);
+  --shadow-deep:    rgba(0, 0, 0, 0.25);
 
   /* Text */
   --text-primary:   #FFFFFF;
@@ -154,10 +154,10 @@
 /* ─── Light Theme Override ─── */
 html.light {
   /* Core palette — warm parchment & sandalwood brown */
-  --maroon-black:   #DFB088;
-  --maroon-deep:    #EAD2B8;
-  --maroon-rich:    #C29468;
-  --maroon-light:   #B5875B;
+  --maroon-black:   #d3c3b3;
+  --maroon-deep:    #e5dcd3;
+  --maroon-rich:    #b8a99c;
+  --maroon-light:   #9a8b7e;
 
   /* Gold & Accents stay rich */
   --gold-bright:    #8B6914;
@@ -171,12 +171,16 @@ html.light {
 
   /* Glass effects — warm sandalwood glass */
   --glass-gold:     rgba(139, 105, 20, 0.08);
-  --glass-maroon:   rgba(223, 176, 136, 0.90);
-  --glass-maroon-65: rgba(223, 176, 136, 0.75);
+  --glass-maroon:   rgba(211, 195, 179, 0.90);
+  --glass-maroon-65: rgba(211, 195, 179, 0.75);
 
   /* Glow effects — warm golden light */
   --glow-gold:      rgba(139, 105, 20, 0.2);
   --glow-diya:      rgba(200, 120, 40, 0.12);
+
+  /* Shadows — warm & subtle for light theme */
+  --shadow-warm:    rgba(139, 105, 20, 0.08);
+  --shadow-deep:    rgba(42, 27, 14, 0.15);
 
   /* Text — dark on light */
   --text-primary:   #2A1B0E;
@@ -186,37 +190,37 @@ html.light {
   --shloka-box-text: #FFFFFF; /* White text for light theme */
 
   /* shadcn/ui tokens */
-  --background: #DFB088;
+  --background: #d3c3b3;
   --foreground: #2A1B0E;
-  --card: #EAD2B8;
+  --card: #e5dcd3;
   --card-foreground: #2A1B0E;
-  --popover: #EAD2B8;
+  --popover: #e5dcd3;
   --popover-foreground: #2A1B0E;
   --primary: #8B6914;
-  --primary-foreground: #DFB088;
-  --secondary: #E3BFA0;
+  --primary-foreground: #d3c3b3;
+  --secondary: #ded3c7;
   --secondary-foreground: #2A1B0E;
-  --muted: #E3BFA0;
+  --muted: #ded3c7;
   --muted-foreground: #8B6914;
-  --accent: #E3BFA0;
+  --accent: #ded3c7;
   --accent-foreground: #2A1B0E;
-  --border: #B5875B;
-  --input: #B5875B;
+  --border: #b8a99c;
+  --input: #b8a99c;
   --ring: #8B6914;
 
   /* Sidebar */
-  --sidebar: #EAD2B8;
+  --sidebar: #e5dcd3;
   --sidebar-foreground: #3A2514;
   --sidebar-primary: #8B6914;
-  --sidebar-primary-foreground: #DFB088;
-  --sidebar-accent: #E3BFA0;
+  --sidebar-primary-foreground: #d3c3b3;
+  --sidebar-accent: #ded3c7;
   --sidebar-accent-foreground: #2A1B0E;
-  --sidebar-border: #B5875B;
+  --sidebar-border: #b8a99c;
   --sidebar-ring: #8B6914;
 
-  --divider-color: #B5875B;
+  --divider-color: #b8a99c;
   --link-color: #8B4513;
-  --highlight-bg: #E3BFA0;
+  --highlight-bg: #ded3c7;
   --inverted-bg: #462C17;
   --inverted-text: #F0DFC0;
 
@@ -242,7 +246,7 @@ html.light {
     -webkit-font-smoothing: antialiased;
   }
   html.light body {
-    background: linear-gradient(rgba(42, 27, 14, 0.08), rgba(42, 27, 14, 0.08)), #DFB088 url('/nataraj-light-background-v5.png') no-repeat center center fixed;
+    background: linear-gradient(rgba(42, 27, 14, 0.08), rgba(42, 27, 14, 0.08)), #d3c3b3 url('/nataraj-light-background-v5.png') no-repeat center center fixed;
     background-size: cover;
     color: #2A1B0E;
   }
@@ -448,6 +452,59 @@ html.light ::selection {
   color: var(--gold-royal);
   font-size: 0.75rem;
 }
+
+/* Numbered key-points list (rendered for KEY POINTS numbered items) */
+.ai-response ol.key-points-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  counter-reset: kp-counter;
+}
+.ai-response ol.key-points-list li {
+  counter-increment: kp-counter;
+  position: relative;
+  padding-left: 2rem;
+  margin-bottom: 0.85rem;
+  line-height: 1.7;
+}
+.ai-response ol.key-points-list li::before {
+  content: counter(kp-counter);
+  position: absolute;
+  left: 0;
+  top: 0.05rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(184, 134, 11, 0.15);
+  border: 1px solid rgba(184, 134, 11, 0.35);
+  color: var(--gold-royal);
+  font-family: var(--font-nav), serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.ai-response ol.key-points-list li strong.key-term {
+  display: block;
+  font-family: var(--font-nav), serif;
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-royal);
+  margin-top: 0;
+  margin-bottom: 0.15rem;
+  padding-top: 0;
+  border-top: none;
+}
+.ai-response ol.key-points-list li span.key-desc {
+  display: block;
+  font-size: 1rem;
+  color: var(--text-cream);
+  line-height: 1.7;
+}
+
 .ai-response em.sanskrit-term {
   font-style: italic;
 }
@@ -663,7 +720,7 @@ html.light .ai-response .comparison-table tbody tr:hover {
   pointer-events: none;
   transition: all 0.1s cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 100;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(184, 134, 11, 0.2);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(184, 134, 11, 0.2);
   text-align: left;
 }
 
