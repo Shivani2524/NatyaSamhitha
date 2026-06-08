@@ -22,7 +22,7 @@ export function PreferencesSection() {
                   ? "bg-[var(--gold-royal)]/25 text-[var(--gold-bright)] border border-[var(--gold-royal)]/40"
                   : "bg-[var(--muted)] text-[var(--muted-foreground)] border border-[var(--border)] hover:bg-[var(--accent)]"
               }`}
-            >{s === "devanagari" ? "देवनागरी" : "IAST"}</button>
+            >{s === "devanagari" ? "देवनागरी" : "Translations"}</button>
           ))}
         </div>
       </SettingRow>

@@ -11,6 +11,7 @@ import {
 import { Providers } from "@/components/providers";
 import { OfflineIndicator } from "@/components/offline-indicator";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { ReportBugModal } from "@/components/report-bug-modal";
 import "./globals.css";
 
@@ -118,10 +119,12 @@ export default function RootLayout({
           <Sidebar />
           <ReportBugModal />
           <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
-            <main className="flex-1 flex flex-col relative overflow-y-auto overflow-x-hidden scrollbar-hide">
+            <main className="flex-1 flex flex-col relative overflow-y-auto overflow-x-hidden scrollbar-hide pb-16 md:pb-0">
               {children}
             </main>
           </div>
+          {/* Mobile-only bottom navigation bar */}
+          <MobileBottomNav />
         </Providers>
       </body>
     </html>

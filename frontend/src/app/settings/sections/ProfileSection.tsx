@@ -11,6 +11,7 @@ export function ProfileSection() {
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
   const [displayName, setDisplayName] = useState("");
+  const [username, setUsername] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -36,6 +37,14 @@ export function ProfileSection() {
   const [pwLoading, setPwLoading] = useState(false);
   const [pwMsg, setPwMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
+  const isOAuthOnly = (() => {
+    if (!user) return false;
+    const providers = user.app_metadata?.providers || [];
+    const hasGoogle = providers.includes("google") || user.identities?.some((id: any) => id.provider === "google");
+    const hasEmail = providers.includes("email") || user.identities?.some((id: any) => id.provider === "email");
+    return hasGoogle && !hasEmail;
+  })();
+
   useEffect(() => {
     supabase.auth.getUser().then(async ({ data, error }) => {
       if (data?.user) {
@@ -51,8 +60,16 @@ export function ProfileSection() {
             });
             if (res.ok) {
               const resData = await res.json();
-              if (resData.profile?.avatar_url) {
-                setAvatarUrl(resData.profile.avatar_url);
+              if (resData.profile) {
+                if (resData.profile.avatar_url) {
+                  setAvatarUrl(resData.profile.avatar_url);
+                }
+                if (resData.profile.username) {
+                  setUsername(resData.profile.username);
+                }
+                if (resData.profile.display_name) {
+                  setDisplayName(resData.profile.display_name);
+                }
                 return;
               }
             }
@@ -101,12 +118,29 @@ export function ProfileSection() {
   const handleSaveName = async () => {
     if (!displayName.trim()) return;
     setSaving(true);
+    // Update Supabase user metadata
     await supabase.auth.updateUser({ 
       data: { 
         display_name: displayName.trim() 
       } 
     });
-    await syncWithCommunity();
+    // Also update community profile display_name
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+        await fetch(`${API_BASE}/api/v1/community/profile/update`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.access_token}`
+          },
+          body: JSON.stringify({ display_name: displayName.trim() })
+        });
+      }
+    } catch (err) {
+      console.error("Failed to sync display name to community profile:", err);
+    }
     setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
@@ -254,12 +288,18 @@ export function ProfileSection() {
 
   const handlePasswordChange = async () => {
     setPwMsg(null);
-    if (!currentPassword) {
+    if (!isOAuthOnly && !currentPassword) {
       setPwMsg({ type: "error", text: "Current password is required." });
       return;
     }
-    if (newPassword.length < 6) {
-      setPwMsg({ type: "error", text: "Password must be at least 6 characters." });
+    const hasLetters = /[a-zA-Z]/.test(newPassword);
+    const hasNumbers = /[0-9]/.test(newPassword);
+    const hasSymbols = /[.\-@]/.test(newPassword);
+    if (newPassword.length < 8 || !hasLetters || !hasNumbers || !hasSymbols) {
+      setPwMsg({
+        type: "error",
+        text: "Password does not meet requirements (minimum 8 chars, 1 letter, 1 number, 1 special char: . - @)"
+      });
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -268,16 +308,18 @@ export function ProfileSection() {
     }
     setPwLoading(true);
 
-    // Verify current password first by signing in
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: user?.email,
-      password: currentPassword,
-    });
+    if (!isOAuthOnly) {
+      // Verify current password first by signing in
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: user?.email,
+        password: currentPassword,
+      });
 
-    if (signInError) {
-      setPwLoading(false);
-      setPwMsg({ type: "error", text: "Current password in Incorrect" });
-      return;
+      if (signInError) {
+        setPwLoading(false);
+        setPwMsg({ type: "error", text: "Current password in Incorrect" });
+        return;
+      }
     }
 
     const { error } = await supabase.auth.updateUser({ password: newPassword });
@@ -285,11 +327,21 @@ export function ProfileSection() {
     if (error) {
       setPwMsg({ type: "error", text: error.message });
     } else {
-      setPwMsg({ type: "success", text: "Password Changed successfully" });
+      setPwMsg({
+        type: "success",
+        text: isOAuthOnly ? "Password set successfully" : "Password Changed successfully"
+      });
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
       setShowPwSection(false);
+
+      // Refresh user session state so isOAuthOnly becomes false
+      const { data: { user: updatedUser } } = await supabase.auth.getUser();
+      if (updatedUser) {
+        setUser(updatedUser);
+      }
+
       setTimeout(() => setPwMsg(null), 3000);
     }
   };
@@ -336,22 +388,40 @@ export function ProfileSection() {
             />
           </div>
           
-          <div className="flex-1 space-y-1">
-            <label className="text-xs text-[var(--muted-foreground)] uppercase tracking-wider font-nav">Display Name</label>
-            <div className="flex gap-2">
-              <input
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                className="flex-1 bg-[var(--muted)] border border-[var(--gold-royal)]/20 rounded-lg px-3 py-2 text-sm text-[var(--foreground)] font-body focus:outline-none focus:border-[var(--gold-bright)]/50 transition-colors"
-              />
-              <button
-                onClick={handleSaveName}
-                disabled={saving}
-                className="px-4 py-2 rounded-lg bg-[var(--gold-royal)]/20 text-[var(--gold-bright)] text-sm font-body hover:bg-[var(--gold-royal)]/30 transition-colors disabled:opacity-50"
-              >
-                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : saved ? <Check className="w-4 h-4" /> : "Save"}
-              </button>
+          <div className="flex-1 space-y-3">
+            {/* Display Name - editable */}
+            <div className="space-y-1">
+              <label className="text-xs text-[var(--muted-foreground)] uppercase tracking-wider font-nav">Display Name <span className="text-[var(--gold-pale)] normal-case">(changeable)</span></label>
+              <div className="flex gap-2">
+                <input
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  className="flex-1 bg-[var(--muted)] border border-[var(--gold-royal)]/20 rounded-lg px-3 py-2 text-sm text-[var(--foreground)] font-body focus:outline-none focus:border-[var(--gold-bright)]/50 transition-colors"
+                  placeholder="Your display name"
+                />
+                <button
+                  onClick={handleSaveName}
+                  disabled={saving}
+                  className="px-4 py-2 rounded-lg bg-[var(--gold-royal)]/20 text-[var(--gold-bright)] text-sm font-body hover:bg-[var(--gold-royal)]/30 transition-colors disabled:opacity-50"
+                >
+                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : saved ? <Check className="w-4 h-4" /> : "Save"}
+                </button>
+              </div>
             </div>
+
+            {/* Username - read-only */}
+            {username && (
+              <div className="space-y-1">
+                <label className="text-xs text-[var(--muted-foreground)] uppercase tracking-wider font-nav flex items-center gap-1.5">
+                  Username
+                  <span className="normal-case text-[10px] px-1.5 py-0.5 rounded bg-[var(--gold-royal)]/10 text-[var(--gold-pale)] border border-[var(--gold-royal)]/20">permanent · cannot be changed</span>
+                </label>
+                <div className="flex items-center gap-2 bg-[var(--muted)] border border-[var(--border)] rounded-lg px-3 py-2">
+                  <span className="text-[var(--gold-bright)]/60 text-sm font-body select-none">@</span>
+                  <span className="text-sm text-[var(--foreground)]/70 font-body font-medium tracking-wide">{username}</span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -369,17 +439,21 @@ export function ProfileSection() {
             onClick={() => setShowPwSection(!showPwSection)}
             className="text-sm text-[var(--gold-bright)] hover:text-[var(--gold-pale)] font-body transition-colors underline underline-offset-4"
           >
-            {showPwSection ? "Cancel password change" : "Change Password"}
+            {showPwSection
+              ? (isOAuthOnly ? "Cancel password setting" : "Cancel password change")
+              : (isOAuthOnly ? "Set Password" : "Change Password")}
           </button>
           {showPwSection && (
             <div className="space-y-3 p-4 rounded-xl bg-[var(--card)] border border-[var(--gold-royal)]/15">
-              <input
-                type="password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Current password"
-                className="w-full bg-[var(--muted)] border border-[var(--gold-royal)]/20 rounded-lg px-3 py-2 text-sm text-[var(--foreground)] font-body focus:outline-none focus:border-[var(--gold-bright)]/50"
-              />
+              {!isOAuthOnly && (
+                <input
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Current password"
+                  className="w-full bg-[var(--muted)] border border-[var(--gold-royal)]/20 rounded-lg px-3 py-2 text-sm text-[var(--foreground)] font-body focus:outline-none focus:border-[var(--gold-bright)]/50"
+                />
+              )}
               <div className="relative">
                 <input
                   type={showPw ? "text" : "password"} value={newPassword}
@@ -397,10 +471,19 @@ export function ProfileSection() {
                 placeholder="Confirm new password"
                 className="w-full bg-[var(--muted)] border border-[var(--gold-royal)]/20 rounded-lg px-3 py-2 text-sm text-[var(--foreground)] font-body focus:outline-none focus:border-[var(--gold-bright)]/50"
               />
+              <div className="text-xs text-[var(--muted-foreground)] font-body space-y-0.5 mt-1 pl-1">
+                <p className="font-semibold text-[rgba(255,190,60,0.85)]">Password Requirements:</p>
+                <ul className="list-disc pl-4 space-y-0.5">
+                  <li>Minimum 8 characters</li>
+                  <li>Contains at least one letter</li>
+                  <li>Contains at least one number</li>
+                  <li>Contains at least one special character (@ . -)</li>
+                </ul>
+              </div>
               <button onClick={handlePasswordChange} disabled={pwLoading}
                 className="px-5 py-2 rounded-lg bg-[var(--gold-royal)] text-[var(--maroon-black)] text-sm font-bold font-nav tracking-wider hover:bg-[var(--gold-bright)] transition-colors disabled:opacity-50"
               >
-                {pwLoading ? "Updating..." : "Update Password"}
+                {pwLoading ? "Updating..." : (isOAuthOnly ? "Set Password" : "Update Password")}
               </button>
             </div>
           )}

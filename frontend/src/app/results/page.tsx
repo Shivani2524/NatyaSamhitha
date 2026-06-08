@@ -235,6 +235,26 @@ function HastaBorderStrip({
 
 
 
+/**
+ * Returns true if the AI explanation is an off-topic rejection / refusal.
+ * In these cases the backend still sends slokas (from RAG retrieval),
+ * so we must suppress the ConsolidatedSlokaBox ourselves.
+ */
+function isOffTopicResponse(content: string): boolean {
+  if (!content) return false;
+  const lower = content.toLowerCase();
+  return (
+    lower.includes("i can only answer questions about") ||
+    lower.includes("i'm only able to answer") ||
+    lower.includes("i am only able to answer") ||
+    lower.includes("outside the scope of") ||
+    lower.includes("not within my area") ||
+    lower.includes("natya shastra and classical indian") ||
+    lower.includes("explore topics like rasa") ||
+    lower.includes("please ask about natya")
+  );
+}
+
 function ChatMessageBubble({ 
   msg, 
   sessionId, 
@@ -339,6 +359,11 @@ function ChatMessageBubble({
       className="flex justify-center mb-8 w-full"
     >
       <div className="relative w-full max-w-4xl group flex flex-col gap-6">
+        {/* Sloka box on top — returns null automatically when no valid slokas */}
+        {msg.slokas && msg.slokas.length > 0 && !isOffTopicResponse(msg.content) && (
+          <ConsolidatedSlokaBox slokas={msg.slokas} />
+        )}
+
         <div
           className="
             w-full flex flex-col
@@ -395,10 +420,6 @@ function ChatMessageBubble({
             />
           )}
         </div>
-
-        {msg.slokas && msg.slokas.length > 0 && (
-          <ConsolidatedSlokaBox slokas={msg.slokas} />
-        )}
       </div>
     </motion.div>
   );

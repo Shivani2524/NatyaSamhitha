@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { GhungrooSeparator } from "@/components/ornaments/GhungrooSeparator";
 import { RangoliBorder } from "@/components/ornaments/RangoliBorder";
 import { cardRevealEnhanced } from "@/lib/animations";
-import { BookOpen, AlertCircle } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import type { Sloka } from "@/types";
 import { devanagariToIast, isMismatchedIast, formatShlokaText } from "@/lib/transliterate";
 
@@ -17,6 +17,60 @@ function isAcademicCommentary(text: string): boolean {
   if (!text) return true;
   const cleaned = cleanTranslation(text);
   return cleaned.length < 10;
+}
+
+/** Detects whether a string is predominantly raw academic footnote/commentary text
+ * (as opposed to an actual verse translation). Uses signal scoring — if 3+ signals
+ * are found, the text is treated as academic and skipped entirely. */
+function isRawAcademicText(text: string): boolean {
+  if (!text) return false;
+  let signals = 0;
+
+  // Edition coordinate refs: (B.22-23a), (G.21c), OR bare "G. 44b-45", "B. 50b" etc.
+  // The old pattern only caught refs with a leading '(' — widen it.
+  if (/\b[BCGKX]\.\s*\d+[a-z]?/.test(text)) signals += 2;
+  // Also catch the older parenthesised form explicitly
+  if (/\([BCGKX]\.\s*\d+/.test(text)) signals += 1;
+  // "65 ff." style page cross-references
+  if (/\b\d+\s+ff\./i.test(text)) signals += 2;
+  // Manuscript abbreviations
+  if (/\bmss?\./.test(text)) signals += 2;
+  // "see above" / "see below" / "see note" cross-refs
+  if (/\bsee\s+(?:above|below|note\b)/i.test(text)) signals++;
+  // Scholarly abbreviations (expanded: sub voce, loc. cit., op. cit., ibid)
+  if (/\b(?:cf\.|ibid\.|op\.\s*cit\.|emend|sub\s+voce|loc\.\s*cit\.)/i.test(text)) signals += 2;
+  // "sub voce" separately just in case of spacing variations
+  if (/\bsub\s+voce\b/i.test(text)) signals += 1;
+  // Variant notation (word=word meaning alternate reading)
+  if (/\b\w+=\w+/.test(text) && signals > 0) signals++;
+  // Verse/chapter refs like [V. 26- or [I. 15-
+  if (/\[(?:V{0,3}I{0,3}|I{1,3}V?|X{0,3})\.\s*\d+/.test(text)) signals += 2;
+  // All-caps book title like "THE NATYASASTRA" or "THE ORIGIN OF DRAMA"
+  if (/\bTHE\s+[A-Z]{5,}/.test(text)) signals += 2;
+  // Natyasastra abbreviation cross-ref: "NS, XXIV." or "NS. 4"
+  if (/\bNS[,.\s]\s*[IVXLC\d]/.test(text)) signals += 2;
+
+  // --- NEW SIGNALS ---
+
+  // Leading page number followed by uppercase text, e.g. "404 THE NATYASASTRA"
+  if (/^\s*\d{3,}\s+[A-Z]{3,}/.test(text)) signals += 2;
+
+  // Roman-numeral bracket cross-refs WITHOUT a period, e.g. "[ XXI, 26-" or "[V 12"
+  if (/\[\s*[IVXLC]{1,6}[,\s\d]/.test(text)) signals += 2;
+
+  // Parenthetical list of 3+ verse/chapter numbers: (24, 28, 30)
+  if (/\(\s*\d+(?:,\s*\d+){2,}\s*\)/.test(text)) signals += 1;
+
+  // Canonical scholarly phrase: "Canons of Drama" / "Canons of Theatre"
+  if (/\bCanons\s+of\s+(?:Drama|Theatre|Natya)/i.test(text)) signals += 2;
+
+  // Scholarly commentary phrase: "are silent on" (e.g. Purāṇas … are silent on this)
+  if (/\bare\s+silent\s+on\b/i.test(text)) signals += 1;
+
+  // Authority / commentary marker: "the authority on the"
+  if (/\bthe\s+authority\s+on\s+the\b/i.test(text)) signals += 1;
+
+  return signals >= 3;
 }
 
 function cleanTranslation(text: string): string {
@@ -103,6 +157,8 @@ function cleanTranslation(text: string): string {
   const result = cleanedLines.join(" ").replace(/\s+/g, " ").trim();
 
   if (result.length < 10) {
+    // If the original was entirely academic commentary, don't fall back to raw text.
+    if (isRawAcademicText(text)) return "";
     const fallback = text.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹*†‡]/g, "");
     return fallback.replace(/\s+/g, " ").trim();
   }
@@ -113,15 +169,21 @@ function cleanTranslation(text: string): string {
 export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
   const { scriptMode } = useAppStore();
 
-  // Filter only the unique slokas that have at least Devanagari, IAST, or Translation
-  const validSlokas = slokas.filter(
-    (s) =>
-      (s.sanskrit && s.sanskrit.trim().length > 0) ||
-      (s.shloka_iast && s.shloka_iast.trim().length > 0) ||
-      (s.translation && s.translation.trim().length > 0)
-  );
+  // Filter only slokas that have substantive content.
+  // Translation-only slokas are excluded when their translation is raw academic text.
+  const validSlokas = slokas.filter((s) => {
+    const hasDevanagari = !!(s.sanskrit && s.sanskrit.trim().length > 0);
+    const hasIAST = !!(s.shloka_iast && s.shloka_iast.trim().length > 0);
+    const rawTranslation = s.translation?.trim() || "";
+    const hasUsableTranslation =
+      rawTranslation.length > 0 && !isRawAcademicText(rawTranslation);
+    return hasDevanagari || hasIAST || hasUsableTranslation;
+  });
 
   const hasSlokas = validSlokas.length > 0;
+
+  // If nothing valid to show, render nothing at all
+  if (!hasSlokas) return null;
 
   return (
     <motion.article
@@ -141,27 +203,13 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
       <RangoliBorder />
 
       <div className="relative p-6 sm:p-8 md:p-10">
-        {!hasSlokas ? (
-          /* "No sloka available" state */
-          <div className="flex flex-col items-center justify-center py-10 text-center">
-            <div className="w-14 h-14 rounded-full bg-black/30 border border-[var(--gold-royal)]/20 flex items-center justify-center mb-5 text-[var(--gold-royal)]/70 shadow-inner">
-              <AlertCircle className="w-7 h-7 opacity-60" />
-            </div>
-            <h4 className="font-nav text-[0.8rem] tracking-[0.25em] text-[var(--gold-bright)] font-semibold uppercase mb-3">
-              No Sloka Available
-            </h4>
-            <p className="text-xs font-body text-[var(--text-cream)]/50 max-w-md leading-relaxed">
-              This passage from the academic source does not contain a direct Sanskrit Devanagari transcription in the original text.
-            </p>
-          </div>
-        ) : (
-          /* Display valid slokas in a unified stack */
-          <div className="space-y-10">
-            {validSlokas.map((sloka, idx) => {
-              const isDevanagari = scriptMode === "devanagari" && !!sloka.sanskrit;
-              const primaryText = (isDevanagari
-                ? sloka.sanskrit
-                : sloka.shloka_iast || sloka.sanskrit) || "";
+        {/* Display valid slokas in a unified stack */}
+        <div className="space-y-10">
+          {validSlokas.map((sloka, idx) => {
+            const isDevanagari = scriptMode === "devanagari" && !!sloka.sanskrit;
+            const primaryText = (isDevanagari
+              ? sloka.sanskrit
+              : sloka.shloka_iast || sloka.sanskrit) || "";
 
               return (
                 <div key={sloka.id || idx} className="space-y-6">
@@ -231,7 +279,10 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
 
                   {/* Combined Verse Translation directly underneath */}
                   {(() => {
-                    const cleaned = cleanTranslation(sloka.translation || "");
+                    const rawTranslation = sloka.translation || "";
+                    // Pre-filter: skip entirely if the raw text is academic commentary
+                    if (isRawAcademicText(rawTranslation)) return null;
+                    const cleaned = cleanTranslation(rawTranslation);
                     if (!cleaned || cleaned.length < 10) return null;
                     return (
                       <div className="pt-2 pb-1 text-center px-4">
@@ -244,8 +295,7 @@ export function ConsolidatedSlokaBox({ slokas }: ConsolidatedSlokaBoxProps) {
                 </div>
               );
             })}
-          </div>
-        )}
+        </div>
       </div>
     </motion.article>
   );

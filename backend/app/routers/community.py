@@ -99,19 +99,43 @@ def ensure_community_profile(user_data: dict) -> dict:
     email = user_data.get("email", "").lower()
     meta_username = user_metadata.get("username")
     if meta_username:
-        username = meta_username
+        username = meta_username.lower()
+        # Clean username (keep alpha-numeric, underscores, and hyphens)
+        username = "".join(c for c in username if c.isalnum() or c in ["_", "-"]).lower()
+        if not username:
+            username = f"dancer_{str(user_id)[:8]}"
+        
+        # Check uniqueness for explicitly provided username - do not auto-suffix
+        check = execute_query(
+            "SELECT 1 FROM community_profiles WHERE username = %s AND id != %s",
+            (username, user_id)
+        )
+        if check:
+            raise HTTPException(status_code=400, detail="Username is already taken")
     else:
         username = email.split("@")[0] if email else f"dancer_{str(user_id)[:8]}"
-    
-    # Clean username (keep alpha-numeric and underscores)
-    username = "".join(c for c in username if c.isalnum() or c == "_").lower()
-    if not username:
-        username = f"dancer_{str(user_id)[:8]}"
+        # Clean username (keep alpha-numeric, underscores, and hyphens)
+        username = "".join(c for c in username if c.isalnum() or c in ["_", "-"]).lower()
+        if not username:
+            username = f"dancer_{str(user_id)[:8]}"
 
-    # Deduplicate username
-    check = execute_query("SELECT 1 FROM community_profiles WHERE username = %s", (username,))
-    if check and not meta_username:
-        username = f"{username}_{str(uuid.uuid4())[:4]}".lower()
+        # Deduplicate username for auto-generated cases
+        base_username = username
+        attempts = 0
+        while True:
+            check = execute_query(
+                "SELECT 1 FROM community_profiles WHERE username = %s AND id != %s",
+                (username, user_id)
+            )
+            if not check:
+                break
+            attempts += 1
+            if attempts < 5:
+                username = f"{base_username}_{str(uuid.uuid4())[:4]}".lower()
+            else:
+                username = f"{base_username}_{str(uuid.uuid4())[:8]}".lower()
+                break
+
 
     display_name = meta_display_name if meta_display_name else username.replace("_", " ").title()
     avatar_url = meta_avatar_url if meta_avatar_url else f"https://api.dicebear.com/7.x/adventurer/svg?seed={username}"
@@ -159,9 +183,12 @@ async def get_channels():
 @router.get("/username/check")
 async def check_username_availability(username: str = Query(..., min_length=3, max_length=30)):
     """Check if a username is already taken (case-insensitive)."""
+    cleaned = "".join(c for c in username if c.isalnum() or c in ("_", "-")).lower()
+    if not cleaned or len(cleaned) < 3:
+        return {"available": False}
     check = execute_query(
         "SELECT 1 FROM community_profiles WHERE LOWER(username) = %s",
-        (username.lower(),)
+        (cleaned,)
     )
     return {"available": not bool(check)}
 @router.get("/profile/sync")
@@ -175,27 +202,15 @@ async def update_profile(
     data: ProfileUpdate,
     current_user: dict = Depends(get_current_user)
 ):
-    """Update user's community profile details (username, display name, avatar)."""
+    """Update user's community profile details (display name, avatar). Username is immutable."""
     user_id = current_user.get("id")
     profile = ensure_community_profile(current_user)
 
     update_data = data.dict(exclude_unset=True)
-    if not update_data:
-        return {"status": "success", "profile": profile}
 
-    # Check username uniqueness if changing
-    if "username" in update_data and update_data["username"]:
-        new_username = update_data["username"].lower()
-        if new_username != profile.get("username"):
-            check_username = execute_query(
-                "SELECT 1 FROM community_profiles WHERE username = %s AND id != %s",
-                (new_username, user_id)
-            )
-            if check_username:
-                raise HTTPException(status_code=400, detail="Username is already taken")
-            update_data["username"] = new_username
-        else:
-            update_data.pop("username")
+    # Username is IMMUTABLE once created - silently strip it from any update payload
+    if "username" in update_data:
+        update_data.pop("username")
 
     if not update_data:
         return {"status": "success", "profile": profile}
@@ -815,7 +830,7 @@ async def get_community_stats():
         """
         SELECT 
             COUNT(*)::int as total_posts,
-            COUNT(CASE WHEN best_answer_id IS NOT NULL THEN 1 END)::int as solved_posts,
+            COUNT(CASE WHEN replies_count > 0 THEN 1 END)::int as solved_posts,
             (SELECT COUNT(*)::int FROM community_profiles) as total_users
         FROM community_posts
         """

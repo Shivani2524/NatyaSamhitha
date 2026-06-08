@@ -11,7 +11,6 @@ export function SecuritySection() {
 
   const handleClearAll = () => {
     if (!confirmClear) { setConfirmClear(true); return; }
-    // Clear all sessions from store
     Object.keys(sessions).forEach((id) => useAppStore.getState().removeSession(id));
     setConfirmClear(false);
   };

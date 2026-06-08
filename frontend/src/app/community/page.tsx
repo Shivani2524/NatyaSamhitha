@@ -15,9 +15,8 @@ import {
   Award,
   Sparkles,
   BookOpen,
-  Filter,
   CheckCircle,
-  ThumbsUp,
+  Filter,
   X,
   Shield,
   Loader,
@@ -634,7 +633,7 @@ export default function CommunityPage() {
                         )}
                       </div>
                       <span className="text-[11px] text-[var(--muted-foreground)]/80">
-                        @{post.username} • {new Date(post.created_at).toLocaleDateString(undefined, {
+                        <span className="text-[var(--gold-pale)] font-medium">@{post.username}</span> • {new Date(post.created_at).toLocaleDateString(undefined, {
                           month: "short",
                           day: "numeric",
                           hour: "2-digit",
@@ -675,11 +674,6 @@ export default function CommunityPage() {
                     <span className="flex items-center gap-1.5">
                       <MessageSquare className="w-3.5 h-3.5" /> {post.replies_count} replies
                     </span>
-                    {post.best_answer_id && (
-                      <span className="flex items-center gap-1 text-green-500 text-xs uppercase font-nav font-semibold ml-auto">
-                        <CheckCircle className="w-3.5 h-3.5" /> Best Answer Selected
-                      </span>
-                    )}
                     {post.stars_count >= 5 && (
                       <span className="flex items-center gap-0.5 text-yellow-500 text-[10px] uppercase font-nav font-semibold bg-yellow-500/5 px-2 py-0.5 rounded border border-yellow-500/20 ml-auto">
                         <Sparkles className="w-2.5 h-2.5 animate-pulse" /> Highly Recommended
@@ -801,18 +795,6 @@ export default function CommunityPage() {
             )}
           </div>
 
-          {/* Gamified Call To Action Widget */}
-          <div className="mt-4 p-3 bg-gradient-to-r from-[var(--gold-royal)]/10 to-[var(--gold-royal)]/5 border border-[var(--gold-royal)]/15 rounded-xl text-center shrink-0">
-            <div className="flex justify-center gap-1.5 mb-1.5">
-              <Award className="w-4 h-4 text-yellow-500 animate-bounce" />
-              <span className="text-xs font-bold text-[var(--gold-bright)] font-nav tracking-wide uppercase">
-                Earn Guru Status
-              </span>
-            </div>
-            <p className="text-[11px] leading-relaxed text-[var(--muted-foreground)]">
-              Submit the **Best Answer** on your peers' doubts to build reputation and gain verified Guru badges!
-            </p>
-          </div>
         </div>
 
       </div>

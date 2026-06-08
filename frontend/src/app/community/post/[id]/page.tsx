@@ -11,7 +11,6 @@ import {
   Users,
   ChevronLeft,
   Award,
-  CheckCircle,
   BookOpen,
   X,
   Trash2,
@@ -438,7 +437,7 @@ export default function PostDetailPage({ params }: PageProps) {
                   <span className="text-sm font-semibold text-[var(--foreground)]">
                     {reply.display_name}
                   </span>
-                  <span className="text-xs text-[var(--muted-foreground)]">
+                  <span className="text-xs text-[var(--gold-pale)] font-medium">
                     @{reply.username}
                   </span>
                   {(reply.user_role === "expert" || reply.user_role === "guru") && (
@@ -449,11 +448,6 @@ export default function PostDetailPage({ params }: PageProps) {
                   {(reply.user_role === "member" || reply.user_role === "learner") && (
                     <span className="flex items-center gap-0.5 bg-blue-500/10 text-blue-400 text-[10px] px-1.5 py-0.1 rounded-full border border-blue-500/20 font-nav uppercase font-semibold">
                       <BookOpen className="w-2.5 h-2.5" /> Learner
-                    </span>
-                  )}
-                  {reply.is_best && (
-                    <span className="flex items-center gap-0.5 bg-green-500/10 text-green-500 text-[10px] px-1.5 py-0.1 rounded-full border border-green-500/20 font-nav uppercase font-semibold">
-                      <CheckCircle className="w-2.5 h-2.5" /> Best Answer
                     </span>
                   )}
                 </div>
@@ -543,16 +537,6 @@ export default function PostDetailPage({ params }: PageProps) {
                   className="hover:text-[var(--gold-bright)] transition-colors"
                 >
                   Reply
-                </button>
-              )}
-
-              {/* Mark Best Answer button for Post Creator */}
-              {isPostCreator && !reply.is_best && (
-                <button
-                  onClick={() => handleMarkBestAnswer(reply.id)}
-                  className="flex items-center gap-0.5 hover:text-green-500 font-semibold text-green-500/80 transition-colors ml-auto text-xs uppercase font-nav"
-                >
-                  <CheckCircle className="w-3 h-3" /> Mark Best
                 </button>
               )}
 
@@ -723,8 +707,8 @@ export default function PostDetailPage({ params }: PageProps) {
                         </span>
                       )}
                     </div>
-                    <span className="text-xs text-[var(--muted-foreground)]">
-                      @{post.username} • {new Date(post.created_at).toLocaleDateString(undefined, {
+                    <span className="text-xs text-[var(--muted-foreground)]/80">
+                      <span className="text-[var(--gold-pale)] font-medium">@{post.username}</span> • {new Date(post.created_at).toLocaleDateString(undefined, {
                         month: "long",
                         day: "numeric",
                         year: "numeric",
