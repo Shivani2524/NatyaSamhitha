@@ -19,12 +19,6 @@ export default function HomePage() {
     router.push(`/results?sessionId=${sessionId}&q=${encodeURIComponent(query)}`);
   };
 
-  const handleFocusNavigate = () => {
-    // Navigate to an empty results page (chat mode) when user clicks the search bar
-    const sessionId = Date.now().toString();
-    router.push(`/results?sessionId=${sessionId}`);
-  };
-
   return (
     <>
       <FallingLotuses />
@@ -32,7 +26,6 @@ export default function HomePage() {
         <SearchBar
           onSearch={handleSearchNavigation}
           onVoiceResult={handleSearchNavigation}
-          onInputFocus={handleFocusNavigate}
         />
       </HeroSection>
     </>

@@ -3,6 +3,7 @@
 import { jsPDF } from "jspdf";
 import html2canvas from "html2canvas";
 import type { ChatMessage } from "@/types";
+import { parseAIResponse } from "./parseResult";
 
 /**
  * Escapes HTML characters to prevent injection issues in raw HTML strings.
@@ -22,8 +23,8 @@ function escapeHtml(unsafe: string) {
 export interface ExportOptions {
   includeDevanagari: boolean;
   includeEnglish: boolean;
-  addSecurityWatermarks: boolean;
-  email: string;
+  addSecurityWatermarks?: boolean;
+  email?: string;
 }
 
 /**
@@ -42,14 +43,142 @@ export async function exportChatAsPDF(
   const A4_WIDTH = 794;
   const A4_HEIGHT = 1122;
   const PADDING = 40;
-  const FOOTER_HEIGHT = 40;
-  const CONTENT_HEIGHT = A4_HEIGHT - (PADDING * 2) - FOOTER_HEIGHT;
+  const CONTENT_HEIGHT = A4_HEIGHT - (PADDING * 2);
 
   const wrapper = document.createElement("div");
   wrapper.style.position = "absolute";
   wrapper.style.left = "-9999px";
   wrapper.style.top = "0";
   wrapper.style.width = `${A4_WIDTH}px`;
+
+  const styleEl = document.createElement("style");
+  styleEl.innerHTML = `
+    .pdf-message-content {
+      font-size: 14px;
+      line-height: 1.6;
+      color: #333;
+      margin-bottom: 12px;
+    }
+    .pdf-message-content p {
+      margin-bottom: 8px;
+      color: #333;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .pdf-message-content strong {
+      font-family: serif;
+      font-size: 14px;
+      font-weight: bold;
+      color: #8b1a1a;
+      display: block;
+      margin-top: 15px;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .pdf-message-content strong:first-child {
+      margin-top: 0;
+    }
+    .pdf-message-content ul {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 10px 0;
+    }
+    .pdf-message-content li {
+      position: relative;
+      padding-left: 15px;
+      margin-bottom: 4px;
+      color: #4a3c31;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .pdf-message-content li::before {
+      content: "✦";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: #8b6914;
+      font-size: 10px;
+    }
+    .pdf-message-content .sloka-block {
+      display: block;
+      padding: 10px 15px;
+      margin: 10px 0;
+      border-left: 3px solid #8b6914;
+      background: #fdfaf5;
+      border-radius: 0 8px 8px 0;
+    }
+    .pdf-message-content .sloka-devanagari {
+      display: ${options.includeDevanagari ? "block" : "none !important"};
+      font-size: 18px;
+      line-height: 1.8;
+      color: #8b1a1a;
+      font-weight: 600;
+    }
+    .pdf-message-content .sloka-iast {
+      display: ${options.includeEnglish ? "block" : "none !important"};
+      font-size: 14px;
+      line-height: 1.6;
+      color: #5a4a42;
+      font-style: italic;
+      margin-top: 4px;
+    }
+    .pdf-message-content .comparison-table-wrapper {
+      margin: 10px 0;
+      border-radius: 8px;
+      border: 1px solid #e2c09f;
+      overflow: hidden;
+    }
+    .pdf-message-content .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .pdf-message-content .comparison-table th {
+      background: #f5ebd9;
+      color: #8b1a1a;
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 2px solid #e2c09f;
+    }
+    .pdf-message-content .comparison-table th:not(:last-child),
+    .pdf-message-content .comparison-table td:not(:last-child) {
+      border-right: 1px solid #e2c09f;
+    }
+    .pdf-message-content .comparison-table td {
+      padding: 8px 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #333;
+      border-bottom: 1px solid #e2c09f;
+      vertical-align: top;
+    }
+    .pdf-message-content .comparison-table td.aspect-cell {
+      color: #8b6914;
+      font-weight: bold;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .pdf-message-content .comparison-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .pdf-message-content .term-tooltip {
+      border-bottom: 1px dashed #8b6914;
+      color: #8b1a1a;
+      font-weight: 500;
+    }
+    .pdf-message-content .tooltip-content {
+      display: none !important;
+    }
+    .pdf-message-content .related-topics-separator,
+    .pdf-message-content .related-topics {
+      display: none !important;
+    }
+  `;
+  wrapper.appendChild(styleEl);
   document.body.appendChild(wrapper);
 
   const pages: HTMLElement[] = [];
@@ -67,36 +196,10 @@ export async function exportChatAsPDF(
     page.style.position = "relative";
     page.style.overflow = "hidden";
     
-    if (options.addSecurityWatermarks) {
-      const watermark = document.createElement("div");
-      watermark.innerHTML = `
-        <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none; z-index: 10; opacity: 0.15; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 40px; padding: 20px;">
-          ${Array(150).fill(0).map(() => `<div style="transform: rotate(-35deg); font-size: 20px; font-weight: 800; color: #b8860b; white-space: nowrap;">NATYA SAMHITA | ${escapeHtml(options.email)}</div>`).join('')}
-        </div>
-        <svg style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; opacity: 0.08;" xmlns="http://www.w3.org/2000/svg">
-          ${Array(Math.ceil(A4_HEIGHT/15)).fill(0).map((_, i) => `<line x1="0" y1="${i*15}" x2="100%" y2="${i*15}" stroke="#8b1a1a" stroke-width="1"/>`).join('')}
-          ${Array(Math.ceil(A4_WIDTH/15)).fill(0).map((_, i) => `<line x1="${i*15}" y1="0" x2="${i*15}" y2="100%" stroke="#8b1a1a" stroke-width="1"/>`).join('')}
-        </svg>
-      `;
-      page.appendChild(watermark);
-    }
-
     const contentArea = document.createElement("div");
     contentArea.style.position = "relative";
     contentArea.style.zIndex = "20";
     page.appendChild(contentArea);
-
-    const footer = document.createElement("div");
-    footer.style.position = "absolute";
-    footer.style.bottom = `${PADDING}px`;
-    footer.style.left = `${PADDING}px`;
-    footer.style.right = `${PADDING}px`;
-    footer.style.textAlign = "center";
-    footer.style.fontSize = "10px";
-    footer.style.color = "#999";
-    footer.style.zIndex = "20";
-    footer.innerHTML = `This document is a protected export from Natya Samhita. Unauthorized reproduction or extraction is prohibited.`;
-    page.appendChild(footer);
 
     wrapper.appendChild(page);
     pages.push(page);
@@ -121,56 +224,12 @@ export async function exportChatAsPDF(
   // Init first page
   addPage();
 
-  // 1. Header
-  const exportTimestamp = new Date().toLocaleString("en-IN", {
-    dateStyle: "long",
-    timeStyle: "short",
-  });
-  
-  appendElement(`
-    <div style="margin-bottom: 20px; border-bottom: 2px solid #b8860b; padding-bottom: 10px;">
-      <h1 style="color: #8b1a1a; font-size: 24px; margin: 0 0 10px 0; font-family: serif;">Natya Samhita — Chat Export</h1>
-      <h2 style="color: #8b6914; font-size: 16px; margin: 0 0 5px 0;">${escapeHtml(sessionTitle)}</h2>
-      <p style="color: #777; font-size: 12px; margin: 0;">Exported: ${exportTimestamp} | User: ${escapeHtml(options.email)}</p>
-    </div>
-  `);
-
   // 2. Messages Loop
   for (const msg of messages) {
-    const isUser = msg.role === "user";
-    const roleLabel = isUser ? "You" : "Natya Samhita AI";
-    const roleColor = isUser ? "#5a4a42" : "#8b1a1a";
-    
-    appendElement(`<div style="font-size: 13px; font-weight: bold; color: ${roleColor}; margin-bottom: 6px; margin-top: 10px; text-transform: uppercase; letter-spacing: 0.05em;">${roleLabel}</div>`);
-    
-    const paragraphs = msg.content.split('\n\n').filter(p => p.trim() !== '');
-    for (const p of paragraphs) {
-      appendElement(`<div style="font-size: 14px; line-height: 1.6; color: #333; margin-bottom: 12px;">${escapeHtml(p).replace(/\n/g, '<br/>')}</div>`);
+    if (msg.role === "assistant") {
+      const parsedHtml = parseAIResponse(msg.content);
+      appendElement(`<div class="pdf-message-content">${parsedHtml}</div>`);
     }
-
-    if (msg.slokas && msg.slokas.length > 0) {
-      for (const sloka of msg.slokas) {
-        let slokaHtml = `<div style="margin-top: 10px; margin-bottom: 15px; padding: 15px; border-radius: 8px; background-color: #fdfaf5; border: 1px solid #e2c09f;">`;
-        
-        if (options.includeDevanagari && sloka.sanskrit) {
-          slokaHtml += `<div style="font-size: 18px; font-weight: 600; color: #8b1a1a; margin-bottom: 12px; line-height: 1.8;">${escapeHtml(sloka.sanskrit).replace(/\n/g, '<br/>')}</div>`;
-        }
-        
-        if (options.includeEnglish) {
-          if (sloka.shloka_iast) {
-             slokaHtml += `<div style="font-size: 14px; font-style: italic; color: #5a4a42; margin-bottom: 8px; line-height: 1.6;">${escapeHtml(sloka.shloka_iast).replace(/\n/g, '<br/>')}</div>`;
-          }
-          if (sloka.translation) {
-             slokaHtml += `<div style="font-size: 14px; color: #222; line-height: 1.6;"><b>Meaning:</b> ${escapeHtml(sloka.translation)}</div>`;
-          }
-        }
-        
-        slokaHtml += `</div>`;
-        appendElement(slokaHtml);
-      }
-    }
-    
-    appendElement(`<div style="height: 1px; background-color: #e2c09f; margin: 20px 0; opacity: 0.5;"></div>`);
   }
 
   // 3. Render each page to Canvas and add to PDF
@@ -202,4 +261,3 @@ export async function exportChatAsPDF(
     document.body.removeChild(wrapper);
   }
 }
-

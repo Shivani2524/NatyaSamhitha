@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, FileDown, ShieldCheck, Languages, Check } from "lucide-react";
+import { X, FileDown, Languages, Check } from "lucide-react";
 import { useAppStore } from "@/lib/store";
 import { exportChatAsPDF } from "@/lib/export-pdf";
 
@@ -14,7 +14,6 @@ export function ExportPdfModal() {
   const [options, setOptions] = useState({
     includeDevanagari: true,
     includeEnglish: true,
-    addSecurityWatermarks: true,
   });
 
   const { sessions, userSettings } = useAppStore();
@@ -110,17 +109,6 @@ export function ExportPdfModal() {
                     </div>
                   </label>
 
-                  <label className="flex items-center gap-3 p-3 rounded-xl border border-[var(--border)] bg-[var(--accent)]/10 cursor-pointer hover:bg-[var(--accent)]/30 transition-colors">
-                    <div className={`w-5 h-5 rounded-md flex items-center justify-center border ${options.addSecurityWatermarks ? "bg-[var(--gold-bright)] border-[var(--gold-bright)] text-black" : "border-[var(--muted-foreground)]/40"}`}>
-                      {options.addSecurityWatermarks && <Check className="w-3.5 h-3.5" />}
-                    </div>
-                    <input type="checkbox" className="hidden" checked={options.addSecurityWatermarks} onChange={(e) => setOptions(o => ({ ...o, addSecurityWatermarks: e.target.checked }))} />
-                    <div className="flex flex-col">
-                      <span className="text-sm font-medium text-[var(--foreground)]">Security Watermarks</span>
-                      <span className="text-xs text-[var(--muted-foreground)]">Embed invisible tracking & anti-OCR noise</span>
-                    </div>
-                    <ShieldCheck className="w-4 h-4 ml-auto text-[var(--muted-foreground)]/50" />
-                  </label>
                 </div>
               </div>
 
