@@ -1,9 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+/** Routes that are accessible without authentication */
+const PUBLIC_ROUTES = ["/login"];
+
 /**
- * Middleware to refresh Supabase auth sessions on every request.
- * Also protects the /admin route — requires an authenticated user with admin role.
+ * Proxy (Next.js 16 equivalent of middleware) to refresh Supabase auth sessions
+ * on every request. Protects all routes — unauthenticated users are redirected
+ * to /login. Also protects /admin routes, requiring an admin role.
  */
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -34,16 +38,22 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Protect /admin routes — require admin role
-  if (request.nextUrl.pathname.startsWith("/admin")) {
-    if (!user) {
-      const loginUrl = request.nextUrl.clone();
-      loginUrl.pathname = "/login";
-      loginUrl.searchParams.set("redirect", request.nextUrl.pathname);
-      return NextResponse.redirect(loginUrl);
-    }
+  const { pathname } = request.nextUrl;
 
-    // Check for admin role in app_metadata
+  // Always allow public routes through
+  if (PUBLIC_ROUTES.some((route) => pathname.startsWith(route))) {
+    return supabaseResponse;
+  }
+
+  // Redirect unauthenticated visitors to /login
+  if (!user) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    return NextResponse.redirect(loginUrl);
+  }
+
+  // Protect /admin routes — require admin role
+  if (pathname.startsWith("/admin")) {
     const role = user.app_metadata?.role;
     if (role !== "admin") {
       const homeUrl = request.nextUrl.clone();
@@ -58,12 +68,12 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Match all request paths except:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - Public assets
+     * Match all request paths EXCEPT:
+     * - _next/static  (Next.js static assets)
+     * - _next/image   (Next.js image optimisation)
+     * - favicon, images, fonts, icons
+     * - public assets
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?)$).*)",
   ],
 };

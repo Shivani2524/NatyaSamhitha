@@ -359,10 +359,6 @@ function ChatMessageBubble({
       className="flex justify-center mb-8 w-full"
     >
       <div className="relative w-full max-w-4xl group flex flex-col gap-6">
-        {/* Sloka box on top — returns null automatically when no valid slokas */}
-        {msg.slokas && msg.slokas.length > 0 && !isOffTopicResponse(msg.content) && (
-          <ConsolidatedSlokaBox slokas={msg.slokas} />
-        )}
 
         <div
           className="
@@ -462,6 +458,10 @@ function ChatUI() {
     if (initialQuery && !hasSentInitialRef.current) {
       hasSentInitialRef.current = true; // Set early to prevent any double-send
 
+      // Clean up URL FIRST so the router.replace doesn't trigger a remount
+      // that would abort the in-flight fetch (cause of "Failed to fetch" error).
+      router.replace(`/results?sessionId=${safeSessionId}`, { scroll: false });
+
       // Use a small timeout to ensure the store has processed setActiveSessionId
       // before sendMessage reads from it, while still passing overrideSessionId
       // as the primary session anchor (so it never relies on stale state).
@@ -483,9 +483,6 @@ function ChatUI() {
           sendMessage(initialQuery, safeSessionId);
         }
       }, 50);
-
-      // Clean up URL so refresh doesn't re-trigger this effect
-      router.replace(`/results?sessionId=${safeSessionId}`, { scroll: false });
     }
   }, [sessionId, initialQuery, setActiveSessionId, sendMessage, router]);
 

@@ -318,6 +318,144 @@ async def delete_user(user_id: str, user: dict = Depends(require_super_admin)):
 
 
 # ═══════════════════════════════════════════════════════════
+#  MODULE 2b: Guru Applications
+# ═══════════════════════════════════════════════════════════
+
+@router.get("/guru-applications")
+async def list_guru_applications(
+    status: str = Query("pending", enum=["pending", "approved", "rejected", "all"]),
+    user: dict = Depends(require_any_admin),
+):
+    """List Guru badge applications, defaulting to pending ones."""
+    conditions = []
+    params = []
+
+    if status != "all":
+        conditions.append("ga.status = %s")
+        params.append(status)
+
+    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+
+    rows = execute_query(
+        f"""
+        SELECT ga.id, ga.user_id, ga.academy_reg, ga.status, ga.created_at,
+               ga.reviewed_at, cp.username, cp.display_name
+        FROM guru_applications ga
+        LEFT JOIN community_profiles cp ON cp.id = ga.user_id
+        {where}
+        ORDER BY ga.created_at DESC
+        """,
+        params
+    ) or []
+
+    # Enrich with emails from Supabase
+    result = []
+    for row in rows:
+        entry = dict(row)
+        entry["created_at"] = str(row["created_at"]) if row["created_at"] else None
+        entry["reviewed_at"] = str(row["reviewed_at"]) if row["reviewed_at"] else None
+        try:
+            resp = await supabase_admin_request("get", f"/auth/v1/admin/users/{row['user_id']}")
+            if resp.status_code == 200:
+                entry["email"] = resp.json().get("email", "")
+        except Exception:
+            entry["email"] = ""
+        result.append(entry)
+
+    return {"applications": result, "total": len(result)}
+
+
+@router.post("/guru-applications/{application_id}/review")
+async def review_guru_application(
+    application_id: str,
+    body: dict,
+    user: dict = Depends(require_any_admin),
+):
+    """
+    Approve or reject a Guru badge application.
+    body: { "action": "approve" | "reject" }
+    """
+    action = body.get("action")
+    if action not in ["approve", "reject"]:
+        raise HTTPException(status_code=400, detail="action must be 'approve' or 'reject'")
+
+    app_rows = execute_query(
+        "SELECT id, user_id, status FROM guru_applications WHERE id = %s",
+        (application_id,)
+    )
+    if not app_rows:
+        raise HTTPException(status_code=404, detail="Application not found")
+
+    application = app_rows[0]
+    if application["status"] != "pending":
+        raise HTTPException(status_code=400, detail=f"Application is already {application['status']}")
+
+    applicant_id = str(application["user_id"])
+    new_status = "approved" if action == "approve" else "rejected"
+
+    # Update application record
+    execute_query(
+        """
+        UPDATE guru_applications
+        SET status = %s, reviewed_by = %s, reviewed_at = now()
+        WHERE id = %s
+        """,
+        (new_status, user["id"], application_id),
+        fetch=False
+    )
+
+    if action == "approve":
+        # Update community profile role to 'guru'
+        existing_profile = execute_query(
+            "SELECT id FROM community_profiles WHERE id = %s", (applicant_id,)
+        )
+        if existing_profile:
+            execute_query(
+                "UPDATE community_profiles SET role = 'guru' WHERE id = %s",
+                (applicant_id,),
+                fetch=False
+            )
+
+        # Notify the user
+        execute_query(
+            """
+            INSERT INTO community_notifications (user_id, title, content, link)
+            VALUES (%s, %s, %s, %s)
+            """,
+            (
+                applicant_id,
+                "Guru Badge Granted! 🎓",
+                "Congratulations! Your Guru application has been approved. "
+                "You now carry the Guru badge on Natya Samhita.",
+                "/community"
+            ),
+            fetch=False
+        )
+    else:
+        # Notify on rejection too
+        execute_query(
+            """
+            INSERT INTO community_notifications (user_id, title, content, link)
+            VALUES (%s, %s, %s, %s)
+            """,
+            (
+                applicant_id,
+                "Guru Application Update",
+                "Thank you for applying for the Guru badge. Unfortunately we could not "
+                "verify your credentials at this time. Please contact support for assistance.",
+                "/community"
+            ),
+            fetch=False
+        )
+
+    await log_audit(
+        user["id"], f"guru_application_{action}", "guru_application",
+        application_id, {"applicant_id": applicant_id}
+    )
+    return {"status": "success", "application_id": application_id, "new_status": new_status}
+
+
+# ═══════════════════════════════════════════════════════════
 #  MODULE 3: Content Management (Shlokas)
 # ═══════════════════════════════════════════════════════════
 

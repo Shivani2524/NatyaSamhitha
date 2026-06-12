@@ -44,6 +44,7 @@ function AuthContent() {
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState<"learner" | "guru">("learner");
+  const [academyReg, setAcademyReg] = useState("");
 
   // Terms & Conditions States
   const [showTermsModal, setShowTermsModal] = useState(false);
@@ -102,6 +103,7 @@ function AuthContent() {
     setShowInfoTooltip(false);
     setShowTermsModal(false);
     setUsernameAvailable(null);
+    setAcademyReg("");
   }, [mode]);
 
   // Check session on mount and when searchParams change
@@ -129,6 +131,7 @@ function AuthContent() {
       setMode("finish-signup");
       const storedUsername = sessionStorage.getItem("reg_username");
       const storedRole = sessionStorage.getItem("reg_role");
+      const storedAcademyReg = sessionStorage.getItem("reg_academy_reg");
       if (storedUsername) {
         setName(storedUsername);
         setShowUsernameInput(false);
@@ -137,6 +140,9 @@ function AuthContent() {
       }
       if (storedRole && (storedRole === "learner" || storedRole === "guru")) {
         setRole(storedRole as "learner" | "guru");
+      }
+      if (storedAcademyReg) {
+        setAcademyReg(storedAcademyReg);
       }
     }
   }, [searchParams]);
@@ -203,9 +209,19 @@ function AuthContent() {
 
     setLoading(true); setError(null);
     
+    // Validate academy reg for guru
+    if (role === "guru" && !academyReg.trim()) {
+      return triggerError("academy", "Academy Registration Number is required for Guru registration");
+    }
+
     // Store in sessionStorage so it persists through Google OAuth flow
     sessionStorage.setItem("reg_username", name);
     sessionStorage.setItem("reg_role", role);
+    if (role === "guru") {
+      sessionStorage.setItem("reg_academy_reg", academyReg.trim());
+    } else {
+      sessionStorage.removeItem("reg_academy_reg");
+    }
     
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -300,11 +316,28 @@ function AuthContent() {
         if (!res.ok) {
           console.error("Backend profile sync failed on register finish");
         }
+
+        // If role is guru, submit guru application
+        if (role === "guru") {
+          try {
+            await fetch(`${API_BASE}/api/v1/community/guru-application`, {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${session.access_token}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ academy_reg: academyReg.trim() || "" }),
+            });
+          } catch {
+            // Non-fatal: application can be resubmitted later
+          }
+        }
       }
 
       // Clear sessionStorage
       sessionStorage.removeItem("reg_username");
       sessionStorage.removeItem("reg_role");
+      sessionStorage.removeItem("reg_academy_reg");
 
       setSuccess("Account registration completed successfully!");
       setTimeout(() => {
@@ -680,6 +713,30 @@ function AuthContent() {
                         </div>
                       </div>
 
+                      {/* Academy Registration Number — only shown for Guru */}
+                      {role === "guru" && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.25 }}
+                        >
+                          <label htmlFor="reg-academy" className={labelClass}>Academy Registration No. <span className="normal-case tracking-normal text-red-400/80 font-normal text-[10px]">* required</span></label>
+                          <motion.div variants={shakeVariants} animate={shakeField === "academy" ? "shake" : ""}>
+                            <input
+                              id="reg-academy"
+                              type="text"
+                              value={academyReg}
+                              onChange={(e) => setAcademyReg(e.target.value)}
+                              placeholder="e.g. KA-NATYAKENDRA-2024-001"
+                              className={inputClass("academy")}
+                              autoComplete="off"
+                            />
+                          </motion.div>
+                          <p className="text-[11px] text-[rgba(255,210,120,0.5)] italic mt-1 font-body">Your institution's registration ID — required for Guru verification.</p>
+                        </motion.div>
+                      )}
+
                       <button type="submit" disabled={loading || checkingUsername || usernameAvailable === false} className={`${btnClass} mt-4`}>
                         {loading ? <Loader2 size={16} className="animate-spin" /> : (
                           <>
@@ -713,6 +770,14 @@ function AuthContent() {
                       <p className="font-body text-sm text-[rgba(255,210,120,0.8)] italic">
                         Role: <strong className="text-white uppercase">{role}</strong>
                       </p>
+                      {role === "guru" && (
+                        <div className="mt-2 pt-2 border-t border-[rgba(255,180,50,0.12)] flex items-start gap-2">
+                          <span className="text-[#f59e0b] text-base shrink-0 mt-0.5">⏳</span>
+                          <p className="font-['var(--font-eb-garamond)'] italic text-[rgba(255,210,120,0.75)] text-xs leading-relaxed">
+                            You will be registered as a <strong className="text-white">Learner</strong> initially. Once our team verifies your Guru credentials, your badge will be upgraded. You'll receive a notification when it's done — please be patient.
+                          </p>
+                        </div>
+                      )}
                     </div>
 
                     <form onSubmit={handleFinishSignup} className="space-y-4">

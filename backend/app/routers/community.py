@@ -54,6 +54,9 @@ class ProfileUpdate(BaseModel):
 class ChatMessageCreate(BaseModel):
     message: str = Field(..., min_length=1)
 
+class GuruApplicationCreate(BaseModel):
+    academy_reg: str = Field(..., min_length=1, max_length=200)
+
 # --- SYNC PROFILE HELPER ---
 def ensure_community_profile(user_data: dict) -> dict:
     """Helper to ensure a user has a community profile in community_profiles table."""
@@ -960,3 +963,63 @@ async def mark_notification_read(
     )
     
     return {"status": "success", "message": "Notification marked as read"}
+
+
+# ==============================================================================
+# 9. GURU APPLICATION
+# ==============================================================================
+@router.post("/guru-application")
+async def submit_guru_application(
+    data: GuruApplicationCreate,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Submit a Guru badge application. The user will remain a Learner until
+    an admin approves the application.
+    """
+    user_id = current_user.get("id")
+
+    # Check if application already exists
+    existing = execute_query(
+        "SELECT id, status FROM guru_applications WHERE user_id = %s ORDER BY created_at DESC LIMIT 1",
+        (user_id,)
+    )
+    if existing:
+        ex = existing[0]
+        if ex["status"] == "approved":
+            return {"status": "already_approved", "message": "Your Guru badge is already active."}
+        if ex["status"] == "pending":
+            return {"status": "already_pending", "message": "Your Guru application is already under review."}
+        # Rejected — allow reapplication
+
+    academy_reg = data.academy_reg.strip()
+
+    execute_query(
+        """
+        INSERT INTO guru_applications (user_id, academy_reg, status)
+        VALUES (%s, %s, 'pending')
+        """,
+        (user_id, academy_reg),
+        fetch=False
+    )
+
+    # Send a "be patient" notification to the user
+    execute_query(
+        """
+        INSERT INTO community_notifications (user_id, title, content, link)
+        VALUES (%s, %s, %s, %s)
+        """,
+        (
+            user_id,
+            "Guru Application Received 🙏",
+            "Your application for the Guru badge has been submitted. "
+            "Please be patient while our team verifies your credentials. "
+            "You will be notified here once it has been reviewed.",
+            "/community"
+        ),
+        fetch=False
+    )
+
+    logger.info("guru_application_submitted", user_id=user_id, has_academy_reg=bool(academy_reg))
+    return {"status": "success", "message": "Your Guru application has been submitted for review."}
+

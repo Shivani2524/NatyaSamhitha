@@ -183,10 +183,19 @@ export function useChat() {
 
       console.log("[useChat] Stream complete. Explanation length:", explanation.length);
 
-    } catch (e) {
+    } catch (e: any) {
+      // AbortError = the request was cancelled (e.g. user navigated away). Suppress silently.
+      if (e?.name === "AbortError") {
+        console.log("[useChat] Stream request was aborted (navigation)");
+        store.updateMessageInSession(currentSessionId, assistantMessageId, {
+          content: "",
+          isLoading: false,
+        });
+        return;
+      }
       console.error("[useChat] Network/fetch error:", e);
       store.updateMessageInSession(currentSessionId, assistantMessageId, {
-        content: "Could not connect to the backend. Please make sure the backend server is running on port 8000.",
+        content: "Could not reach the backend. Please check your connection and try again.",
         isLoading: false,
       });
     } finally {

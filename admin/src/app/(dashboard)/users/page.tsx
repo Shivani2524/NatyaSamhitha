@@ -3,8 +3,10 @@ import { useAdmin } from "@/hooks/useAdmin";
 import { adminFetch } from "@/lib/api";
 import { hasPermission, getRoleBadgeColor, getRoleLabel } from "@/lib/permissions";
 import { useEffect, useState } from "react";
-import { Users, Search, Shield, Ban, Trash2, X, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { Users, Search, Shield, Ban, Trash2, X, ChevronLeft, ChevronRight, Loader2, GraduationCap, CheckCircle2, XCircle, Clock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+
+type ActiveTab = "users" | "guru-applications";
 
 interface User {
   id: string; email: string; provider: string; role: string;
@@ -24,6 +26,7 @@ function timeAgo(d: string | null): string {
 
 export default function UsersPage() {
   const { user: admin, token } = useAdmin();
+  const [activeTab, setActiveTab] = useState<ActiveTab>("users");
   const [users, setUsers] = useState<User[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -31,6 +34,35 @@ export default function UsersPage() {
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<User | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
+
+  // Guru applications state
+  const [guruApps, setGuruApps] = useState<any[]>([]);
+  const [guruAppsLoading, setGuruAppsLoading] = useState(false);
+  const [guruAppFilter, setGuruAppFilter] = useState<"pending"|"approved"|"rejected"|"all">("pending");
+
+  const fetchGuruApplications = async () => {
+    if (!token) return;
+    setGuruAppsLoading(true);
+    try {
+      const res = await adminFetch(`/guru-applications?status=${guruAppFilter}`, token);
+      setGuruApps(res.applications || []);
+    } catch (e) { console.error(e); }
+    setGuruAppsLoading(false);
+  };
+
+  const handleGuruReview = async (appId: string, action: "approve" | "reject") => {
+    const label = action === "approve" ? "approve" : "reject";
+    if (!confirm(`Are you sure you want to ${label} this Guru application?`)) return;
+    setActionLoading(true);
+    try {
+      await adminFetch(`/guru-applications/${appId}/review`, token, {
+        method: "POST",
+        body: JSON.stringify({ action }),
+      });
+      await fetchGuruApplications();
+    } catch (e: any) { alert("Failed: " + e.message); }
+    setActionLoading(false);
+  };
 
   const fetchUsers = async () => {
     if (!token) return;
@@ -43,6 +75,7 @@ export default function UsersPage() {
   };
 
   useEffect(() => { fetchUsers(); }, [token, page]);
+  useEffect(() => { if (activeTab === "guru-applications") fetchGuruApplications(); }, [token, activeTab, guruAppFilter]);
 
   const handleSearch = (e: React.FormEvent) => { e.preventDefault(); setPage(1); fetchUsers(); };
 
@@ -92,24 +125,114 @@ export default function UsersPage() {
 
   return (
     <motion.div className="flex flex-col" style={{ gap: "24px" }} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+      {/* Header */}
       <div>
         <h1 className="text-2xl font-bold" style={{ color: "var(--admin-text)" }}>User Management</h1>
         <p className="text-sm mt-1" style={{ color: "var(--admin-text-dim)" }}>{total} registered users</p>
       </div>
 
-      {/* Search */}
-      <form onSubmit={handleSearch} className="flex gap-2">
-        <div className="relative flex-1 max-w-xl">
-          <Search className="absolute" style={{ left: "16px", top: "50%", transform: "translateY(-50%)", width: "18px", height: "18px", color: "var(--admin-text-dim)", pointerEvents: "none" }} />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by email..."
-            className="w-full rounded-xl outline-none"
-            style={{ paddingLeft: "48px", paddingRight: "18px", paddingTop: "12px", paddingBottom: "12px", background: "var(--admin-surface)", border: "1px solid var(--admin-border)", color: "var(--admin-text)", fontSize: "15px" }} />
-        </div>
-        <button type="submit" className="rounded-xl font-medium"
-          style={{ paddingLeft: "24px", paddingRight: "24px", paddingTop: "12px", paddingBottom: "12px", background: "var(--admin-gold-dim)", color: "var(--admin-gold)", border: "1px solid rgba(212,160,32,0.2)", fontSize: "15px", cursor: "pointer" }}>
-          Search
+      {/* Tabs */}
+      <div className="flex gap-1 p-1 rounded-xl" style={{ background: "var(--admin-surface)", border: "1px solid var(--admin-border)", width: "fit-content" }}>
+        <button onClick={() => setActiveTab("users")}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all"
+          style={activeTab === "users" ? { background: "var(--admin-surface-2)", color: "var(--admin-gold)", border: "1px solid var(--admin-border)" } : { color: "var(--admin-text-dim)", border: "1px solid transparent" }}>
+          <Users className="w-4 h-4" /> All Users
         </button>
-      </form>
+        <button onClick={() => setActiveTab("guru-applications")}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all"
+          style={activeTab === "guru-applications" ? { background: "var(--admin-surface-2)", color: "var(--admin-gold)", border: "1px solid var(--admin-border)" } : { color: "var(--admin-text-dim)", border: "1px solid transparent" }}>
+          <GraduationCap className="w-4 h-4" /> Guru Applications
+        </button>
+      </div>
+
+      {/* ── GURU APPLICATIONS TAB ── */}
+      {activeTab === "guru-applications" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+          {/* Filter row */}
+          <div className="flex gap-2 flex-wrap">
+            {(["pending", "approved", "rejected", "all"] as const).map(f => (
+              <button key={f} onClick={() => setGuruAppFilter(f)}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all"
+                style={guruAppFilter === f
+                  ? { background: "var(--admin-gold-dim)", color: "var(--admin-gold)", border: "1px solid rgba(212,160,32,0.4)" }
+                  : { background: "var(--admin-surface)", color: "var(--admin-text-dim)", border: "1px solid var(--admin-border)" }}>
+                {f === "pending" && <Clock className="inline w-3 h-3 mr-1" />}
+                {f === "approved" && <CheckCircle2 className="inline w-3 h-3 mr-1" />}
+                {f === "rejected" && <XCircle className="inline w-3 h-3 mr-1" />}
+                {f}
+              </button>
+            ))}
+          </div>
+
+          {guruAppsLoading ? (
+            <div className="flex justify-center py-12"><Loader2 className="animate-spin" style={{ color: "var(--admin-gold)" }} /></div>
+          ) : guruApps.length === 0 ? (
+            <div className="rounded-xl py-16 text-center" style={{ background: "var(--admin-surface)", border: "1px solid var(--admin-border)" }}>
+              <GraduationCap className="w-10 h-10 mx-auto mb-3" style={{ color: "var(--admin-text-dim)" }} />
+              <p style={{ color: "var(--admin-text-dim)" }}>No {guruAppFilter === "all" ? "" : guruAppFilter} applications</p>
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              {guruApps.map((app: any) => (
+                <div key={app.id} className="rounded-xl p-5" style={{ background: "var(--admin-surface)", border: "1px solid var(--admin-border)" }}>
+                  <div className="flex items-start justify-between gap-4 flex-wrap">
+                    <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                      <p className="font-semibold" style={{ color: "var(--admin-text)" }}>{app.email || app.display_name || "Unknown user"}</p>
+                      {app.username && <p className="text-xs" style={{ color: "var(--admin-text-dim)" }}>@{app.username}</p>}
+                      <p className="text-xs mt-1" style={{ color: "var(--admin-text-dim)" }}>
+                        Academy Reg: <span style={{ color: "var(--admin-text)" }}>{app.academy_reg || <em>Not provided</em>}</span>
+                      </p>
+                      <p className="text-xs" style={{ color: "var(--admin-text-dim)" }}>
+                        Applied: {app.created_at ? new Date(app.created_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "—"}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      {app.status === "pending" && hasPermission(admin?.role, "admin") && (
+                        <>
+                          <button onClick={() => handleGuruReview(app.id, "approve")} disabled={actionLoading}
+                            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all"
+                            style={{ background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.3)", color: "#10b981", cursor: "pointer" }}>
+                            <CheckCircle2 className="w-4 h-4" /> Approve
+                          </button>
+                          <button onClick={() => handleGuruReview(app.id, "reject")} disabled={actionLoading}
+                            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all"
+                            style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", color: "#ef4444", cursor: "pointer" }}>
+                            <XCircle className="w-4 h-4" /> Reject
+                          </button>
+                        </>
+                      )}
+                      {app.status !== "pending" && (
+                        <span className="px-3 py-1 rounded-full text-xs font-bold uppercase"
+                          style={app.status === "approved"
+                            ? { background: "rgba(16,185,129,0.1)", color: "#10b981", border: "1px solid rgba(16,185,129,0.3)" }
+                            : { background: "rgba(239,68,68,0.1)", color: "#ef4444", border: "1px solid rgba(239,68,68,0.3)" }}>
+                          {app.status}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── USERS TAB ── */}
+      {activeTab === "users" && (<>
+        {/* Search */}
+        <form onSubmit={handleSearch} className="flex gap-2">
+          <div className="relative flex-1 max-w-xl">
+            <Search className="absolute" style={{ left: "16px", top: "50%", transform: "translateY(-50%)", width: "18px", height: "18px", color: "var(--admin-text-dim)", pointerEvents: "none" }} />
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by email..."
+              className="w-full rounded-xl outline-none"
+              style={{ paddingLeft: "48px", paddingRight: "18px", paddingTop: "12px", paddingBottom: "12px", background: "var(--admin-surface)", border: "1px solid var(--admin-border)", color: "var(--admin-text)", fontSize: "15px" }} />
+          </div>
+          <button type="submit" className="rounded-xl font-medium"
+            style={{ paddingLeft: "24px", paddingRight: "24px", paddingTop: "12px", paddingBottom: "12px", background: "var(--admin-gold-dim)", color: "var(--admin-gold)", border: "1px solid rgba(212,160,32,0.2)", fontSize: "15px", cursor: "pointer" }}>
+            Search
+          </button>
+        </form>
 
       {/* Table */}
       <div className="rounded-xl overflow-hidden glass-panel" >
@@ -317,6 +440,7 @@ export default function UsersPage() {
         </motion.div>
         )}
       </AnimatePresence>
+      </>)}
     </motion.div>
   );
 }
