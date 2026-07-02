@@ -6,7 +6,7 @@ An AI-powered knowledge platform dedicated to exploring the wisdom of the **Naty
 
 For a detailed technical breakdown of the entire platform—from vector retrieval sequence flows and detailed database schemas to API routes, custom frontend/admin design tokens, and local Docker deployments—please refer to the main guide:
 
-👉 **[Natya Samhita Comprehensive Project Guide (docs/PROJECT_GUIDE.md)](file:///run/media/bitla-umesh-kumar/Umesh/Projects/NatyaSamhita/docs/PROJECT_GUIDE.md)**
+👉 **[Natya Samhita Comprehensive Project Guide (docs/PROJECT_GUIDE.md)](docs/PROJECT_GUIDE.md)**
 
 ---
 
@@ -104,5 +104,5 @@ The admin portal will run on [http://localhost:3001](http://localhost:3001).
 
 ## Data (OCR PDFs)
 
-The OCR-processed PDFs of the Natya Shastra chapters are stored in `data/ocr-project/`. These are required if you want to run the ingestion pipeline (`ai_core/ingest.py`) to repopulate your vector database. For detailed information on data schemas and how text is chunked at the shloka level, consult the [Project Guide](file:///run/media/bitla-umesh-kumar/Umesh/Projects/NatyaSamhita/docs/PROJECT_GUIDE.md).
+The OCR-processed PDFs of the Natya Shastra chapters are stored in `data/ocr-project/`. These are required if you want to run the ingestion pipeline (`ai_core/ingest.py`) to repopulate your vector database. For detailed information on data schemas and how text is chunked at the shloka level, consult the [Project Guide](docs/PROJECT_GUIDE.md).
 
